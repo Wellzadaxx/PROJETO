@@ -49,12 +49,8 @@ export function useRotina() {
     return recorrencias.filter((r) => r.ativa && r.dias_semana.includes(dia))
   }, [recorrencias])
 
-  // Uso do limite 1-3-5 amanhã: missões já planejadas + diárias previstas
-  const usoAmanha = useMemo(() => {
-    const uso = usoDoDia(missoesAmanha)
-    for (const r of diariasDeAmanha) uso[r.rank] += 1
-    return uso
-  }, [missoesAmanha, diariasDeAmanha])
+  // Uso do limite 1-3-5 amanhã (as Diárias têm limite próprio e não entram aqui)
+  const usoAmanha = useMemo(() => usoDoDia(missoesAmanha), [missoesAmanha])
 
   const acoes = {
     adicionarAmanha: async ({ titulo, rank, emergencia, importante, urgente, contexto }) => {

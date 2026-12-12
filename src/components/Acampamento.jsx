@@ -1,31 +1,25 @@
 import { useEffect, useState } from 'react'
 import { useRotina } from '../lib/useRotina.js'
 import { amanhaISO, dataPorExtenso, hojeISO } from '../lib/tempo.js'
-import { LIMITES, cabeNoDia } from '../lib/prioridade.js'
-import { descreverDias, horaCurta } from '../lib/contextos.js'
+import { LIMITES, LIMITE_DIARIAS, cabeNoDia, diasSemVagaDeDiaria } from '../lib/prioridade.js'
+import { DIAS_SEMANA, descreverDias, horaCurta } from '../lib/contextos.js'
 import Rank from './Rank.jsx'
 import NovaMissao from './NovaMissao.jsx'
 import FormDiaria from './FormDiaria.jsx'
 import { Lapis } from './Icones.jsx'
-
-function Limites({ uso, rotulo }) {
-  return (
-    <div className="limites" aria-label={rotulo}>
-      {Object.keys(LIMITES).map((r) => (
-        <span
-          key={r}
-          className={`limite ${uso[r] > LIMITES[r] ? 'limite-estourado' : uso[r] === LIMITES[r] ? 'limite-cheio' : ''}`}
-          title={`Rank ${r}: ${uso[r]} de ${LIMITES[r]}`}
-        >
-          {r} · {uso[r]}/{LIMITES[r]}
-        </span>
-      ))}
-    </div>
-  )
-}
+import Limites from './Limites.jsx'
 
 // Acampamento: planejar o dia seguinte e cuidar das Missões Diárias.
-export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, avisar, aoMudarHoje, aoEditar }) {
+// Mensagem quando algum dia escolhido já tem o máximo de Diárias
+function avisoDeDiarias(recorrencias, dias, ignorarId) {
+  const cheios = diasSemVagaDeDiaria(recorrencias, dias, ignorarId)
+  if (cheios.length === 0) return null
+  const nomes = cheios.map((d) => DIAS_SEMANA.find((x) => x.valor === d).nome)
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0]
+  return `Limite de ${LIMITE_DIARIAS} Diárias por dia: ${lista} já ${cheios.length > 1 ? 'estão cheios' : 'está cheio'}. Tire esse dia ou pause outra Diária.`
+}
+
+export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, avisar, aoMudarHoje, aoEditar, aoAbrirQuadro }) {
   const { missoesAmanha, recorrencias, diariasDeAmanha, usoAmanha, carregando, erro, carregar, acoes } = useRotina()
   const [editandoDiaria, setEditandoDiaria] = useState(null)
   const [confirmarExclusao, setConfirmarExclusao] = useState(null)
@@ -81,7 +75,18 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
             <h2 id="titulo-amanha" className="secao-titulo">Amanhã</h2>
             <div className="texto-suave data-extenso">{dataPorExtenso(amanhaISO())}</div>
           </div>
-          <Limites uso={usoAmanha} rotulo="Limite de missões por rank amanhã" />
+          <Limites
+            uso={usoAmanha}
+            rotulo="Limite de missões por rank amanhã"
+            extra={
+              <span
+                className={`limite limite-diarias ${diariasDeAmanha.length >= LIMITE_DIARIAS ? 'limite-cheio' : ''}`}
+                title={`Diárias amanhã: ${diariasDeAmanha.length} de ${LIMITE_DIARIAS} (limite separado)`}
+              >
+                DIÁRIAS · {diariasDeAmanha.length}/{LIMITE_DIARIAS}
+              </span>
+            }
+          />
         </div>
 
         {erro && <p className="msg msg-erro" role="alert">{erro}</p>}
@@ -112,6 +117,7 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
                   <div className="missao-titulo">{m.titulo}</div>
                   <div className="missao-meta">
                     {m.emergencia && <span className="etiqueta etiqueta-brasa">EMERGÊNCIA</span>}
+                    {m.hora_planejada && <span className="etiqueta etiqueta-azul">ÀS {horaCurta(m.hora_planejada)}</span>}
                     {m.contexto && <span className="contexto">{m.contexto}</span>}
                   </div>
                 </div>
@@ -129,6 +135,14 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
         )}
 
         <NovaMissao rotulo="NOVA MISSÃO PARA AMANHÃ" textoBotao="Planejar" aoAdicionar={planejar} />
+        {aoAbrirQuadro && (
+          <p className="texto-suave secao-ajuda">
+            Tem coisas guardadas para fazer?{' '}
+            <button type="button" className="botao-link" onClick={aoAbrirQuadro}>
+              Escolher do Quadro de Missões
+            </button>
+          </p>
+        )}
       </section>
 
       <section className="painel-secao" aria-labelledby="titulo-pendentes">
@@ -164,7 +178,7 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
       <section className="painel-secao" aria-labelledby="titulo-diarias">
         <h2 id="titulo-diarias" className="secao-titulo secao-titulo-menor">Missões Diárias</h2>
         <p className="texto-suave secao-ajuda">
-          Aparecem sozinhas na tela Hoje nos dias escolhidos. Rotinas da manhã podem ter um horário limite.
+          Aparecem sozinhas na tela Hoje nos dias escolhidos e têm limite próprio de {LIMITE_DIARIAS} por dia, sem ocupar vaga das outras missões. Rotinas da manhã podem ter um horário limite.
         </p>
         {recorrencias.length > 0 && (
           <ul className="lista">
@@ -173,6 +187,7 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
                 <li key={r.id}>
                   <FormDiaria
                     inicial={r}
+                    validar={(dados) => (r.ativa ? avisoDeDiarias(recorrencias, dados.dias_semana, r.id) : null)}
                     aoCancelar={() => setEditandoDiaria(null)}
                     aoSalvar={async (dados) => {
                       const ok = await comDiaria(() => acoes.salvarDiaria(r.id, dados), 'Missão Diária atualizada.')
@@ -197,7 +212,11 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
                     <button
                       type="button"
                       className="botao botao-contorno"
-                      onClick={() => comDiaria(() => acoes.alternarDiaria(r), r.ativa ? 'Diária pausada.' : 'Diária reativada.')}
+                      onClick={() => {
+                        const problema = !r.ativa && avisoDeDiarias(recorrencias, r.dias_semana, r.id)
+                        if (problema) return avisar(problema, 'erro')
+                        comDiaria(() => acoes.alternarDiaria(r), r.ativa ? 'Diária pausada.' : 'Diária reativada.')
+                      }}
                     >
                       {r.ativa ? 'Pausar' : 'Reativar'}
                     </button>
@@ -221,7 +240,10 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
             )}
           </ul>
         )}
-        <FormDiaria aoSalvar={(dados) => comDiaria(() => acoes.criarDiaria(dados), 'Missão Diária criada.')} />
+        <FormDiaria
+          validar={(dados) => avisoDeDiarias(recorrencias, dados.dias_semana)}
+          aoSalvar={(dados) => comDiaria(() => acoes.criarDiaria(dados), 'Missão Diária criada.')}
+        />
       </section>
     </div>
   )

@@ -12,6 +12,7 @@ import NovaMissao from './NovaMissao.jsx'
 import EditarMissao from './EditarMissao.jsx'
 import Matriz from './Matriz.jsx'
 import Acampamento from './Acampamento.jsx'
+import Quadro, { ID_TITULO_QUADRO } from './Quadro.jsx'
 import MissaoItem from './MissaoItem.jsx'
 import { CONTEXTOS } from '../lib/contextos.js'
 import { usePersonagem } from '../lib/usePersonagem.js'
@@ -23,14 +24,13 @@ import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuant
 import { useConexao } from '../lib/offline.js'
 import { emTauri, mostrarWidget } from '../lib/desktop.js'
 
-const EM_BREVE = ['Todas as missões']
-const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
+const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
   const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, ultimaSincronizacao, carregar, acoes } = useMissoes()
   const conexao = useConexao()
-  const [aba, setAba] = useState('hoje') // 'hoje' | 'matriz' | 'acampamento'
+  const [aba, setAba] = useState('hoje') // 'hoje' | 'quadro' | 'matriz' | 'acampamento' | 'personagem'
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
   const personagem = usePersonagem()
@@ -69,7 +69,7 @@ export default function Hoje({ usuario }) {
       if (mensagemOk) avisar(mensagemOk)
       return true
     } catch (e) {
-      avisar(e.message?.startsWith('Sem internet') ? e.message : `Algo deu errado: ${e.message}`, 'erro')
+      avisar(/^(Sem internet|Limite de)/.test(e.message ?? '') ? e.message : `Algo deu errado: ${e.message}`, 'erro')
       return false
     }
   }
@@ -131,8 +131,11 @@ export default function Hoje({ usuario }) {
       }
     }
     try {
+      // Saindo de hoje com o cronômetro ligado: pausa antes, para o tempo não correr escondido
+      const saiDeHoje = !campos.data_planejada || campos.data_planejada > hojeISO()
+      if (saiDeHoje && original?.status === 'em_andamento') await acoes.pausar(id)
       await acoes.salvar(id, campos)
-      avisar('Missão atualizada.')
+      avisar(campos.data_planejada ? 'Missão atualizada.' : `"${campos.titulo}" foi guardada no Quadro.`)
       return true
     } catch (e) {
       return `Algo deu errado: ${e.message}`
@@ -250,6 +253,9 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'hoje' ? 'nav-ativo' : ''}`} aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
             {aba === 'hoje' ? '▸ ' : ''}Hoje
           </button>
+          <button type="button" className={`nav-item ${aba === 'quadro' ? 'nav-ativo' : ''}`} aria-current={aba === 'quadro' ? 'page' : undefined} onClick={() => setAba('quadro')}>
+            {aba === 'quadro' ? '▸ ' : ''}Quadro
+          </button>
           <button type="button" className={`nav-item ${aba === 'matriz' ? 'nav-ativo' : ''}`} aria-current={aba === 'matriz' ? 'page' : undefined} onClick={() => setAba('matriz')}>
             {aba === 'matriz' ? '▸ ' : ''}Matriz
           </button>
@@ -259,11 +265,6 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'personagem' ? 'nav-ativo' : ''}`} aria-current={aba === 'personagem' ? 'page' : undefined} onClick={() => setAba('personagem')}>
             {aba === 'personagem' ? '▸ ' : ''}Personagem
           </button>
-          {EM_BREVE.map((item) => (
-            <span key={item} className="nav-item nav-desativado" title="Chega nas próximas fases">
-              {item}
-            </span>
-          ))}
           <button
             type="button"
             className="nav-assistente"
@@ -282,7 +283,7 @@ export default function Hoje({ usuario }) {
           <div className="cabecalho-dia">
             <div>
               <h1 className="titulo-medieval titulo-dia">{TITULOS[aba]}</h1>
-              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : hojePorExtenso()}</div>
+              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : aba === 'quadro' ? 'Tudo o que precisa fazer uma vez. Agende quando couber.' : aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : hojePorExtenso()}</div>
             </div>
             {ABAS_COM_FORMULARIO.includes(aba) && (
             <div className="limites" aria-label="Limite de missões por rank hoje">
@@ -303,6 +304,8 @@ export default function Hoje({ usuario }) {
 
           {aba === 'personagem' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} />
+          ) : aba === 'quadro' ? (
+            <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} />
           ) : aba === 'acampamento' ? (
             <Acampamento
               pendentesHoje={[...emergencias, ...proximas]}
@@ -312,6 +315,7 @@ export default function Hoje({ usuario }) {
               avisar={avisar}
               aoMudarHoje={carregar}
               aoEditar={handlers.aoEditar}
+              aoAbrirQuadro={() => setAba('quadro')}
             />
           ) : aba === 'matriz' ? (
             <Matriz missoes={abertas} aoEditar={handlers.aoEditar} />
@@ -455,8 +459,21 @@ export default function Hoje({ usuario }) {
 
       <nav className="barra-celular" aria-label="Navegação">
         <button type="button" className={`barra-celular-item ${aba === 'hoje' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('hoje')}>Hoje</button>
+        <button type="button" className={`barra-celular-item ${aba === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('quadro')}>Quadro</button>
         <button type="button" className={`barra-celular-item ${aba === 'matriz' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('matriz')}>Matriz</button>
-        <button type="button" className="botao-mais" aria-label="Nova missão" onClick={() => setNovaNoCelular(true)}>
+        <button
+          type="button"
+          className="botao-mais"
+          aria-label={aba === 'quadro' ? 'Guardar no Quadro' : 'Nova missão'}
+          onClick={() => {
+            // No Quadro, o + leva ao campo de guardar missão (sem data)
+            if (aba === 'quadro') {
+              const campo = document.getElementById(ID_TITULO_QUADRO)
+              campo?.scrollIntoView({ block: 'center' })
+              campo?.focus()
+            } else setNovaNoCelular(true)
+          }}
+        >
           <Mais tamanho={24} />
         </button>
         <button type="button" className={`barra-celular-item ${aba === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('acampamento')}>Acampar</button>

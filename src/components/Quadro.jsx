@@ -1,0 +1,197 @@
+import { useState } from 'react'
+import { useQuadro } from '../lib/useQuadro.js'
+import { LIMITES, QUADRANTES, cabeNoDia, quadrante } from '../lib/prioridade.js'
+import { CONTEXTOS, horaCurta } from '../lib/contextos.js'
+import { dataCurta, hojeISO, nomeDoDia, nomeDoDiaFrase, situacaoDoPrazo } from '../lib/tempo.js'
+import NovaMissao from './NovaMissao.jsx'
+import AgendarMissao from './AgendarMissao.jsx'
+import EditarMissao from './EditarMissao.jsx'
+import Rank from './Rank.jsx'
+import { Lapis } from './Icones.jsx'
+import EtiquetaPrazo from './EtiquetaPrazo.jsx'
+
+export const ID_TITULO_QUADRO = 'quadro-titulo'
+
+function Meta({ m }) {
+  const q = quadrante(m)
+  return (
+    <div className="missao-meta">
+      {q !== 'agendar' && <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>}
+      {m.contexto && <span className="contexto">{m.contexto}</span>}
+      {m.hora_planejada && <span className="etiqueta etiqueta-azul">ÀS {horaCurta(m.hora_planejada)}</span>}
+      <EtiquetaPrazo prazo={m.prazo} />
+      {m.notas && <span title={m.notas}>com notas</span>}
+    </div>
+  )
+}
+
+// Quadro de Missões: lista de tudo o que precisa ser feito uma vez, sem dia marcado.
+// Daqui você escolhe o dia (e a hora) de cada missão, respeitando o limite 1-3-5.
+export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
+  const { semData, porDia, usoDaData, carregando, erro, acoes } = useQuadro()
+  const [filtro, setFiltro] = useState('')
+  const [agendando, setAgendando] = useState(null)
+  const [editando, setEditando] = useState(null)
+
+  const hoje = hojeISO()
+  const usoDe = (data, ignorarId) => (data === hoje ? usoHoje : usoDaData(data, ignorarId))
+  const visiveis = filtro ? semData.filter((m) => m.contexto === filtro) : semData
+  const diasVisiveis = porDia
+    .map((g) => ({ ...g, missoes: filtro ? g.missoes.filter((m) => m.contexto === filtro) : g.missoes }))
+    .filter((g) => g.missoes.length > 0)
+
+  async function adicionar(dados, limpar) {
+    const ok = await tentar(() => acoes.adicionar(dados), 'Missão guardada no Quadro.')
+    if (ok) limpar?.()
+    return ok
+  }
+
+  async function agendar(m, escolha) {
+    const uso = usoDe(escolha.data, m.id)
+    if (!cabeNoDia(m.rank, m.emergencia, uso)) {
+      return `${nomeDoDiaFrase(escolha.data)} já está cheio no rank ${m.rank} (${uso[m.rank]}/${LIMITES[m.rank]}).`
+    }
+    const quando = `${nomeDoDia(escolha.data).toLowerCase()}${escolha.hora ? ` às ${escolha.hora.slice(0, 5)}` : ''}`
+    const ok = await tentar(() => acoes.agendar(m.id, escolha), `"${m.titulo}" agendada para ${quando}.`)
+    if (ok && escolha.data === hoje) aoMudarHoje()
+    return ok
+  }
+
+  async function devolver(m) {
+    await tentar(() => acoes.devolver(m.id), `"${m.titulo}" voltou para o Quadro.`)
+  }
+
+  async function salvar(id, campos) {
+    const m = [...semData, ...porDia.flatMap((g) => g.missoes)].find((x) => x.id === id)
+    if (campos.data_planejada && !campos.emergencia) {
+      const mudouDia = campos.data_planejada !== m?.data_planejada
+      const mudouRank = campos.rank !== m?.rank
+      if (mudouDia || mudouRank) {
+        const uso = usoDe(campos.data_planejada, id)
+        if (!cabeNoDia(campos.rank, false, uso)) {
+          return `${nomeDoDiaFrase(campos.data_planejada)} já está cheio no rank ${campos.rank} (${uso[campos.rank]}/${LIMITES[campos.rank]}). Escolha outro dia ou deixe sem dia.`
+        }
+      }
+    }
+    try {
+      await acoes.salvar(id, campos)
+      avisar('Missão atualizada.')
+      if (campos.data_planejada && campos.data_planejada <= hoje) aoMudarHoje()
+      return true
+    } catch (e) {
+      return e.message.startsWith('Sem internet') ? e.message : `Algo deu errado: ${e.message}`
+    }
+  }
+
+  return (
+    <div className="quadro">
+      <NovaMissao
+        rotulo="GUARDAR NO QUADRO"
+        textoBotao="Guardar"
+        comPrazo
+        semEmergencia
+        idTitulo={ID_TITULO_QUADRO}
+        aoAdicionar={adicionar}
+      />
+
+      <div className="filtro-contexto" role="group" aria-label="Filtrar por contexto">
+        {['', ...CONTEXTOS].map((c) => (
+          <button key={c || 'todos'} type="button" className={`filtro ${filtro === c ? 'filtro-ativo' : ''}`} aria-pressed={filtro === c} onClick={() => setFiltro(c)}>
+            {c || 'Todos'}
+          </button>
+        ))}
+      </div>
+
+      {erro && <p className="msg msg-erro" role="alert">Não consegui carregar o Quadro: {erro}</p>}
+
+      <section className="painel-secao" aria-labelledby="titulo-sem-dia">
+        <h2 id="titulo-sem-dia" className="secao-titulo secao-titulo-menor">
+          Sem dia marcado <span className="contador">{visiveis.length}</span>
+        </h2>
+        <p className="texto-suave secao-ajuda">
+          Prazo mais perto aparece primeiro. Quando decidir quando fazer, toque em Agendar.
+        </p>
+        {carregando ? (
+          <p className="texto-suave">Carregando…</p>
+        ) : visiveis.length === 0 ? (
+          <p className="vazio">{filtro ? `Nada de ${filtro} no Quadro.` : 'O Quadro está vazio. Guarde aqui tudo o que precisa fazer.'}</p>
+        ) : (
+          <ul className="lista">
+            {visiveis.map((m) => (
+              <li key={m.id} className={`missao ${situacaoDoPrazo(m.prazo)?.tipo === 'vencido' ? 'missao-vencida' : ''}`}>
+                <Rank rank={m.rank} />
+                <div className="missao-texto">
+                  <div className="missao-titulo">{m.titulo}</div>
+                  <Meta m={m} />
+                </div>
+                <div className="missao-acoes">
+                  <button type="button" className="botao botao-ouro" onClick={() => setAgendando(m)}>
+                    Agendar
+                  </button>
+                  <button type="button" className="botao-icone" aria-label={`Editar ${m.titulo}`} title="Editar" onClick={() => setEditando(m)}>
+                    <Lapis tamanho={18} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="painel-secao" aria-labelledby="titulo-agendadas">
+        <h2 id="titulo-agendadas" className="secao-titulo secao-titulo-menor">Agendadas</h2>
+        <p className="texto-suave secao-ajuda">As dos próximos dias. As de hoje já estão na tela Hoje.</p>
+        {!carregando && diasVisiveis.length === 0 ? (
+          <p className="vazio">Nada agendado para os próximos dias.</p>
+        ) : (
+          diasVisiveis.map((g) => (
+            <div key={g.data} className="quadro-dia">
+              <h3 className="rotulo quadro-dia-titulo">
+                {nomeDoDia(g.data) === 'Amanhã' ? `AMANHÃ · ${dataCurta(g.data).toUpperCase()}` : dataCurta(g.data).toUpperCase()}
+              </h3>
+              <ul className="lista">
+                {g.missoes.map((m) => (
+                  <li key={m.id} className="missao">
+                    <Rank rank={m.rank} />
+                    <div className="missao-texto">
+                      <div className="missao-titulo">{m.titulo}</div>
+                      <Meta m={m} />
+                    </div>
+                    <div className="missao-acoes">
+                      <button type="button" className="botao botao-contorno" onClick={() => setAgendando(m)}>
+                        Mudar dia
+                      </button>
+                      <button type="button" className="botao botao-contorno" onClick={() => devolver(m)}>
+                        Voltar ao Quadro
+                      </button>
+                      <button type="button" className="botao-icone" aria-label={`Editar ${m.titulo}`} title="Editar" onClick={() => setEditando(m)}>
+                        <Lapis tamanho={18} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </section>
+
+      {agendando && (
+        <AgendarMissao
+          missao={agendando}
+          usoDe={(data) => usoDe(data, agendando.id)}
+          aoAgendar={(escolha) => agendar(agendando, escolha)}
+          aoFechar={() => setAgendando(null)}
+        />
+      )}
+      {editando && (
+        <EditarMissao
+          missao={editando}
+          aoFechar={() => setEditando(null)}
+          aoSalvar={salvar}
+          aoExcluir={(id) => tentar(() => acoes.excluir(id), 'Missão excluída.')}
+        />
+      )}
+    </div>
+  )
+}

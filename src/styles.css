@@ -422,9 +422,9 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .aviso { left: 16px; right: 16px; bottom: 96px; max-width: none; }
 
   .barra-celular { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 76px; padding-bottom: env(safe-area-inset-bottom); align-items: center; justify-content: space-around; background: var(--painel); border-top: 2px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 20px; }
-  .barra-celular-item { min-width: 60px; min-height: 44px; display: grid; place-items: center; background: none; border: none; color: var(--texto-suave); text-decoration: none; }
+  .barra-celular-item { min-width: 52px; min-height: 44px; padding: 0 2px; display: grid; place-items: center; background: none; border: none; color: var(--texto-suave); text-decoration: none; }
   .nav-ativo-celular { color: var(--ouro-texto); }
-  .botao-mais { width: 64px; height: 64px; margin-top: -32px; border: 3px solid var(--fundo); outline: 2px solid var(--ouro); background: var(--ouro); color: #1a1306; display: grid; place-items: center; }
+  .botao-mais { flex: none; width: 60px; height: 60px; margin-top: -30px; border: 3px solid var(--fundo); outline: 2px solid var(--ouro); background: var(--ouro); color: #1a1306; display: grid; place-items: center; }
 
   .folha-celular { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--fundo); border-top: 2px solid var(--ouro); box-shadow: 0 -12px 0 rgba(5, 4, 3, 0.6); }
   .folha-celular .nova-missao { flex-direction: column; align-items: stretch; }
@@ -445,3 +445,26 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 2px; box-sizing: border-box;
   background: var(--brasa); color: #fff; font-family: var(--fonte-pixel); font-size: 14px; line-height: 15px; text-align: center;
 }
+
+/* Quadro de Missões */
+.quadro { display: flex; flex-direction: column; gap: 18px; }
+.contador { font-family: var(--fonte-pixel); font-size: 22px; color: var(--texto-suave); margin-left: 6px; }
+.quadro-dia { display: flex; flex-direction: column; gap: 6px; }
+.quadro-dia + .quadro-dia { margin-top: 8px; }
+.quadro-dia-titulo { margin: 0; color: var(--ouro-claro); }
+.missao-vencida { border-color: var(--brasa); }
+.etiqueta-prazo { color: var(--texto-suave); }
+.prazo-amanha { color: var(--ouro-claro); }
+.prazo-hoje { color: #ffcf7a; }
+.prazo-vencido { color: #ff9a6b; }
+.limite-destaque { outline: 1px dashed var(--ouro-escuro); outline-offset: 2px; }
+.limite-diarias { border-style: dashed; }
+.botao-link { padding: 0; border: none; background: none; color: var(--ouro-claro); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.botao-link:hover { color: var(--ouro-texto); }
+.agendar-missao { display: flex; align-items: center; gap: 10px; }
+.agendar-dias { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agendar-dias input[type='date'] { flex: 1 1 160px; }
+.agendar-aviso { align-self: flex-end; }
+.toggle-desligado { opacity: 0.5; }
+.agendar-nota { margin: -6px 0 0; font-size: 14px; }
+.agendar-limite { display: flex; flex-direction: column; gap: 6px; }

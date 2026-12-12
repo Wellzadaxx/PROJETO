@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
 
-const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false }
+const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '' }
 
-export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar' }) {
+// `comPrazo` mostra o campo de prazo; `semEmergencia` esconde a opção Emergência (ex.: no Quadro).
+export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar', comPrazo = false, semEmergencia = false, idTitulo }) {
   const [dados, setDados] = useState(INICIAL)
   const [enviando, setEnviando] = useState(false)
   const mudar = (campo, valor) => setDados((d) => ({ ...d, [campo]: valor }))
@@ -30,6 +31,7 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
         <span className="rotulo">{rotulo}</span>
         <input
           type="text"
+          id={idTitulo}
           placeholder="O que precisa ser feito?"
           maxLength={200}
           autoFocus={autoFocus}
@@ -58,6 +60,13 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
           </label>
         </div>
       </div>
+      {comPrazo && (
+        <label className="campo">
+          <span className="rotulo">PRAZO (OPCIONAL)</span>
+          <input type="date" value={dados.prazo} onChange={(e) => mudar('prazo', e.target.value)} />
+        </label>
+      )}
+      {!semEmergencia && (
       <div className="campo">
         <span className="rotulo">TIPO</span>
         <label className="toggle toggle-emergencia">
@@ -65,6 +74,7 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
           EMERGÊNCIA
         </label>
       </div>
+      )}
       <button type="submit" className="botao botao-ouro" disabled={enviando || !dados.titulo.trim()}>
         {enviando ? 'Adicionando…' : textoBotao}
       </button>

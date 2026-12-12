@@ -1,7 +1,10 @@
 // Regras de priorização: limite 1-3-5 e Matriz de Eisenhower.
 
-// Quantas missões de cada rank cabem num dia (Emergências ficam fora).
+// Quantas missões de cada rank cabem num dia (Emergências e Diárias ficam fora).
 export const LIMITES = { A: 1, B: 3, C: 5 }
+
+// As Missões Diárias têm um limite próprio por dia da semana, separado do 1-3-5.
+export const LIMITE_DIARIAS = 3
 
 export const QUADRANTES = {
   fazer: { nome: 'Fazer agora', dica: 'Importante e urgente', ordem: 0 },
@@ -17,12 +20,12 @@ export function quadrante(m) {
   return 'opcional'
 }
 
-// Conta quantas missões de cada rank já ocupam o dia (Emergências não contam).
+// Conta quantas missões de cada rank já ocupam o dia (Emergências e Diárias não contam).
 // `ignorarId` serve para a edição: a própria missão não conta contra ela mesma.
 export function usoDoDia(missoesDoDia, ignorarId = null) {
   const uso = { A: 0, B: 0, C: 0 }
   for (const m of missoesDoDia) {
-    if (m.emergencia || m.id === ignorarId) continue
+    if (m.emergencia || m.recorrencia_id || m.id === ignorarId) continue
     uso[m.rank] += 1
   }
   return uso
@@ -40,6 +43,32 @@ export function ordemSugerida(missoes) {
   return [...missoes].sort(
     (a, b) =>
       QUADRANTES[quadrante(a)].ordem - QUADRANTES[quadrante(b)].ordem ||
+      PESO_RANK[a.rank] - PESO_RANK[b.rank] ||
+      new Date(a.criada_em) - new Date(b.criada_em)
+  )
+}
+
+// Quantas Diárias ativas caem em cada dia da semana (0 = domingo).
+export function diariasPorDia(recorrencias, ignorarId = null) {
+  const conta = [0, 0, 0, 0, 0, 0, 0]
+  for (const r of recorrencias) {
+    if (!r.ativa || r.id === ignorarId) continue
+    for (const d of r.dias_semana) conta[d] += 1
+  }
+  return conta
+}
+
+// Dias da semana escolhidos que já estão com o limite de Diárias cheio.
+export function diasSemVagaDeDiaria(recorrencias, dias, ignorarId = null) {
+  const conta = diariasPorDia(recorrencias, ignorarId)
+  return dias.filter((d) => conta[d] >= LIMITE_DIARIAS)
+}
+
+// Ordem do Quadro: prazo mais perto primeiro (sem prazo no fim), depois rank e criação.
+export function ordemDoQuadro(missoes) {
+  return [...missoes].sort(
+    (a, b) =>
+      (a.prazo ?? '9999-12-31').localeCompare(b.prazo ?? '9999-12-31') ||
       PESO_RANK[a.rank] - PESO_RANK[b.rank] ||
       new Date(a.criada_em) - new Date(b.criada_em)
   )

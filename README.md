@@ -72,6 +72,15 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - As janelas carregam o site publicado, então as atualizações chegam sem reinstalar
 - O que é feito no assistente aparece na hora no app completo, e vice-versa
 
+## Fase 9: Quadro de Missões
+
+- Aba **Quadro**: lista de tudo o que precisa ser feito uma vez, sem dia e sem limite, com contexto, rank e **prazo de entrega** (prazo mais perto primeiro; vencidas em vermelho)
+- **Agendar**: escolhe o dia (Hoje, Amanhã ou outra data) e, se quiser, a **hora**, com aviso no horário. O app confere as vagas do limite 1-3-5 daquele dia
+- Agendadas dos próximos dias agrupadas por dia; dá para mudar o dia ou **voltar ao Quadro**
+- Na edição de qualquer missão: dia (vazio = Quadro), hora e prazo
+- **Diárias** saem do limite 1-3-5 e ganham limite próprio de 3 por dia da semana (conferido também no banco)
+- Resumo da manhã avisa prazos vencidos, de hoje e de amanhã
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

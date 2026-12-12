@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
-import { isoParaCampoDataHora } from '../lib/tempo.js'
+import { isoParaCampoDataHora, juntarDataHora } from '../lib/tempo.js'
 
 // Janela para editar ou excluir uma missão.
 export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) {
@@ -12,9 +12,21 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
   const [importante, setImportante] = useState(missao.importante)
   const [urgente, setUrgente] = useState(missao.urgente)
   const [estimativa, setEstimativa] = useState(missao.estimativa_min ?? '')
-  const [data, setData] = useState(missao.data_planejada)
+  const [data, setData] = useState(missao.data_planejada ?? '')
+  const [hora, setHora] = useState(missao.hora_planejada ? missao.hora_planejada.slice(0, 5) : '')
+  const [prazo, setPrazo] = useState(missao.prazo ?? '')
   const [notas, setNotas] = useState(missao.notas ?? '')
   const [lembrarEm, setLembrarEm] = useState(isoParaCampoDataHora(missao.lembrar_em))
+  // Se o lembrete era "no horário da missão" (ou não existia), ele acompanha o dia e a hora
+  const [lembreteSegueHora, setLembreteSegueHora] = useState(
+    () => !missao.lembrar_em || isoParaCampoDataHora(missao.lembrar_em) === juntarDataHora(missao.data_planejada, missao.hora_planejada)
+  )
+
+  function mudarDiaOuHora(novoDia, novaHora) {
+    setData(novoDia)
+    setHora(novaHora)
+    if (lembreteSegueHora) setLembrarEm(juntarDataHora(novoDia, novaHora))
+  }
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -38,7 +50,9 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
       importante,
       urgente,
       estimativa_min: estimativa ? Number(estimativa) : null,
-      data_planejada: data,
+      data_planejada: data || null,
+      hora_planejada: data && hora ? hora : null,
+      prazo: prazo || null,
       notas: notas.trim() || null,
       lembrar_em: lembrarEm ? new Date(lembrarEm).toISOString() : null
     })
@@ -77,11 +91,29 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
             <span className="rotulo">ESTIMATIVA (MIN)</span>
             <input type="number" min="1" max="1440" inputMode="numeric" value={estimativa} onChange={(e) => setEstimativa(e.target.value)} />
           </label>
+        </div>
+        <div className="linha-campos">
           <label className="campo">
             <span className="rotulo">DIA</span>
-            <input type="date" required value={data} onChange={(e) => setData(e.target.value)} />
+            <span className="campo-com-botao">
+              <input type="date" required={!!missao.recorrencia_id} value={data} onChange={(e) => mudarDiaOuHora(e.target.value, e.target.value ? hora : '')} />
+              {data && !missao.recorrencia_id && (
+                <button type="button" className="botao botao-contorno" title="Tira o dia e guarda no Quadro" onClick={() => mudarDiaOuHora('', '')}>
+                  Quadro
+                </button>
+              )}
+            </span>
+          </label>
+          <label className="campo">
+            <span className="rotulo">HORA</span>
+            <input type="time" value={hora} disabled={!data} onChange={(e) => mudarDiaOuHora(data, e.target.value)} />
+          </label>
+          <label className="campo">
+            <span className="rotulo">PRAZO</span>
+            <input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
           </label>
         </div>
+        {!data && <p className="texto-suave agendar-nota">Sem dia: a missão fica guardada no Quadro.</p>}
         <div className="grupo-toggles">
           <label className="toggle toggle-ouro">
             <input type="checkbox" className="check-pixel" checked={importante} onChange={(e) => setImportante(e.target.checked)} />
@@ -110,9 +142,23 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
         <label className="campo">
           <span className="rotulo">LEMBRAR EM (OPCIONAL)</span>
           <span className="campo-com-botao">
-            <input type="datetime-local" value={lembrarEm} onChange={(e) => setLembrarEm(e.target.value)} />
+            <input
+              type="datetime-local"
+              value={lembrarEm}
+              onChange={(e) => {
+                setLembrarEm(e.target.value)
+                setLembreteSegueHora(false)
+              }}
+            />
             {lembrarEm && (
-              <button type="button" className="botao botao-contorno" onClick={() => setLembrarEm('')}>
+              <button
+                type="button"
+                className="botao botao-contorno"
+                onClick={() => {
+                  setLembrarEm('')
+                  setLembreteSegueHora(false)
+                }}
+              >
                 Tirar
               </button>
             )}

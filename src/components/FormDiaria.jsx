@@ -13,7 +13,8 @@ const VAZIA = {
 }
 
 // Formulário para criar ou editar uma Missão Diária.
-export default function FormDiaria({ inicial, aoSalvar, aoCancelar }) {
+// `validar(dados)` pode devolver uma mensagem de erro (ex.: limite de Diárias no dia).
+export default function FormDiaria({ inicial, aoSalvar, aoCancelar, validar }) {
   const [dados, setDados] = useState(() =>
     inicial
       ? {
@@ -41,6 +42,11 @@ export default function FormDiaria({ inicial, aoSalvar, aoCancelar }) {
     if (!titulo) return
     if (dados.dias_semana.length === 0) {
       setErro('Escolha pelo menos um dia da semana.')
+      return
+    }
+    const problema = validar?.(dados)
+    if (problema) {
+      setErro(problema)
       return
     }
     setErro('')
