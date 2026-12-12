@@ -7,14 +7,14 @@ export const QUADRANTES = {
   fazer: { nome: 'Fazer agora', dica: 'Importante e urgente', ordem: 0 },
   agendar: { nome: 'Agendar', dica: 'Importante, sem pressa', ordem: 1 },
   delegar: { nome: 'Delegar', dica: 'Urgente, pouco importante', ordem: 2 },
-  eliminar: { nome: 'Eliminar', dica: 'Nem urgente nem importante', ordem: 3 }
+  opcional: { nome: 'Opcional', dica: 'Nem urgente nem importante · se sobrar tempo', ordem: 3 }
 }
 
 export function quadrante(m) {
   if (m.importante && m.urgente) return 'fazer'
   if (m.importante) return 'agendar'
   if (m.urgente) return 'delegar'
-  return 'eliminar'
+  return 'opcional'
 }
 
 // Conta quantas missões de cada rank já ocupam o dia (Emergências não contam).

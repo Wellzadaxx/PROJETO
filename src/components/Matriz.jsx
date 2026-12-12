@@ -1,7 +1,7 @@
 import Rank from './Rank.jsx'
 import { QUADRANTES, quadrante } from '../lib/prioridade.js'
 
-const ORDEM = ['fazer', 'agendar', 'delegar', 'eliminar']
+const ORDEM = ['fazer', 'agendar', 'delegar', 'opcional']
 
 // Matriz de Eisenhower com as missões abertas do dia.
 export default function Matriz({ missoes, aoEditar }) {

@@ -163,7 +163,7 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .quadrante-fazer { color: #ff9a7f; }
 .quadrante-agendar { color: var(--azul-texto); }
 .quadrante-delegar { color: var(--ouro-claro); }
-.quadrante-eliminar { color: #a89f8c; }
+.quadrante-opcional { color: #a89f8c; }
 .rank-pequeno { width: 24px; height: 24px; font-size: 18px; }
 
 /* Matriz */
@@ -174,12 +174,12 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .matriz-fazer { border-color: var(--brasa); }
 .matriz-agendar { border-color: #3f6f99; }
 .matriz-delegar { border-color: var(--ouro-escuro); }
-.matriz-eliminar { border-color: #4a4438; }
+.matriz-opcional { border-color: #4a4438; }
 .matriz-titulo { margin: 0; display: flex; justify-content: space-between; font-family: var(--fonte-pixel); font-weight: 400; font-size: 24px; }
 .matriz-fazer .matriz-titulo { color: #ff9a7f; }
 .matriz-agendar .matriz-titulo { color: var(--azul-texto); }
 .matriz-delegar .matriz-titulo { color: var(--ouro-claro); }
-.matriz-eliminar .matriz-titulo { color: #a89f8c; }
+.matriz-opcional .matriz-titulo { color: #a89f8c; }
 .matriz-dica { margin: 0 0 10px; font-size: 14px; color: var(--texto-fraco); }
 .matriz-vazio { margin: 0; font-size: 14px; color: var(--texto-fraco); }
 .matriz-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -228,7 +228,7 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .mini-fazer { border-color: var(--brasa); color: var(--brasa-texto); }
 .mini-agendar { border-color: #3f6f99; color: var(--azul-texto); }
 .mini-delegar { border-color: var(--ouro-escuro); color: var(--ouro-claro); }
-.mini-eliminar { border-color: #4a4438; color: #a89f8c; }
+.mini-opcional { border-color: #4a4438; color: #a89f8c; }
 .painel-linha { display: flex; justify-content: space-between; margin-top: 10px; font-size: 15px; color: var(--texto-suave); }
 .barra { height: 14px; border: 2px solid var(--ouro); padding: 1px; }
 .barra-preenchida { height: 100%; background: repeating-linear-gradient(90deg, var(--ouro) 0 8px, var(--ouro-escuro) 8px 10px); transition: width 0.3s steps(6); }
