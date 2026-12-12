@@ -1,13 +1,50 @@
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { linkDaImagem } from '../../lib/imagensMural.js'
+import { CAMPO_TEXTO, corDaForma } from './constantes.js'
 
 const CANTOS = ['nw', 'ne', 'sw', 'se']
 
-// Um elemento do mural (nota ou texto). Os eventos de mouse/toque são tratados pela tela;
+// Link (assinado) da imagem guardada na pasta privada
+function useLinkImagem(caminho) {
+  const [url, setUrl] = useState(null)
+  const [falhou, setFalhou] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    setFalhou(false)
+    if (!caminho) return
+    linkDaImagem(caminho).then((u) => {
+      if (!vivo) return
+      if (u) setUrl(u)
+      else setFalhou(true)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [caminho])
+  return { url, falhou, setFalhou }
+}
+
+function Imagem({ dados }) {
+  const { url, falhou, setFalhou } = useLinkImagem(dados.caminho)
+  return (
+    <div className="el-imagem-foto" style={{ aspectRatio: `1 / ${dados.proporcao || 0.66}` }}>
+      {url && !falhou ? (
+        <img src={url} alt={dados.legenda || 'Imagem do mural'} draggable={false} onError={() => setFalhou(true)} />
+      ) : (
+        <span className="el-imagem-aviso">{falhou ? 'Imagem indisponível sem internet' : 'Carregando imagem…'}</span>
+      )}
+    </div>
+  )
+}
+
+// Um elemento do mural. Os eventos de mouse/toque são tratados pela tela;
 // aqui só desenhamos e cuidamos da edição do texto.
 function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto }) {
   const { id, tipo, x, y, largura, altura, z, dados } = item
+  const campo = CAMPO_TEXTO[tipo] ?? 'texto'
+  const texto = dados[campo] ?? ''
   const caixaTexto = useRef(null)
-  const valor = useRef(dados.texto ?? '')
+  const valor = useRef(texto)
   const confirmado = useRef(false)
   const raiz = useRef(null)
 
@@ -15,7 +52,7 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
   useLayoutEffect(() => {
     if (!editando) return
     confirmado.current = false
-    valor.current = dados.texto ?? ''
+    valor.current = dados[campo] ?? ''
     const t = caixaTexto.current
     if (t) {
       t.focus({ preventScroll: true })
@@ -28,7 +65,7 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
   }, [editando])
 
   function ajustarAltura() {
-    if (tipo !== 'texto' || !caixaTexto.current) return
+    if (tipo === 'nota' || !caixaTexto.current) return
     caixaTexto.current.style.height = 'auto'
     caixaTexto.current.style.height = `${caixaTexto.current.scrollHeight}px`
   }
@@ -41,42 +78,71 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
   }
 
   const classes = ['el-mural', `el-${tipo}`]
-  if (tipo === 'nota') classes.push(`nota-${dados.cor ?? 'pergaminho'}`)
+  const estilo = { left: x, top: y, width: largura, zIndex: z }
+  if (tipo === 'nota') {
+    classes.push(`nota-${dados.cor ?? 'pergaminho'}`)
+    estilo.height = altura
+  }
   if (tipo === 'texto') classes.push(`texto-${dados.tamanho ?? 'm'}`)
+  if (tipo === 'forma') {
+    classes.push(`forma-${dados.forma ?? 'retangulo'}`)
+    if (dados.preenchida) classes.push('forma-preenchida')
+    estilo.height = altura
+    estilo['--cor-forma'] = corDaForma(dados.cor).cor
+  }
   if (selecionado) classes.push('el-selecionado')
   if (editando) classes.push('el-editando')
 
+  const edicao = (
+    <textarea
+      ref={caixaTexto}
+      className="el-edicao"
+      defaultValue={texto}
+      maxLength={2000}
+      placeholder={tipo === 'imagem' ? 'Legenda' : ''}
+      aria-label={tipo === 'nota' ? 'Texto da nota' : tipo === 'imagem' ? 'Legenda da imagem' : tipo === 'forma' ? 'Texto da forma' : 'Texto'}
+      rows={1}
+      onInput={(e) => {
+        valor.current = e.target.value
+        ajustarAltura()
+      }}
+      onBlur={confirmar}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.target.blur()
+        }
+        e.stopPropagation()
+      }}
+    />
+  )
+
+  let conteudo
+  if (tipo === 'imagem') {
+    conteudo = (
+      <>
+        <Imagem dados={dados} />
+        {editando ? edicao : texto ? <div className="el-legenda">{texto}</div> : null}
+      </>
+    )
+  } else if (tipo === 'forma') {
+    conteudo = (
+      <>
+        {dados.forma === 'losango' && (
+          <svg className="forma-losango-fundo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="50,1 99,50 50,99 1,50" vectorEffect="non-scaling-stroke" />
+          </svg>
+        )}
+        <div className="forma-texto">{editando ? edicao : <div className="el-conteudo">{texto}</div>}</div>
+      </>
+    )
+  } else {
+    conteudo = editando ? edicao : <div className={`el-conteudo ${texto ? '' : 'el-vazio'}`}>{texto || (tipo === 'texto' ? 'Texto' : '')}</div>
+  }
+
   return (
-    <div
-      ref={raiz}
-      data-item={id}
-      className={classes.join(' ')}
-      style={{ left: x, top: y, width: largura, height: tipo === 'nota' ? altura : undefined, zIndex: z }}
-    >
-      {editando ? (
-        <textarea
-          ref={caixaTexto}
-          className="el-edicao"
-          defaultValue={dados.texto ?? ''}
-          maxLength={2000}
-          aria-label={tipo === 'nota' ? 'Texto da nota' : 'Texto'}
-          rows={1}
-          onInput={(e) => {
-            valor.current = e.target.value
-            ajustarAltura()
-          }}
-          onBlur={confirmar}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              e.target.blur()
-            }
-            e.stopPropagation()
-          }}
-        />
-      ) : (
-        <div className={`el-conteudo ${dados.texto ? '' : 'el-vazio'}`}>{dados.texto || (tipo === 'texto' ? 'Texto' : '')}</div>
-      )}
+    <div ref={raiz} data-item={id} data-tipo={tipo} className={classes.join(' ')} style={estilo}>
+      {conteudo}
       {comAlcas && !editando && CANTOS.map((c) => <span key={c} data-alca={c} data-item={id} className={`alca-mural alca-${c}`} />)}
     </div>
   )

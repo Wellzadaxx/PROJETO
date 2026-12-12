@@ -575,6 +575,34 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 
 .menu-mural-celular { display: none; }
 
+/* formas de fluxograma */
+.el-forma { --cor-forma: #c9a45c; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 14px; color: var(--texto-forte); font-size: 16px; line-height: 1.25; }
+.el-forma:not(.forma-losango) { border: 2px solid var(--cor-forma); background: #1b1711; }
+.forma-pilula { border-radius: 999px; }
+.forma-circulo { border-radius: 50%; }
+.forma-preenchida:not(.forma-losango) { background: color-mix(in srgb, var(--cor-forma) 22%, #1b1711); }
+.forma-losango { padding: 8px 22%; }
+.forma-losango-fundo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.forma-losango-fundo polygon { fill: #1b1711; stroke: var(--cor-forma); stroke-width: 2px; }
+.forma-preenchida .forma-losango-fundo polygon { fill: color-mix(in srgb, var(--cor-forma) 22%, #1b1711); }
+.forma-texto { position: relative; width: 100%; max-height: 100%; overflow: hidden; }
+.el-forma .el-edicao { text-align: center; height: auto; }
+
+/* imagens */
+.el-imagem { padding: 6px 6px 4px; background: #16130e; border: 2px solid var(--borda-forte); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45); }
+.el-imagem-foto { width: 100%; display: grid; place-items: center; overflow: hidden; background: #0f0e0c; }
+.el-imagem-foto img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.el-imagem-aviso { font-family: var(--fonte-pixel); font-size: 16px; color: var(--texto-fraco); padding: 8px; text-align: center; }
+.el-legenda, .el-imagem .el-edicao { font-family: var(--fonte-pixel); font-size: 17px; line-height: 1.2; color: var(--texto-suave); padding: 4px 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.el-imagem .el-edicao { height: auto; color: var(--texto); }
+
+.formas-mural { position: absolute; left: 66px; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--painel); border: 2px solid var(--ouro); }
+.formas-mural .ferramenta { color: var(--texto-suave); }
+.formas-mural .ferramenta-ativa { color: var(--ouro-texto); }
+.barra-rapida .cor-borda { background: #1b1711 !important; box-shadow: inset 0 0 0 3px var(--cor-forma); }
+.barra-rapida .tamanho svg { display: block; }
+.mural-enviando { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; padding: 4px 12px; background: var(--painel); border: 2px solid var(--azul); font-family: var(--fonte-pixel); font-size: 18px; color: var(--azul-texto); }
+
 @media (max-width: 860px) {
   .so-pc-inline { display: none; }
   .mural-barra { gap: 8px; padding-bottom: 8px; }
@@ -582,6 +610,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .mural-salvo { margin-left: 0; font-size: 16px; width: 100%; }
   .mural-contexto { font-size: 15px; }
   .ferramentas-mural { left: 6px; padding: 4px; }
+  .formas-mural { left: 54px; }
   .ferramenta { width: 36px; height: 36px; }
   .zoom-mural .ver-tudo { display: none; }
   .barra-rapida { font-size: 16px; max-width: calc(100% - 16px); overflow-x: auto; }

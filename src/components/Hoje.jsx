@@ -512,7 +512,9 @@ export default function Hoje({ usuario }) {
         <div className="menu-mural-celular" role="menu" aria-label="Criar no mural">
           {[
             ['nota', 'Nova nota'],
-            ['texto', 'Novo texto']
+            ['texto', 'Novo texto'],
+            ['forma', 'Nova forma'],
+            ['foto', 'Enviar foto']
           ].map(([tipo, rotulo]) => (
             <button
               key={tipo}

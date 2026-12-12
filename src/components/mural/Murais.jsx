@@ -3,7 +3,7 @@ import { useMurais } from '../../lib/useMurais.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
 import { SelectContexto } from '../SelectPixel.jsx'
 import EditorMural from './EditorMural.jsx'
-import { corDaNota } from './constantes.js'
+import { corDaForma, corDaNota } from './constantes.js'
 
 const CHAVE_ABERTO = 'dm-mural-aberto'
 export const EVENTO_NOVO_MURAL = 'mural:novo'
@@ -28,6 +28,7 @@ function Miniatura({ itens = [] }) {
     y1 = Math.max(y1, i.y + i.altura)
   }
   const margem = Math.max(x1 - x0, y1 - y0) * 0.08 + 20
+  const traco = Math.max(2, Math.max(x1 - x0, y1 - y0) / 110)
   return (
     <div className="mural-miniatura">
       <svg viewBox={`${x0 - margem} ${y0 - margem} ${x1 - x0 + margem * 2} ${y1 - y0 + margem * 2}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -36,8 +37,12 @@ function Miniatura({ itens = [] }) {
             <rect key={n} x={i.x} y={i.y} width={i.largura} height={i.altura} fill={corDaNota(i.cor).fundo} />
           ) : i.tipo === 'texto' ? (
             <rect key={n} x={i.x} y={i.y + i.altura * 0.35} width={i.largura} height={Math.max(4, i.altura * 0.3)} fill="#c9a45c" />
+          ) : i.tipo === 'imagem' ? (
+            <rect key={n} x={i.x} y={i.y} width={i.largura} height={i.altura} fill="#d6dbe2" />
+          ) : i.tipo === 'forma' && i.forma === 'losango' ? (
+            <polygon key={n} points={`${i.x + i.largura / 2},${i.y} ${i.x + i.largura},${i.y + i.altura / 2} ${i.x + i.largura / 2},${i.y + i.altura} ${i.x},${i.y + i.altura / 2}`} fill="none" stroke={corDaForma(i.cor).cor} strokeWidth={traco} />
           ) : (
-            <rect key={n} x={i.x} y={i.y} width={i.largura} height={i.altura} fill="none" stroke="#c9a45c" strokeWidth={Math.max(2, (x1 - x0) / 120)} />
+            <rect key={n} x={i.x} y={i.y} width={i.largura} height={i.altura} rx={i.forma === 'pilula' || i.forma === 'circulo' ? Math.min(i.largura, i.altura) / 2 : 0} fill="none" stroke={i.tipo === 'forma' ? corDaForma(i.cor).cor : '#c9a45c'} strokeWidth={traco} />
           )
         )}
       </svg>

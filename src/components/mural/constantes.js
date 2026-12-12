@@ -15,12 +15,42 @@ export const TAMANHOS_TEXTO = [
   { valor: 'titulo', nome: 'T', rotulo: 'Título' }
 ]
 
+// Formas de fluxograma
+export const FORMAS = [
+  { valor: 'retangulo', nome: 'Etapa', largura: 180, altura: 72 },
+  { valor: 'losango', nome: 'Decisão', largura: 200, altura: 120 },
+  { valor: 'pilula', nome: 'Início ou fim', largura: 180, altura: 60 },
+  { valor: 'circulo', nome: 'Círculo', largura: 120, altura: 120 }
+]
+export const formaPorValor = (v) => FORMAS.find((f) => f.valor === v) ?? FORMAS[0]
+
+// Cores da borda das formas (o fundo é escuro ou um tom da mesma cor)
+export const CORES_FORMA = [
+  { valor: 'ouro', nome: 'Ouro', cor: '#c9a45c' },
+  { valor: 'pergaminho', nome: 'Pergaminho', cor: '#d8c9a3' },
+  { valor: 'azul', nome: 'Azul', cor: '#6fb6ff' },
+  { valor: 'verde', nome: 'Verde', cor: '#7fbf7f' },
+  { valor: 'brasa', nome: 'Brasa', cor: '#e0896a' },
+  { valor: 'roxo', nome: 'Roxo', cor: '#b9a2d9' }
+]
+export const corDaForma = (cor) => CORES_FORMA.find((c) => c.valor === cor) ?? CORES_FORMA[0]
+
 export const NOVO = {
   nota: { largura: 200, altura: 140, dados: { texto: '', cor: 'pergaminho' } },
-  texto: { largura: 260, altura: 40, dados: { texto: '', tamanho: 'm' } }
+  texto: { largura: 260, altura: 40, dados: { texto: '', tamanho: 'm' } },
+  forma: { largura: 180, altura: 72, dados: { texto: '', forma: 'retangulo', cor: 'ouro', preenchida: false } },
+  imagem: { largura: 360, altura: 240, dados: { caminho: null, proporcao: 0.66, legenda: '' } }
 }
 
-export const MINIMO = { nota: { largura: 80, altura: 60 }, texto: { largura: 40, altura: 24 } }
+export const MINIMO = {
+  nota: { largura: 80, altura: 60 },
+  texto: { largura: 40, altura: 24 },
+  forma: { largura: 40, altura: 30 },
+  imagem: { largura: 60, altura: 40 }
+}
+
+// Qual campo de texto cada tipo edita
+export const CAMPO_TEXTO = { nota: 'texto', texto: 'texto', forma: 'texto', imagem: 'legenda' }
 
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 3

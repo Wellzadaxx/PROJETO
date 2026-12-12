@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMural } from '../../lib/useMural.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
-import { CORES_NOTA, GRADE, MINIMO, NOVO, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN } from './constantes.js'
+import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, MINIMO, NOVO, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
 import ElementoMural from './ElementoMural.jsx'
-import { IconeNota, IconeSelecionar, IconeTexto } from './IconesMural.jsx'
+import { IconeForma, IconeImagem, IconeNota, IconeSelecionar, IconeTexto, MiniForma } from './IconesMural.jsx'
+import { SEM_INTERNET_IMAGEM, comprimirImagem, enviarImagem, limparImagensOrfas } from '../../lib/imagensMural.js'
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
 const ehCampo = (el) =>
@@ -38,6 +39,10 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   }, [mural])
 
   const [ferramenta, setFerramenta] = useState('selecionar')
+  const [formaAtual, setFormaAtual] = useState('retangulo')
+  const [enviandoImagens, setEnviandoImagens] = useState(0)
+  const arquivoRef = useRef(null)
+  const pontoDoArquivo = useRef(null)
   const [selecao, setSelecaoEstado] = useState([])
   const selecaoRef = useRef(selecao)
   const setSelecao = useCallback((s) => {
@@ -138,17 +143,18 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const maiorZ = () => Object.values(itensRef.current).reduce((mx, i) => Math.max(mx, i.z), 0)
 
   const criarItem = useCallback(
-    (tipo, wx, wy, dadosExtra = {}) => {
+    (tipo, wx, wy, dadosExtra = {}, tamanho = null) => {
       const base = NOVO[tipo]
+      const dim = tamanho ?? (tipo === 'forma' ? formaPorValor(dadosExtra.forma ?? 'retangulo') : base)
       const id = crypto.randomUUID()
       const item = {
         id,
         mural_id: muralId,
         tipo,
-        x: Math.round(wx - base.largura / 2),
-        y: Math.round(wy - base.altura / 2),
-        largura: base.largura,
-        altura: base.altura,
+        x: Math.round(wx - dim.largura / 2),
+        y: Math.round(wy - dim.altura / 2),
+        largura: dim.largura,
+        altura: dim.altura,
         z: maiorZ() + 1,
         dados: { ...base.dados, ...dadosExtra }
       }
@@ -230,12 +236,60 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         setSelecao(selecaoRef.current.filter((s) => s !== id))
         return
       }
+      const campo = CAMPO_TEXTO[atual.tipo] ?? 'texto'
       const altura = atual.tipo === 'texto' ? Math.max(MINIMO.texto.altura, Math.round(alturaMedida)) : atual.altura
-      if (texto === (atual.dados.texto ?? '') && altura === atual.altura) return
-      mudar((mapa) => (mapa[id] ? { ...mapa, [id]: { ...mapa[id], altura, dados: { ...mapa[id].dados, texto } } } : mapa))
+      if (texto === (atual.dados[campo] ?? '') && altura === atual.altura) return
+      mudar((mapa) => (mapa[id] ? { ...mapa, [id]: { ...mapa[id], altura, dados: { ...mapa[id].dados, [campo]: texto } } } : mapa))
     },
     [itensRef, mudar, setEditando, setSelecao]
   )
+
+  // ---------- imagens ----------
+  const adicionarImagens = useCallback(
+    async (arquivos, ponto) => {
+      const imagens = [...arquivos].filter((a) => a.type.startsWith('image/'))
+      if (imagens.length === 0) return
+      if (!navigator.onLine) {
+        avisar(SEM_INTERNET_IMAGEM, 'erro')
+        return
+      }
+      const p = ponto ?? centroDaTela()
+      setEnviandoImagens((n) => n + imagens.length)
+      let deslocamento = 0
+      for (const arquivo of imagens) {
+        try {
+          const { blob, largura, altura } = await comprimirImagem(arquivo)
+          const caminho = await enviarImagem(muralId, blob)
+          const proporcao = altura / largura
+          // Começa com no máximo 480 de largura e nunca maior que 70% da área visível (celular)
+          const visivel = (telaRef.current.clientWidth * 0.7) / vistaRef.current.zoom
+          const larguraNaTela = Math.round(Math.max(MINIMO.imagem.largura, Math.min(480, largura, visivel)))
+          criarItem('imagem', p.x + deslocamento, p.y + deslocamento, { caminho, proporcao, legenda: '' }, { largura: larguraNaTela, altura: Math.round(larguraNaTela * proporcao) })
+          deslocamento += GRADE
+        } catch (e) {
+          avisar(e.message, 'erro')
+        } finally {
+          setEnviandoImagens((n) => n - 1)
+        }
+      }
+    },
+    [muralId, avisar, criarItem, centroDaTela]
+  )
+
+  function escolherArquivos(ponto = null) {
+    pontoDoArquivo.current = ponto
+    arquivoRef.current?.click()
+  }
+
+  // Limpa imagens que ficaram sem uso (apagadas, desfeitas) depois que o mural carrega
+  useEffect(() => {
+    if (m.carregando) return
+    const t = setTimeout(() => {
+      const emUso = new Set(Object.values(itensRef.current).filter((i) => i.tipo === 'imagem' && i.dados.caminho).map((i) => i.dados.caminho))
+      limparImagensOrfas(muralId, emUso).catch(() => {})
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [m.carregando, muralId, itensRef])
 
   // ---------- mouse e toque ----------
   function aoPressionar(e) {
@@ -286,7 +340,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       const id = alca.dataset.item
       const q = retangulo(id)
       iniciarGesto()
-      gestoRef.current = { tipo: 'redim', id, canto: alca.dataset.alca, ini: q, x0: e.clientX, y0: e.clientY }
+      const it = itensRef.current[id]
+      gestoRef.current = { tipo: 'redim', id, canto: alca.dataset.alca, ini: q, iniFoto: { y: it.y, altura: it.altura }, x0: e.clientX, y0: e.clientY }
       return
     }
 
@@ -319,9 +374,9 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     }
 
     // Fundo da tela
-    if (ferramenta === 'nota' || ferramenta === 'texto') {
+    if (ferramenta === 'nota' || ferramenta === 'texto' || ferramenta === 'forma') {
       const p = paraMundo(e.clientX, e.clientY)
-      const id = criarItem(ferramenta, p.x, p.y)
+      const id = criarItem(ferramenta, p.x, p.y, ferramenta === 'forma' ? { forma: formaAtual } : {})
       setEditando(id)
       setFerramenta('selecionar')
       gestoRef.current = null
@@ -371,8 +426,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     } else if (g.tipo === 'redim') {
       const dx = dxTela / v.zoom
       const dy = dyTela / v.zoom
-      const i0 = g.ini
       const tipo = itensRef.current[g.id]?.tipo
+      const i0 = tipo === 'imagem' ? { ...g.ini, altura: g.iniFoto.altura } : g.ini
       const min = MINIMO[tipo] ?? MINIMO.nota
       let { x, y, largura, altura } = i0
       if (g.canto.includes('e')) largura = Math.max(min.largura, i0.largura + dx)
@@ -388,6 +443,12 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       if (tipo === 'texto') {
         altura = i0.altura
         y = i0.y
+      }
+      if (tipo === 'imagem') {
+        // mantém a proporção da foto: manda a largura
+        const proporcao = itensRef.current[g.id].dados.proporcao || i0.altura / i0.largura
+        altura = Math.round(largura * proporcao)
+        y = g.canto.includes('n') ? g.iniFoto.y + g.iniFoto.altura - altura : g.iniFoto.y
       }
       moverGesto((mapa) =>
         mapa[g.id] ? { ...mapa, [g.id]: { ...mapa[g.id], x: Math.round(x), y: Math.round(y), largura: Math.round(largura), altura: Math.round(altura) } } : mapa
@@ -513,6 +574,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         setFerramenta('selecionar')
       } else if (k === 'n') setFerramenta('nota')
       else if (k === 't') setFerramenta('texto')
+      else if (k === 'r') setFerramenta('forma')
       else if (k === 'v') setFerramenta('selecionar')
       else if (e.key === 'Enter' && selecaoRef.current.length === 1) {
         e.preventDefault()
@@ -532,11 +594,11 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       if (ehCampo(e.target) || ehCampo(document.activeElement)) return
       const dados = e.clipboardData
       if (!dados) return
-      const temImagem = [...dados.items].some((i) => i.type.startsWith('image/'))
+      const arquivos = [...dados.items].filter((i) => i.kind === 'file' && i.type.startsWith('image/')).map((i) => i.getAsFile()).filter(Boolean)
       const texto = dados.getData('text/plain')
-      if (temImagem && !texto) {
+      if (arquivos.length) {
         e.preventDefault()
-        avisar('Colar imagens chega na Fase 2 do Mural.', 'erro')
+        adicionarImagens(arquivos, mouseMundo.current ?? centroDaTela())
         return
       }
       if (!texto.trim()) return
@@ -545,8 +607,10 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       criarItem('nota', p.x, p.y, { texto: texto.trim().slice(0, 2000) })
     }
     function aoCriarPorFora(e) {
+      if (e.detail === 'foto') return escolherArquivos()
       const p = centroDaTela()
-      const id = criarItem(e.detail === 'texto' ? 'texto' : 'nota', p.x, p.y)
+      const tipo = ['texto', 'forma'].includes(e.detail) ? e.detail : 'nota'
+      const id = criarItem(tipo, p.x, p.y, tipo === 'forma' ? { forma: 'retangulo' } : {})
       setEditando(id)
     }
     window.addEventListener('keydown', aoTeclar)
@@ -559,7 +623,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       window.removeEventListener('paste', aoColar)
       window.removeEventListener(EVENTO_CRIAR, aoCriarPorFora)
     }
-  }, [desfazer, refazer, duplicarSelecao, apagarSelecao, alterarSelecao, verTudo, zoomNoCentro, criarItem, centroDaTela, setSelecao, setEditando, itensRef, avisar])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desfazer, refazer, duplicarSelecao, apagarSelecao, alterarSelecao, verTudo, zoomNoCentro, criarItem, centroDaTela, setSelecao, setEditando, itensRef, avisar, adicionarImagens])
 
   // ---------- altura do editor (ocupa o resto da tela) ----------
   useLayoutEffect(() => {
@@ -613,6 +678,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const selecionados = useMemo(() => selecao.map((id) => itens[id]).filter(Boolean), [selecao, itens])
   const todosNotas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'nota')
   const todosTextos = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'texto')
+  const todasFormas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'forma')
+  const todasImagens = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'imagem')
   const unico = selecao.length === 1
   const conjuntoSelecao = useMemo(() => new Set(selecao), [selecao])
   const statusTexto = m.status.tipo === 'erro' ? `${STATUS.erro}: ${m.status.mensagem}` : STATUS[m.status.tipo]
@@ -687,6 +754,17 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         onPointerCancel={(e) => aoSoltar(e, true)}
         onLostPointerCapture={(e) => aoSoltar(e, true)}
         onContextMenu={(e) => e.target.closest('textarea') || e.preventDefault()}
+        onDragOver={(e) => {
+          if ([...e.dataTransfer.types].includes('Files')) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'copy'
+          }
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files?.length) return
+          e.preventDefault()
+          adicionarImagens(e.dataTransfer.files, paraMundo(e.clientX, e.clientY))
+        }}
         aria-label="Mural"
       >
         <div className="mundo-mural" style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.zoom})`, '--inv': 1 / vista.zoom }}>
@@ -704,7 +782,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
 
         {!m.carregando && ordenados.length === 0 && (
           <p className="mural-vazio">
-            Mural vazio. Aperte <b>N</b> e clique para criar uma nota, ou toque duas vezes na tela.
+            Mural vazio. Aperte <b>N</b> e clique para criar uma nota, toque duas vezes na tela ou cole uma imagem (<b>Ctrl+V</b>).
           </p>
         )}
 
@@ -747,10 +825,50 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                   {t.nome}
                 </button>
               ))}
-            {(todosNotas || todosTextos) && <span className="sep" />}
+            {todasFormas &&
+              CORES_FORMA.map((c) => (
+                <button
+                  key={c.valor}
+                  type="button"
+                  className={`cor cor-borda ${selecionados.every((i) => (i.dados.cor ?? 'ouro') === c.valor) ? 'cor-atual' : ''}`}
+                  style={{ '--cor-forma': c.cor }}
+                  title={c.nome}
+                  aria-label={`Cor ${c.nome}`}
+                  onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, cor: c.valor } }))}
+                />
+              ))}
+            {todasFormas && <span className="sep" />}
+            {todasFormas &&
+              FORMAS.map((f) => (
+                <button
+                  key={f.valor}
+                  type="button"
+                  className={`tamanho ${selecionados.every((i) => i.dados.forma === f.valor) ? 'tamanho-atual' : ''}`}
+                  title={f.nome}
+                  aria-label={`Forma ${f.nome}`}
+                  onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, forma: f.valor } }))}
+                >
+                  <MiniForma forma={f.valor} />
+                </button>
+              ))}
+            {todasFormas && (
+              <button
+                type="button"
+                className={selecionados.every((i) => i.dados.preenchida) ? 'tamanho-atual' : ''}
+                title="Fundo colorido"
+                aria-pressed={selecionados.every((i) => i.dados.preenchida)}
+                onClick={() => {
+                  const todas = selecionados.every((i) => i.dados.preenchida)
+                  alterarSelecao((i) => ({ ...i, dados: { ...i.dados, preenchida: !todas } }))
+                }}
+              >
+                Fundo
+              </button>
+            )}
+            {(todosNotas || todosTextos || todasFormas) && <span className="sep" />}
             {unico && (
-              <button type="button" onClick={() => setEditando(selecao[0])} title="Editar texto (Enter)">
-                Editar
+              <button type="button" onClick={() => setEditando(selecao[0])} title={todasImagens ? 'Escrever legenda' : 'Editar texto (Enter)'}>
+                {todasImagens ? 'Legenda' : 'Editar'}
               </button>
             )}
             <button type="button" onClick={() => camada(true)} title="Trazer para frente">
@@ -772,7 +890,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
           {[
             ['selecionar', 'Selecionar e mover (V)', IconeSelecionar, 'V'],
             ['nota', 'Nota (N)', IconeNota, 'N'],
-            ['texto', 'Texto (T)', IconeTexto, 'T']
+            ['texto', 'Texto (T)', IconeTexto, 'T'],
+            ['forma', 'Forma de fluxograma (R)', IconeForma, 'R']
           ].map(([valor, titulo, Icone, tecla]) => (
             <button
               key={valor}
@@ -787,6 +906,9 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               <span className="tecla">{tecla}</span>
             </button>
           ))}
+          <button type="button" className="ferramenta" title="Imagem (ou cole com Ctrl+V)" aria-label="Enviar imagem" onClick={() => escolherArquivos()}>
+            <IconeImagem />
+          </button>
           <div className="ferramenta-sep" />
           <button type="button" className="ferramenta" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled={!m.podeDesfazer} onClick={desfazer}>
             ↶
@@ -795,6 +917,41 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
             ↷
           </button>
         </div>
+
+        {ferramenta === 'forma' && (
+          <div className="formas-mural" data-controle role="toolbar" aria-label="Tipo de forma">
+            {FORMAS.map((f) => (
+              <button
+                key={f.valor}
+                type="button"
+                className={`ferramenta ${formaAtual === f.valor ? 'ferramenta-ativa' : ''}`}
+                title={f.nome}
+                aria-label={f.nome}
+                aria-pressed={formaAtual === f.valor}
+                onClick={() => setFormaAtual(f.valor)}
+              >
+                <MiniForma forma={f.valor} tamanho={22} />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {enviandoImagens > 0 && <div className="mural-enviando" role="status">Enviando {enviandoImagens === 1 ? 'imagem' : `${enviandoImagens} imagens`}…</div>}
+
+        <input
+          ref={arquivoRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          data-controle
+          aria-label="Escolher imagem"
+          onChange={(e) => {
+            const arquivos = [...e.target.files]
+            e.target.value = ''
+            adicionarImagens(arquivos, pontoDoArquivo.current)
+          }}
+        />
 
         <div className="zoom-mural" data-controle>
           <button type="button" aria-label="Diminuir zoom" onClick={() => zoomNoCentro(0.8)}>

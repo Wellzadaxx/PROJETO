@@ -90,7 +90,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Salvamento automático 1 s depois de cada mudança; sem internet as mudanças ficam no aparelho e vão quando a conexão volta
 - No celular: Mural na barra de baixo (a Matriz abre pelo botão na tela Hoje), + cria nota ou texto, pinça para zoom
 
-Próximas fases do Mural: imagens e formas, setas e molduras, missões no mural, extras.
+## Mural · Fase 2
+
+- **Imagens:** colar print com Ctrl+V, arrastar arquivo para a tela, botão Imagem e "Enviar foto" no celular; legenda; redimensionar mantém a proporção
+- As imagens são reduzidas para no máximo 1920 px em WebP e ficam numa pasta privada do Supabase Storage (`mural/<usuário>/<mural>/`), abertas por link assinado e guardadas no aparelho para ver sem internet
+- Duplicar um mural copia as imagens; apagar um mural apaga as imagens; imagens sem uso são limpas depois de 10 minutos
+- **Formas de fluxograma** (tecla R): etapa, decisão (losango), início/fim (pílula) e círculo, com texto dentro, 6 cores e fundo escuro ou colorido
+
+Próximas fases do Mural: setas e molduras, missões no mural, extras.
 
 ## Próximas fases (opcionais)
 

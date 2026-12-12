@@ -28,3 +28,31 @@ export const IconeTexto = () => (
     <rect x="7" y="4" width="2" height="10" fill="#b7a888" />
   </Pixel>
 )
+
+export const IconeForma = () => (
+  <Pixel>
+    <rect x="1" y="4" width="8" height="8" fill="none" stroke="#b7a888" strokeWidth="2" />
+    <path d="M12 3L15 8L12 13L9 8Z" fill="none" stroke="#b7a888" strokeWidth="1.5" />
+  </Pixel>
+)
+
+export const IconeImagem = () => (
+  <Pixel>
+    <rect x="1" y="3" width="14" height="10" fill="none" stroke="#b7a888" strokeWidth="1.5" />
+    <path d="M3 11L6 7L8 9L10 6L13 11Z" fill="#8fbfe6" />
+    <rect x="11" y="4" width="2" height="2" fill="#d9b45f" />
+  </Pixel>
+)
+
+// Desenho pequeno de cada forma de fluxograma (barra rápida e escolha da forma)
+export function MiniForma({ forma, tamanho = 18 }) {
+  const traco = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 }
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 20 20" aria-hidden="true">
+      {forma === 'retangulo' && <rect x="2" y="5" width="16" height="10" {...traco} />}
+      {forma === 'losango' && <polygon points="10,2 18,10 10,18 2,10" {...traco} />}
+      {forma === 'pilula' && <rect x="2" y="6" width="16" height="8" rx="4" {...traco} />}
+      {forma === 'circulo' && <circle cx="10" cy="10" r="7" {...traco} />}
+    </svg>
+  )
+}

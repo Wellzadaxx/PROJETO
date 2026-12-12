@@ -40,6 +40,18 @@ export default defineConfig({
               cacheName: 'fontes',
               expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 }
             }
+          },
+          {
+            // Imagens do Mural (links assinados): guardadas para abrir sem internet.
+            // O token muda, então a busca no cache ignora a parte depois do "?"
+            urlPattern: /\/storage\/v1\/object\/sign\/mural\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mural-imagens',
+              matchOptions: { ignoreSearch: true },
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 }
+            }
           }
         ]
       }
