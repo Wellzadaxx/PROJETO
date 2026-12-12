@@ -30,6 +30,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: base + 'index.html',
+        // Notificações push (public/sw-push.js)
+        importScripts: ['sw-push.js'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

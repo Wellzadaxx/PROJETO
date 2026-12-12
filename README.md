@@ -56,9 +56,17 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - O banco registra o **horário real** de cada ação (cronômetro e XP corretos mesmo sincronizando depois)
 - Aviso **OFFLINE · N alterações guardadas** no topo; o Acampamento pede internet para salvar
 
+## Fase 7: notificações
+
+- Notificações **push** que chegam mesmo com o app fechado (PC e celular; no iPhone, com o app instalado na tela de início)
+- **Resumo da manhã**, aviso de **Missão Diária** perto do horário limite, **lembrete com dia e hora** em cada missão, **sequência em risco** e **cronômetro esquecido**
+- Cada tipo pode ser ligado/desligado, com horários ajustáveis (aba Personagem)
+- Um agendador no banco (pg_cron) chama a função `supabase/functions/enviar-lembretes` a cada 5 minutos
+- As chaves VAPID são geradas no servidor e guardadas no Vault; a chave privada nunca sai do Supabase
+
 ## Próximas fases
 
-7. Notificações
+8. Widget de PC sem barra (Tauri) e, opcionais, aba Academia e APK
 
 ## Tecnologias
 

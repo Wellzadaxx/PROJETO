@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import Rank, { RANKS } from './Rank.jsx'
 import { Check, Lapis } from './Icones.jsx'
-import { formatarDuracao, hojeISO } from '../lib/tempo.js'
+import { dataHoraCurta, formatarDuracao, hojeISO } from '../lib/tempo.js'
 import { QUADRANTES, quadrante } from '../lib/prioridade.js'
 import { horaCurta } from '../lib/contextos.js'
 
@@ -46,6 +46,9 @@ const MissaoItem = forwardRef(function MissaoItem(
             <span className="etiqueta etiqueta-ouro">
               DIÁRIA{missao.recorrencia?.horario_limite ? ` · ATÉ ${horaCurta(missao.recorrencia.horario_limite)}` : ''}
             </span>
+          )}
+          {missao.lembrar_em && new Date(missao.lembrar_em) > new Date() && (
+            <span className="etiqueta etiqueta-azul" title="Lembrete marcado">LEMBRETE {dataHoraCurta(missao.lembrar_em)}</span>
           )}
           {pausada && <span className="etiqueta etiqueta-azul">PAUSADA</span>}
           {missao.adiada_vezes > 0 && (

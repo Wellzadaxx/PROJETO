@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
+import { isoParaCampoDataHora } from '../lib/tempo.js'
 
 // Janela para editar ou excluir uma missão.
 export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) {
@@ -13,6 +14,7 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
   const [estimativa, setEstimativa] = useState(missao.estimativa_min ?? '')
   const [data, setData] = useState(missao.data_planejada)
   const [notas, setNotas] = useState(missao.notas ?? '')
+  const [lembrarEm, setLembrarEm] = useState(isoParaCampoDataHora(missao.lembrar_em))
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -37,7 +39,8 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
       urgente,
       estimativa_min: estimativa ? Number(estimativa) : null,
       data_planejada: data,
-      notas: notas.trim() || null
+      notas: notas.trim() || null,
+      lembrar_em: lembrarEm ? new Date(lembrarEm).toISOString() : null
     })
     setSalvando(false)
     if (typeof resultado === 'string') setErro(resultado)
@@ -104,6 +107,17 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
             EMERGÊNCIA
           </label>
         </div>
+        <label className="campo">
+          <span className="rotulo">LEMBRAR EM (OPCIONAL)</span>
+          <span className="campo-com-botao">
+            <input type="datetime-local" value={lembrarEm} onChange={(e) => setLembrarEm(e.target.value)} />
+            {lembrarEm && (
+              <button type="button" className="botao botao-contorno" onClick={() => setLembrarEm('')}>
+                Tirar
+              </button>
+            )}
+          </span>
+        </label>
         <label className="campo">
           <span className="rotulo">NOTAS</span>
           <textarea rows={3} maxLength={2000} value={notas} onChange={(e) => setNotas(e.target.value)} />

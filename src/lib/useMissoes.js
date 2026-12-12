@@ -177,6 +177,7 @@ export function useMissoes() {
         ...linha,
         notas: null,
         estimativa_min: null,
+        lembrar_em: null,
         status: 'pendente',
         tempo_gasto_seg: 0,
         concluida_em: null,

@@ -291,6 +291,20 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .titulo-bloqueado { color: var(--texto-fraco); }
 .titulo-req { font-family: var(--fonte-pixel); font-size: 17px; }
 
+/* Notificações */
+.painel-largo { grid-column: 1 / -1; }
+.notif-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+.notif-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.prefs { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.pref-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.pref-toggle { min-width: 260px; }
+.pref-detalhe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; color: var(--texto-suave); }
+.pref-detalhe .select-pixel select { min-width: 96px; min-height: 40px; }
+.pref-hora { min-height: 40px; padding: 0 8px; border: 2px solid var(--borda-forte); border-radius: 0; background: var(--fundo); color: var(--texto); color-scheme: dark; font-family: var(--fonte-pixel); font-size: 20px; }
+.campo-com-botao { display: flex; gap: 8px; }
+.campo-com-botao input { flex: 1 1 auto; }
+.campo input[type='datetime-local'] { color-scheme: dark; font-family: var(--fonte-pixel); font-size: 20px; }
+
 /* Subiu de nível */
 .subiu-nivel { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 4, 3, 0.55); cursor: pointer; animation: aparecer 0.4s steps(4); }
 .subiu-faixa { width: 100%; padding: 28px 16px; text-align: center; background: linear-gradient(90deg, transparent, rgba(20, 16, 10, 0.95) 20%, rgba(20, 16, 10, 0.95) 80%, transparent); border-top: 2px solid var(--ouro); border-bottom: 2px solid var(--ouro); }
@@ -379,6 +393,7 @@ body.corpo-flutuante { margin: 0; background: var(--fundo); overflow-y: auto; }
   .so-celular { display: inline-flex; }
   .ficha { max-width: none; }
   .ficha-paineis { grid-template-columns: minmax(0, 1fr); }
+  .pref-toggle { min-width: 0; width: 100%; }
   .layout { padding: 16px 16px 110px; gap: 16px; }
   .navegacao, .so-pc { display: none; }
   .lateral { max-width: none; }

@@ -34,6 +34,19 @@ export function formatarDuracao(segundos) {
   return resto ? `${h}h ${String(resto).padStart(2, '0')}min` : `${h}h`
 }
 
+// ISO -> valor de <input type="datetime-local"> (horário do aparelho)
+export function isoParaCampoDataHora(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// "12/12 14:30"
+export function dataHoraCurta(iso) {
+  return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: FUSO })
+}
+
 // Data de amanhã no fuso de São Paulo (AAAA-MM-DD)
 export function amanhaISO() {
   return hojeISO(new Date(Date.now() + 24 * 60 * 60 * 1000))

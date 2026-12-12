@@ -4,6 +4,7 @@ import { TITULOS } from '../lib/rpg.js'
 import { CONTEXTOS } from '../lib/contextos.js'
 import { formatarDuracao } from '../lib/tempo.js'
 import { Chama } from './Icones.jsx'
+import PainelNotificacoes from './PainelNotificacoes.jsx'
 
 export function nomeDoUsuario(usuario) {
   const nome = usuario?.user_metadata?.nome
@@ -172,6 +173,8 @@ export default function Personagem({ usuario, personagem, avisar }) {
             ))}
           </ul>
         </section>
+
+        <PainelNotificacoes avisar={avisar} />
       </div>
     </div>
   )
