@@ -80,7 +80,13 @@ export function useMissoes() {
     excluir: (id) => executar(supabase.from('missoes').delete().eq('id', id)),
     iniciar: (id) => executar(supabase.rpc('iniciar_missao', { p_id: id })),
     pausar: (id) => executar(supabase.rpc('pausar_missao', { p_id: id })),
-    concluir: (id) => executar(supabase.rpc('concluir_missao', { p_id: id })),
+    // Devolve o XP ganho
+    concluir: async (id) => {
+      const { data, error } = await supabase.rpc('concluir_missao', { p_id: id })
+      if (error) throw new Error(error.message)
+      await carregar()
+      return data ?? 0
+    },
     reabrir: (id) => executar(supabase.rpc('reabrir_missao', { p_id: id })),
     adiarParaAmanha: (id) => executar(supabase.from('missoes').update({ data_planejada: amanhaISO() }).eq('id', id)),
     // Salva a nova ordem. Atualiza a tela na hora e depois confirma no banco.

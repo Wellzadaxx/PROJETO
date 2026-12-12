@@ -13,15 +13,22 @@ import Matriz from './Matriz.jsx'
 import Acampamento from './Acampamento.jsx'
 import MissaoItem from './MissaoItem.jsx'
 import { CONTEXTOS } from '../lib/contextos.js'
+import { usePersonagem } from '../lib/usePersonagem.js'
+import { ATRIBUTOS } from '../lib/rpg.js'
+import Personagem, { nomeDoUsuario } from './Personagem.jsx'
+import SubiuNivel from './SubiuNivel.jsx'
 
-const EM_BREVE = ['Todas as missões', 'Personagem']
-const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento' }
+const EM_BREVE = ['Todas as missões']
+const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
+const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
   const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, carregar, acoes } = useMissoes()
   const [aba, setAba] = useState('hoje') // 'hoje' | 'matriz' | 'acampamento'
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
+  const personagem = usePersonagem()
+  const [subiu, setSubiu] = useState(null)
   const [editando, setEditando] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [mostrarConcluidas, setMostrarConcluidas] = useState(false)
@@ -115,7 +122,24 @@ export default function Hoje({ usuario }) {
   const handlers = {
     aoIniciar: (m) =>
       tentar(() => acoes.iniciar(m.id), emAndamento && emAndamento.id !== m.id ? `"${emAndamento.titulo}" foi pausada.` : null),
-    aoConcluir: (m) => tentar(() => acoes.concluir(m.id), `Missão concluída: ${m.titulo}.`),
+    aoConcluir: async (m) => {
+      try {
+        const nivelAntes = personagem.nivel
+        const tituloAntes = personagem.titulo
+        const estavaCarregado = personagem.carregado
+        const xp = await acoes.concluir(m.id)
+        const nova = await personagem.carregar()
+        const atributo = ATRIBUTOS.find((a) => a.contexto === m.contexto)
+        avisar(`Missão concluída: ${m.titulo}. +${xp} XP${atributo ? ` · +${xp} ${atributo.nome}` : ''}`)
+        if (estavaCarregado && nova.nivel > nivelAntes) {
+          setSubiu({ nivel: nova.nivel, rank: nova.rank, novoTitulo: nova.titulo !== tituloAntes ? nova.titulo : null })
+        }
+        return true
+      } catch (e) {
+        avisar(`Algo deu errado: ${e.message}`, 'erro')
+        return false
+      }
+    },
     aoEditar: (m) => setEditando(m)
   }
 
@@ -126,8 +150,22 @@ export default function Hoje({ usuario }) {
           <Espada tamanho={28} />
           <span className="titulo-medieval topo-titulo">Diário de Missões</span>
         </div>
+        <button type="button" className="topo-rpg" onClick={() => setAba('personagem')} title="Abrir Personagem">
+          <span className="topo-sequencia" title="Sequência de dias">
+            <Chama tamanho={20} /> {personagem.sequencia.atual}
+          </span>
+          <span className="topo-nivel">
+            <span className="topo-nivel-texto">
+              <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
+              <span className="topo-xp">{personagem.xpNoNivel}/{personagem.xpParaProximo} XP</span>
+            </span>
+            <span className="barra barra-fina" aria-hidden="true">
+              <span className="barra-preenchida" style={{ width: `${Math.round((personagem.xpNoNivel / personagem.xpParaProximo) * 100)}%` }} />
+            </span>
+          </span>
+        </button>
         <div className="topo-direita">
-          <span className="topo-email" title={usuario.email}>{usuario.email}</span>
+          <span className="topo-email" title={usuario.email}>{nomeDoUsuario(usuario)}</span>
           <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => supabase.auth.signOut()}>
             Sair
           </button>
@@ -145,6 +183,9 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'acampamento' ? 'nav-ativo' : ''}`} aria-current={aba === 'acampamento' ? 'page' : undefined} onClick={() => setAba('acampamento')}>
             {aba === 'acampamento' ? '▸ ' : ''}Acampamento
           </button>
+          <button type="button" className={`nav-item ${aba === 'personagem' ? 'nav-ativo' : ''}`} aria-current={aba === 'personagem' ? 'page' : undefined} onClick={() => setAba('personagem')}>
+            {aba === 'personagem' ? '▸ ' : ''}Personagem
+          </button>
           {EM_BREVE.map((item) => (
             <span key={item} className="nav-item nav-desativado" title="Chega nas próximas fases">
               {item}
@@ -156,9 +197,9 @@ export default function Hoje({ usuario }) {
           <div className="cabecalho-dia">
             <div>
               <h1 className="titulo-medieval titulo-dia">{TITULOS[aba]}</h1>
-              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : hojePorExtenso()}</div>
+              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : hojePorExtenso()}</div>
             </div>
-            {aba !== 'acampamento' && (
+            {ABAS_COM_FORMULARIO.includes(aba) && (
             <div className="limites" aria-label="Limite de missões por rank hoje">
               {Object.keys(LIMITES).map((r) => (
                 <span
@@ -175,7 +216,9 @@ export default function Hoje({ usuario }) {
 
           {erro && <p className="msg msg-erro" role="alert">Não consegui carregar as missões: {erro}</p>}
 
-          {aba === 'acampamento' ? (
+          {aba === 'personagem' ? (
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} />
+          ) : aba === 'acampamento' ? (
             <Acampamento
               pendentesHoje={[...emergencias, ...proximas]}
               usoHoje={uso}
@@ -270,7 +313,9 @@ export default function Hoje({ usuario }) {
                                 {m.tempo_gasto_seg > 0 ? `${formatarDuracao(m.tempo_gasto_seg)} de missão` : 'concluída sem cronômetro'}
                               </div>
                             </div>
-                            <button type="button" className="botao botao-contorno" onClick={() => tentar(() => acoes.reabrir(m.id), 'Missão reaberta.')}>
+                            <button type="button" className="botao botao-contorno" onClick={async () => {
+                                if (await tentar(() => acoes.reabrir(m.id), 'Missão reaberta. O XP dela foi devolvido.')) personagem.carregar()
+                              }}>
                               Desfazer
                             </button>
                           </li>
@@ -283,7 +328,7 @@ export default function Hoje({ usuario }) {
             </>
           )}
 
-          {aba !== 'acampamento' && <NovaMissao className="so-pc" aoAdicionar={adicionar} />}
+          {ABAS_COM_FORMULARIO.includes(aba) && <NovaMissao className="so-pc" aoAdicionar={adicionar} />}
         </main>
 
         <aside className="lateral">
@@ -310,7 +355,15 @@ export default function Hoje({ usuario }) {
           </section>
           <section className="painel painel-sistema">
             <h2 className="painel-titulo painel-titulo-azul">[SISTEMA]</h2>
-            <p>XP, níveis e sequência chegam na Fase 4. O tempo de cada missão já está sendo registrado.</p>
+            <p>
+              Hoje: <span className="texto-ouro">+{personagem.xpHoje} XP</span>.{' '}
+              {personagem.sequencia.feitoHoje
+                ? `Sequência mantida: ${personagem.sequencia.atual} ${personagem.sequencia.atual === 1 ? 'dia' : 'dias'}.`
+                : personagem.sequencia.atual > 0
+                  ? `Conclua 1 missão para manter a sequência de ${personagem.sequencia.atual} ${personagem.sequencia.atual === 1 ? 'dia' : 'dias'}.`
+                  : 'Conclua 1 missão para acender a chama da sequência.'}{' '}
+              Faltam {personagem.xpParaProximo - personagem.xpNoNivel} XP para o nível {personagem.nivel + 1}.
+            </p>
           </section>
         </aside>
       </div>
@@ -322,7 +375,7 @@ export default function Hoje({ usuario }) {
           <Mais tamanho={24} />
         </button>
         <button type="button" className={`barra-celular-item ${aba === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('acampamento')}>Acampar</button>
-        <button type="button" className="barra-celular-item" onClick={() => supabase.auth.signOut()}>Sair</button>
+        <button type="button" className={`barra-celular-item ${aba === 'personagem' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('personagem')}>Herói</button>
       </nav>
 
       {novaNoCelular && (
@@ -358,6 +411,8 @@ export default function Hoje({ usuario }) {
           }}
         />
       )}
+
+      {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
 
       {aviso && (
         <div className={`aviso aviso-${aviso.tipo}`} role="status">

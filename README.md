@@ -31,9 +31,17 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Contextos:** Faculdade, Trabalho, Freelance e Pessoal, com filtro na tela Hoje
 - O app se atualiza sozinho quando sai uma versão nova
 
+## Fase 4: sistema RPG
+
+- **XP por missão:** rank A = 50, B = 25, C = 10; Emergência +10; Missão Diária feita até o horário limite +5
+- O XP não premia velocidade, e desfazer uma conclusão devolve o XP
+- **Níveis** (do nível N para o N+1 custa 100 × N XP), **ranks** do personagem (E até S) e **títulos** a cada 5 níveis
+- **Atributos:** Inteligência (Faculdade), Disciplina (Trabalho), Ofício (Freelance) e Espírito (Pessoal)
+- **Sequência** estilo Duolingo, com 1 escudo por semana que só é usado quando salva a sequência
+- Aba **Personagem** com a ficha completa e faixa dourada ao subir de nível
+
 ## Próximas fases
 
-4. Sistema RPG: XP, níveis, atributos, títulos e sequência
 5. Assistente flutuante no PC
 6. Uso offline
 7. Notificações
