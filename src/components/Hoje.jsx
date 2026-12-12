@@ -13,6 +13,8 @@ import EditarMissao from './EditarMissao.jsx'
 import Matriz from './Matriz.jsx'
 import Acampamento from './Acampamento.jsx'
 import Quadro, { ID_TITULO_QUADRO } from './Quadro.jsx'
+import Murais, { EVENTO_NOVO_MURAL } from './mural/Murais.jsx'
+import { EVENTO_CRIAR } from './mural/EditorMural.jsx'
 import MissaoItem from './MissaoItem.jsx'
 import { CONTEXTOS } from '../lib/contextos.js'
 import { usePersonagem } from '../lib/usePersonagem.js'
@@ -24,13 +26,19 @@ import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuant
 import { useConexao } from '../lib/offline.js'
 import { emTauri, mostrarWidget } from '../lib/desktop.js'
 
-const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
+const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
   const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, ultimaSincronizacao, carregar, acoes } = useMissoes()
   const conexao = useConexao()
-  const [aba, setAba] = useState('hoje') // 'hoje' | 'quadro' | 'matriz' | 'acampamento' | 'personagem'
+  // Aba aberta: continua a mesma ao recarregar a página (só nesta aba do navegador)
+  const [aba, setAbaEstado] = useState(() => sessionStorage.getItem('dm-aba') || 'hoje') // 'hoje' | 'quadro' | 'mural' | 'matriz' | 'acampamento' | 'personagem'
+  const setAba = (nova) => {
+    sessionStorage.setItem('dm-aba', nova)
+    setAbaEstado(nova)
+    setMenuMural(false)
+  }
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
   const personagem = usePersonagem()
@@ -40,6 +48,7 @@ export default function Hoje({ usuario }) {
   const [aviso, setAviso] = useState(null)
   const [mostrarConcluidas, setMostrarConcluidas] = useState(false)
   const [novaNoCelular, setNovaNoCelular] = useState(false)
+  const [menuMural, setMenuMural] = useState(false)
   const timerAviso = useRef(null)
 
   function avisar(texto, tipo = 'sistema', acao = null) {
@@ -248,13 +257,16 @@ export default function Hoje({ usuario }) {
         </div>
       </header>
 
-      <div className="layout">
+      <div className={`layout ${aba === 'mural' ? 'layout-mural' : ''}`}>
         <nav className="navegacao" aria-label="Navegação">
           <button type="button" className={`nav-item ${aba === 'hoje' ? 'nav-ativo' : ''}`} aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
             {aba === 'hoje' ? '▸ ' : ''}Hoje
           </button>
           <button type="button" className={`nav-item ${aba === 'quadro' ? 'nav-ativo' : ''}`} aria-current={aba === 'quadro' ? 'page' : undefined} onClick={() => setAba('quadro')}>
             {aba === 'quadro' ? '▸ ' : ''}Quadro
+          </button>
+          <button type="button" className={`nav-item ${aba === 'mural' ? 'nav-ativo' : ''}`} aria-current={aba === 'mural' ? 'page' : undefined} onClick={() => setAba('mural')}>
+            {aba === 'mural' ? '▸ ' : ''}Mural
           </button>
           <button type="button" className={`nav-item ${aba === 'matriz' ? 'nav-ativo' : ''}`} aria-current={aba === 'matriz' ? 'page' : undefined} onClick={() => setAba('matriz')}>
             {aba === 'matriz' ? '▸ ' : ''}Matriz
@@ -280,6 +292,7 @@ export default function Hoje({ usuario }) {
         </nav>
 
         <main className="principal">
+          {aba !== 'mural' && (
           <div className="cabecalho-dia">
             <div>
               <h1 className="titulo-medieval titulo-dia">{TITULOS[aba]}</h1>
@@ -299,10 +312,19 @@ export default function Hoje({ usuario }) {
             </div>
             )}
           </div>
+          )}
 
           {erro && <p className="msg msg-erro" role="alert">Não consegui carregar as missões: {erro}</p>}
 
-          {aba === 'personagem' ? (
+          {aba === 'hoje' && (
+            <button type="button" className="botao botao-contorno botao-pequeno so-celular botao-ver-matriz" onClick={() => setAba('matriz')}>
+              Ver Matriz de prioridades
+            </button>
+          )}
+
+          {aba === 'mural' ? (
+            <Murais tentar={tentar} avisar={avisar} />
+          ) : aba === 'personagem' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} />
@@ -460,12 +482,18 @@ export default function Hoje({ usuario }) {
       <nav className="barra-celular" aria-label="Navegação">
         <button type="button" className={`barra-celular-item ${aba === 'hoje' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('hoje')}>Hoje</button>
         <button type="button" className={`barra-celular-item ${aba === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('quadro')}>Quadro</button>
-        <button type="button" className={`barra-celular-item ${aba === 'matriz' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('matriz')}>Matriz</button>
+        <button type="button" className={`barra-celular-item ${aba === 'mural' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('mural')}>Mural</button>
         <button
           type="button"
           className="botao-mais"
-          aria-label={aba === 'quadro' ? 'Guardar no Quadro' : 'Nova missão'}
+          aria-label={aba === 'quadro' ? 'Guardar no Quadro' : aba === 'mural' ? 'Criar no mural' : 'Nova missão'}
           onClick={() => {
+            // No Mural: com um mural aberto, oferece nota ou texto; na lista, cria um mural novo
+            if (aba === 'mural') {
+              if (sessionStorage.getItem('dm-mural-aberto')) setMenuMural((v) => !v)
+              else window.dispatchEvent(new Event(EVENTO_NOVO_MURAL))
+              return
+            }
             // No Quadro, o + leva ao campo de guardar missão (sem data)
             if (aba === 'quadro') {
               const campo = document.getElementById(ID_TITULO_QUADRO)
@@ -479,6 +507,27 @@ export default function Hoje({ usuario }) {
         <button type="button" className={`barra-celular-item ${aba === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('acampamento')}>Acampar</button>
         <button type="button" className={`barra-celular-item ${aba === 'personagem' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('personagem')}>Herói</button>
       </nav>
+
+      {menuMural && aba === 'mural' && (
+        <div className="menu-mural-celular" role="menu" aria-label="Criar no mural">
+          {[
+            ['nota', 'Nova nota'],
+            ['texto', 'Novo texto']
+          ].map(([tipo, rotulo]) => (
+            <button
+              key={tipo}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuMural(false)
+                window.dispatchEvent(new CustomEvent(EVENTO_CRIAR, { detail: tipo }))
+              }}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
 
       {novaNoCelular && (
         <div className="folha-celular" role="dialog" aria-modal="true" aria-label="Nova missão">

@@ -81,6 +81,17 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Diárias** saem do limite 1-3-5 e ganham limite próprio de 3 por dia da semana (conferido também no banco)
 - Resumo da manhã avisa prazos vencidos, de hoje e de amanhã
 
+## Mural de Investigação · Fase 1
+
+- Aba **Mural**: vários murais (cada um é um arquivo), agrupados por contexto, com miniatura; criar, renomear, duplicar e apagar
+- Tela infinita: arrastar o fundo anda pela tela; roda do mouse rola; Ctrl + roda (ou pinça) dá zoom; "Ver tudo" (Ctrl+0)
+- **Notas** em 6 cores e **textos** em 4 tamanhos; mover, redimensionar pelos cantos, editar com duplo clique, colar texto como nota (Ctrl+V)
+- Seleção com Shift (clique ou caixa), barra rápida (cor, tamanho, frente/trás, duplicar, apagar), atalhos N, T, V, Delete, Ctrl+Z/Y/D/A
+- Salvamento automático 1 s depois de cada mudança; sem internet as mudanças ficam no aparelho e vão quando a conexão volta
+- No celular: Mural na barra de baixo (a Matriz abre pelo botão na tela Hoje), + cria nota ou texto, pinça para zoom
+
+Próximas fases do Mural: imagens e formas, setas e molduras, missões no mural, extras.
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android
