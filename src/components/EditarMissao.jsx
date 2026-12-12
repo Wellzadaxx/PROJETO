@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { SetaBaixo } from './Icones.jsx'
+import { SelectContexto, SelectRank } from './SelectPixel.jsx'
 
 // Janela para editar ou excluir uma missão.
 export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) {
   const dialogo = useRef(null)
   const [titulo, setTitulo] = useState(missao.titulo)
   const [rank, setRank] = useState(missao.rank)
+  const [contexto, setContexto] = useState(missao.contexto ?? '')
   const [emergencia, setEmergencia] = useState(missao.emergencia)
   const [importante, setImportante] = useState(missao.importante)
   const [urgente, setUrgente] = useState(missao.urgente)
@@ -30,6 +31,7 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
     const resultado = await aoSalvar(missao.id, {
       titulo: titulo.trim(),
       rank,
+      contexto: contexto || null,
       emergencia,
       importante,
       urgente,
@@ -62,14 +64,11 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
         <div className="linha-campos">
           <label className="campo">
             <span className="rotulo">RANK</span>
-            <span className="select-pixel">
-              <select value={rank} onChange={(e) => setRank(e.target.value)}>
-                <option value="C">C · Pequena</option>
-                <option value="B">B · Média</option>
-                <option value="A">A · Grande</option>
-              </select>
-              <SetaBaixo tamanho={14} />
-            </span>
+            <SelectRank value={rank} onChange={setRank} />
+          </label>
+          <label className="campo">
+            <span className="rotulo">CONTEXTO</span>
+            <SelectContexto value={contexto} onChange={setContexto} />
           </label>
           <label className="campo">
             <span className="rotulo">ESTIMATIVA (MIN)</span>

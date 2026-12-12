@@ -63,7 +63,7 @@ a { color: var(--ouro-claro); }
 .campo { display: flex; flex-direction: column; gap: 6px; }
 .campo input:not([type='checkbox']), .campo textarea, .select-pixel select { min-height: 44px; padding: 0 12px; border: 2px solid var(--borda-forte); border-radius: 0; background: var(--fundo); color: var(--texto); width: 100%; }
 .campo textarea { padding: 10px 12px; resize: vertical; }
-.campo input[type='date'] { color-scheme: dark; }
+.campo input[type='date'], .campo input[type='time'] { color-scheme: dark; font-family: var(--fonte-pixel); font-size: 20px; }
 .select-pixel { position: relative; display: block; }
 .select-pixel select { appearance: none; -webkit-appearance: none; padding-right: 36px; font-family: var(--fonte-pixel); font-size: 20px; min-width: 150px; }
 .select-pixel svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--ouro); }
@@ -187,6 +187,31 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .matriz-item:hover { border-color: var(--ouro); }
 .matriz-item-titulo { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
+/* Contextos e etiquetas */
+.filtro-contexto { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtro { min-height: 36px; padding: 0 12px; border: 2px solid var(--borda); background: none; color: var(--texto-suave); font-family: var(--fonte-pixel); font-size: 19px; }
+.filtro:hover { border-color: var(--borda-forte); }
+.filtro-ativo { border-color: var(--ouro); color: var(--ouro-texto); background: #241f17; }
+.contexto { color: #cdbf9f; }
+.etiqueta-ouro { color: var(--ouro-claro); }
+.missao-prevista { border-style: dashed; background: transparent; }
+.missao-inativa { opacity: 0.6; }
+
+/* Acampamento */
+.acampamento { display: flex; flex-direction: column; gap: 24px; }
+.painel-secao { display: flex; flex-direction: column; gap: 10px; }
+.secao-cabecalho { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.secao-titulo { margin: 0; font-family: var(--fonte-titulo); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ouro); }
+.secao-titulo-menor { font-size: 32px; }
+.secao-ajuda { margin: 0; font-size: 15px; }
+.form-diaria { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 16px; }
+.form-diaria-botoes { display: flex; gap: 8px; margin-left: auto; }
+.dias-semana { border: none; margin: 0; padding: 0; min-width: 0; }
+.dias-semana legend { padding: 0; margin-bottom: 6px; }
+.dias-botoes { display: flex; gap: 4px; }
+.dia { width: 40px; height: 44px; border: 2px solid var(--borda-forte); background: var(--fundo); color: var(--texto-fraco); font-family: var(--fonte-pixel); font-size: 20px; }
+.dia-ativo { border-color: var(--ouro); background: #241f17; color: var(--ouro-texto); }
+
 /* Nova missão */
 .nova-missao { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 16px; }
 .campo-largo { flex: 1 1 100%; }
@@ -245,12 +270,15 @@ button.nav-item:hover { border-color: var(--borda-forte); }
   .limites { font-size: 17px; }
   .limite { padding: 2px 6px; }
   .folha-celular .grupo-toggles .toggle { flex: 1 1 auto; }
+  .form-diaria-botoes { margin-left: 0; width: 100%; }
+  .form-diaria-botoes .botao { flex: 1 1 auto; }
+  .dia { width: 38px; }
   .missao-acoes { width: 100%; }
   .missao-acoes .botao { flex: 1 1 auto; }
   .aviso { left: 16px; right: 16px; bottom: 96px; max-width: none; }
 
   .barra-celular { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 76px; padding-bottom: env(safe-area-inset-bottom); align-items: center; justify-content: space-around; background: var(--painel); border-top: 2px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 20px; }
-  .barra-celular-item { min-width: 72px; min-height: 44px; display: grid; place-items: center; background: none; border: none; color: var(--texto-suave); text-decoration: none; }
+  .barra-celular-item { min-width: 60px; min-height: 44px; display: grid; place-items: center; background: none; border: none; color: var(--texto-suave); text-decoration: none; }
   .nav-ativo-celular { color: var(--ouro-texto); }
   .botao-mais { width: 64px; height: 64px; margin-top: -32px; border: 3px solid var(--fundo); outline: 2px solid var(--ouro); background: var(--ouro); color: #1a1306; display: grid; place-items: center; }
 

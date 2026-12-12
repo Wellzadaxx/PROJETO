@@ -1,0 +1,77 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase.js'
+import { amanhaISO, diaDaSemana } from './tempo.js'
+import { usoDoDia } from './prioridade.js'
+
+// Dados do Acampamento: missões de amanhã e Missões Diárias (recorrências).
+export function useRotina() {
+  const [missoesAmanha, setMissoesAmanha] = useState([])
+  const [recorrencias, setRecorrencias] = useState([])
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+
+  const carregar = useCallback(async () => {
+    const [resMissoes, resRec] = await Promise.all([
+      supabase
+        .from('missoes')
+        .select('*')
+        .eq('data_planejada', amanhaISO())
+        .order('ordem', { ascending: true })
+        .order('criada_em', { ascending: true }),
+      supabase.from('recorrencias').select('*').order('criada_em', { ascending: true })
+    ])
+    const falha = resMissoes.error || resRec.error
+    setErro(falha ? falha.message : '')
+    if (!resMissoes.error) setMissoesAmanha(resMissoes.data)
+    if (!resRec.error) setRecorrencias(resRec.data)
+    setCarregando(false)
+  }, [])
+
+  useEffect(() => {
+    carregar()
+  }, [carregar])
+
+  async function executar(promessa) {
+    const { error } = await promessa
+    if (error) throw new Error(error.message)
+    await carregar()
+  }
+
+  // Diárias que serão criadas amanhã (ainda não existem como missão)
+  const diariasDeAmanha = useMemo(() => {
+    const dia = diaDaSemana(amanhaISO())
+    return recorrencias.filter((r) => r.ativa && r.dias_semana.includes(dia))
+  }, [recorrencias])
+
+  // Uso do limite 1-3-5 amanhã: missões já planejadas + diárias previstas
+  const usoAmanha = useMemo(() => {
+    const uso = usoDoDia(missoesAmanha)
+    for (const r of diariasDeAmanha) uso[r.rank] += 1
+    return uso
+  }, [missoesAmanha, diariasDeAmanha])
+
+  const acoes = {
+    adicionarAmanha: async ({ titulo, rank, emergencia, importante, urgente, contexto }) => {
+      const maiorOrdem = missoesAmanha.reduce((max, m) => Math.max(max, m.ordem), 0)
+      await executar(
+        supabase.from('missoes').insert({
+          titulo,
+          rank,
+          emergencia,
+          importante,
+          urgente,
+          contexto: contexto || null,
+          data_planejada: amanhaISO(),
+          ordem: maiorOrdem + 1
+        })
+      )
+    },
+    moverPara: (id, data) => executar(supabase.from('missoes').update({ data_planejada: data }).eq('id', id)),
+    criarDiaria: (dados) => executar(supabase.from('recorrencias').insert(dados)),
+    salvarDiaria: (id, dados) => executar(supabase.from('recorrencias').update(dados).eq('id', id)),
+    excluirDiaria: (id) => executar(supabase.from('recorrencias').delete().eq('id', id)),
+    alternarDiaria: (r) => executar(supabase.from('recorrencias').update({ ativa: !r.ativa }).eq('id', r.id))
+  }
+
+  return { missoesAmanha, recorrencias, diariasDeAmanha, usoAmanha, carregando, erro, carregar, acoes }
+}

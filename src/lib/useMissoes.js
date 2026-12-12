@@ -12,14 +12,17 @@ export function useMissoes() {
   const carregar = useCallback(async () => {
     const hoje = hojeISO()
     const inicioDoDia = `${hoje}T00:00:00-03:00`
+    // Passa pendentes de dias anteriores para hoje e cria as Missões Diárias
+    const preparo = await supabase.rpc('preparar_dia', { p_hoje: hoje })
+    if (preparo.error) console.warn('preparar_dia:', preparo.error.message)
     const [resMissoes, resSessao] = await Promise.all([
       supabase
         .from('missoes')
-        .select('*')
+        .select('*, recorrencia:recorrencias(horario_limite, dias_semana)')
         // Hoje + pendentes de dias anteriores + concluídas hoje
         .or(
           `data_planejada.eq.${hoje},` +
-            `and(status.neq.concluida,data_planejada.lt.${hoje}),` +
+            `and(status.neq.concluida,data_planejada.lt.${hoje},recorrencia_id.is.null),` +
             `and(status.eq.concluida,concluida_em.gte."${inicioDoDia}")`
         )
         .order('ordem', { ascending: true })
@@ -58,7 +61,7 @@ export function useMissoes() {
   }
 
   const acoes = {
-    adicionar: async ({ titulo, rank, emergencia, importante, urgente, data_planejada }) => {
+    adicionar: async ({ titulo, rank, emergencia, importante, urgente, contexto, data_planejada }) => {
       const maiorOrdem = missoes.reduce((max, m) => Math.max(max, m.ordem), 0)
       await executar(
         supabase.from('missoes').insert({
@@ -67,6 +70,7 @@ export function useMissoes() {
           emergencia,
           importante,
           urgente,
+          contexto: contexto || null,
           data_planejada: data_planejada || hojeISO(),
           ordem: maiorOrdem + 1
         })

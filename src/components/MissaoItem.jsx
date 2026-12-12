@@ -3,6 +3,7 @@ import Rank, { RANKS } from './Rank.jsx'
 import { Check, Lapis } from './Icones.jsx'
 import { formatarDuracao, hojeISO } from '../lib/tempo.js'
 import { QUADRANTES, quadrante } from '../lib/prioridade.js'
+import { horaCurta } from '../lib/contextos.js'
 
 // Alça de arrastar (6 pontinhos em pixel art)
 function Alca(props) {
@@ -40,7 +41,18 @@ const MissaoItem = forwardRef(function MissaoItem(
         <div className="missao-titulo">{missao.titulo}</div>
         <div className="missao-meta">
           <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>
+          {missao.contexto && <span className="contexto">{missao.contexto}</span>}
+          {missao.recorrencia_id && (
+            <span className="etiqueta etiqueta-ouro">
+              DIÁRIA{missao.recorrencia?.horario_limite ? ` · ATÉ ${horaCurta(missao.recorrencia.horario_limite)}` : ''}
+            </span>
+          )}
           {pausada && <span className="etiqueta etiqueta-azul">PAUSADA</span>}
+          {missao.adiada_vezes > 0 && (
+            <span className="etiqueta etiqueta-brasa" title="Quantas vezes passou para o dia seguinte">
+              ADIADA {missao.adiada_vezes}x
+            </span>
+          )}
           {atrasada && <span className="etiqueta etiqueta-brasa">DE OUTRO DIA</span>}
           {detalhes.map((d) => (
             <span key={d}>{d}</span>

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { SetaBaixo } from './Icones.jsx'
+import { SelectContexto, SelectRank } from './SelectPixel.jsx'
 
-const INICIAL = { titulo: '', rank: 'C', emergencia: false, importante: true, urgente: false }
+const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false }
 
-export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '' }) {
+export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar' }) {
   const [dados, setDados] = useState(INICIAL)
   const [enviando, setEnviando] = useState(false)
   const mudar = (campo, valor) => setDados((d) => ({ ...d, [campo]: valor }))
@@ -18,7 +18,7 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
     const titulo = dados.titulo.trim()
     if (!titulo) return
     setEnviando(true)
-    const limpar = () => setDados((d) => ({ ...INICIAL, rank: d.rank }))
+    const limpar = () => setDados((d) => ({ ...INICIAL, rank: d.rank, contexto: d.contexto }))
     const ok = await aoAdicionar({ ...dados, titulo }, limpar)
     setEnviando(false)
     if (ok !== false) limpar()
@@ -27,7 +27,7 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
   return (
     <form className={`nova-missao moldura-fina ${className}`} onSubmit={enviar}>
       <label className="campo campo-largo">
-        <span className="rotulo">NOVA MISSÃO</span>
+        <span className="rotulo">{rotulo}</span>
         <input
           type="text"
           placeholder="O que precisa ser feito?"
@@ -39,14 +39,11 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
       </label>
       <label className="campo">
         <span className="rotulo">RANK</span>
-        <span className="select-pixel">
-          <select value={dados.rank} onChange={(e) => mudar('rank', e.target.value)}>
-            <option value="C">C · Pequena</option>
-            <option value="B">B · Média</option>
-            <option value="A">A · Grande</option>
-          </select>
-          <SetaBaixo tamanho={14} />
-        </span>
+        <SelectRank value={dados.rank} onChange={(v) => mudar('rank', v)} />
+      </label>
+      <label className="campo">
+        <span className="rotulo">CONTEXTO</span>
+        <SelectContexto value={dados.contexto} onChange={(v) => mudar('contexto', v)} />
       </label>
       <div className="campo">
         <span className="rotulo">PRIORIDADE</span>
@@ -69,7 +66,7 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
         </label>
       </div>
       <button type="submit" className="botao botao-ouro" disabled={enviando || !dados.titulo.trim()}>
-        {enviando ? 'Adicionando…' : 'Adicionar'}
+        {enviando ? 'Adicionando…' : textoBotao}
       </button>
     </form>
   )

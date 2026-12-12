@@ -38,3 +38,13 @@ export function formatarDuracao(segundos) {
 export function amanhaISO() {
   return hojeISO(new Date(Date.now() + 24 * 60 * 60 * 1000))
 }
+
+// Dia da semana (0 = domingo) de uma data AAAA-MM-DD
+export function diaDaSemana(dataISO) {
+  return new Date(`${dataISO}T12:00:00-03:00`).getUTCDay()
+}
+
+// "domingo, 13 de dezembro" para uma data AAAA-MM-DD
+export function dataPorExtenso(dataISO) {
+  return hojePorExtenso(new Date(`${dataISO}T12:00:00-03:00`))
+}

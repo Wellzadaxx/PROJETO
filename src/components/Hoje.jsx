@@ -10,12 +10,18 @@ import ListaOrdenavel from './ListaOrdenavel.jsx'
 import NovaMissao from './NovaMissao.jsx'
 import EditarMissao from './EditarMissao.jsx'
 import Matriz from './Matriz.jsx'
+import Acampamento from './Acampamento.jsx'
+import MissaoItem from './MissaoItem.jsx'
+import { CONTEXTOS } from '../lib/contextos.js'
 
-const EM_BREVE = ['Acampamento', 'Todas as missões', 'Personagem']
+const EM_BREVE = ['Todas as missões', 'Personagem']
+const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento' }
 
 export default function Hoje({ usuario }) {
-  const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, acoes } = useMissoes()
-  const [aba, setAba] = useState('hoje') // 'hoje' | 'matriz'
+  const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, carregar, acoes } = useMissoes()
+  const [aba, setAba] = useState('hoje') // 'hoje' | 'matriz' | 'acampamento'
+  const [filtro, setFiltro] = useState('') // contexto ('' = todos)
+  const [versaoRotina, setVersaoRotina] = useState(0)
   const [editando, setEditando] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [mostrarConcluidas, setMostrarConcluidas] = useState(false)
@@ -46,6 +52,9 @@ export default function Hoje({ usuario }) {
   const total = abertas.length + concluidas.length
   const tempoHoje = concluidas.reduce((s, m) => s + m.tempo_gasto_seg, 0)
   const progresso = total ? Math.round((concluidas.length / total) * 100) : 0
+  const filtrar = (lista) => (filtro ? lista.filter((m) => m.contexto === filtro) : lista)
+  const emergenciasVisiveis = filtrar(emergencias)
+  const proximasVisiveis = filtrar(proximas)
   const contagemQuadrantes = Object.fromEntries(Object.keys(QUADRANTES).map((q) => [q, 0]))
   for (const m of abertas) contagemQuadrantes[quadrante(m)] += 1
 
@@ -133,6 +142,9 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'matriz' ? 'nav-ativo' : ''}`} aria-current={aba === 'matriz' ? 'page' : undefined} onClick={() => setAba('matriz')}>
             {aba === 'matriz' ? '▸ ' : ''}Matriz
           </button>
+          <button type="button" className={`nav-item ${aba === 'acampamento' ? 'nav-ativo' : ''}`} aria-current={aba === 'acampamento' ? 'page' : undefined} onClick={() => setAba('acampamento')}>
+            {aba === 'acampamento' ? '▸ ' : ''}Acampamento
+          </button>
           {EM_BREVE.map((item) => (
             <span key={item} className="nav-item nav-desativado" title="Chega nas próximas fases">
               {item}
@@ -143,9 +155,10 @@ export default function Hoje({ usuario }) {
         <main className="principal">
           <div className="cabecalho-dia">
             <div>
-              <h1 className="titulo-medieval titulo-dia">{aba === 'hoje' ? 'Hoje' : 'Matriz'}</h1>
-              <div className="texto-suave data-extenso">{hojePorExtenso()}</div>
+              <h1 className="titulo-medieval titulo-dia">{TITULOS[aba]}</h1>
+              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : hojePorExtenso()}</div>
             </div>
+            {aba !== 'acampamento' && (
             <div className="limites" aria-label="Limite de missões por rank hoje">
               {Object.keys(LIMITES).map((r) => (
                 <span
@@ -157,15 +170,34 @@ export default function Hoje({ usuario }) {
                 </span>
               ))}
             </div>
+            )}
           </div>
 
           {erro && <p className="msg msg-erro" role="alert">Não consegui carregar as missões: {erro}</p>}
 
-          {aba === 'matriz' ? (
+          {aba === 'acampamento' ? (
+            <Acampamento
+              pendentesHoje={[...emergencias, ...proximas]}
+              usoHoje={uso}
+              versao={versaoRotina}
+              tentar={tentar}
+              avisar={avisar}
+              aoMudarHoje={carregar}
+              aoEditar={handlers.aoEditar}
+            />
+          ) : aba === 'matriz' ? (
             <Matriz missoes={abertas} aoEditar={handlers.aoEditar} />
           ) : (
             <>
-              {emergencias.map((m) => (
+              <div className="filtro-contexto" role="group" aria-label="Filtrar por contexto">
+                {['', ...CONTEXTOS].map((c) => (
+                  <button key={c || 'todos'} type="button" className={`filtro ${filtro === c ? 'filtro-ativo' : ''}`} aria-pressed={filtro === c} onClick={() => setFiltro(c)}>
+                    {c || 'Todos'}
+                  </button>
+                ))}
+              </div>
+
+              {emergenciasVisiveis.map((m) => (
                 <section key={m.id} className="faixa-emergencia" aria-label="Missão de emergência">
                   <Chama tamanho={26} />
                   <div className="faixa-texto">
@@ -194,7 +226,7 @@ export default function Hoje({ usuario }) {
               <section aria-label="Próximas missões" className="lista-secao">
                 <div className="lista-cabecalho">
                   <h2 className="rotulo">PRÓXIMAS · ARRASTE PELA ALÇA PARA REORDENAR</h2>
-                  {proximas.length > 1 && (
+                  {proximas.length > 1 && !filtro && (
                     <button
                       type="button"
                       className="botao botao-contorno botao-pequeno"
@@ -206,8 +238,14 @@ export default function Hoje({ usuario }) {
                 </div>
                 {carregando ? (
                   <p className="texto-suave">Carregando missões…</p>
-                ) : proximas.length === 0 ? (
-                  <p className="vazio">Nenhuma missão na fila. Adicione a primeira abaixo.</p>
+                ) : proximasVisiveis.length === 0 ? (
+                  <p className="vazio">{filtro ? `Nenhuma missão de ${filtro} na fila.` : 'Nenhuma missão na fila. Adicione a primeira abaixo.'}</p>
+                ) : filtro ? (
+                  <ul className="lista">
+                    {proximasVisiveis.map((m) => (
+                      <MissaoItem key={m.id} missao={m} {...handlers} />
+                    ))}
+                  </ul>
                 ) : (
                   <ListaOrdenavel
                     missoes={proximas}
@@ -245,7 +283,7 @@ export default function Hoje({ usuario }) {
             </>
           )}
 
-          <NovaMissao className="so-pc" aoAdicionar={adicionar} />
+          {aba !== 'acampamento' && <NovaMissao className="so-pc" aoAdicionar={adicionar} />}
         </main>
 
         <aside className="lateral">
@@ -283,6 +321,7 @@ export default function Hoje({ usuario }) {
         <button type="button" className="botao-mais" aria-label="Nova missão" onClick={() => setNovaNoCelular(true)}>
           <Mais tamanho={24} />
         </button>
+        <button type="button" className={`barra-celular-item ${aba === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('acampamento')}>Acampar</button>
         <button type="button" className="barra-celular-item" onClick={() => supabase.auth.signOut()}>Sair</button>
       </nav>
 
@@ -307,8 +346,16 @@ export default function Hoje({ usuario }) {
         <EditarMissao
           missao={editando}
           aoFechar={() => setEditando(null)}
-          aoSalvar={salvar}
-          aoExcluir={(id) => tentar(() => acoes.excluir(id), 'Missão excluída.')}
+          aoSalvar={async (id, campos) => {
+            const r = await salvar(id, campos)
+            if (r === true) setVersaoRotina((v) => v + 1)
+            return r
+          }}
+          aoExcluir={async (id) => {
+            const ok = await tentar(() => acoes.excluir(id), 'Missão excluída.')
+            if (ok) setVersaoRotina((v) => v + 1)
+            return ok
+          }}
         />
       )}
 

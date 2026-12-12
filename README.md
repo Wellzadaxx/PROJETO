@@ -23,9 +23,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Matriz de Eisenhower:** cada missão é marcada como importante e/ou urgente (Fazer agora, Agendar, Delegar, Eliminar)
 - **Arrastar para reordenar** (mouse, toque ou teclado) e botão **Sugerir ordem**
 
+## Fase 3: rotina
+
+- **Acampamento:** planejar o dia seguinte com o limite 1-3-5 de amanhã, levar pendentes para amanhã ou trazer de volta para hoje
+- **Missões Diárias:** rotinas que aparecem sozinhas nos dias escolhidos, com horário limite opcional (ex.: até 09:00)
+- **Virada do dia:** o que não terminou passa sozinho para o dia seguinte, com a marca "ADIADA Nx"
+- **Contextos:** Faculdade, Trabalho, Freelance e Pessoal, com filtro na tela Hoje
+- O app se atualiza sozinho quando sai uma versão nova
+
 ## Próximas fases
 
-3. Rotina: missões diárias, Acampamento (planejar o dia seguinte), contextos
 4. Sistema RPG: XP, níveis, atributos, títulos e sequência
 5. Assistente flutuante no PC
 6. Uso offline
