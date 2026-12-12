@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react'
+import { SetaBaixo } from './Icones.jsx'
+
+// Janela para editar ou excluir uma missão.
+export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) {
+  const dialogo = useRef(null)
+  const [titulo, setTitulo] = useState(missao.titulo)
+  const [rank, setRank] = useState(missao.rank)
+  const [emergencia, setEmergencia] = useState(missao.emergencia)
+  const [estimativa, setEstimativa] = useState(missao.estimativa_min ?? '')
+  const [data, setData] = useState(missao.data_planejada)
+  const [notas, setNotas] = useState(missao.notas ?? '')
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    const el = dialogo.current
+    el.showModal()
+    return () => el.open && el.close()
+  }, [])
+
+  async function salvar(e) {
+    e.preventDefault()
+    if (!titulo.trim()) return
+    setSalvando(true)
+    const ok = await aoSalvar(missao.id, {
+      titulo: titulo.trim(),
+      rank,
+      emergencia,
+      estimativa_min: estimativa ? Number(estimativa) : null,
+      data_planejada: data,
+      notas: notas.trim() || null
+    })
+    setSalvando(false)
+    if (ok !== false) aoFechar()
+  }
+
+  async function excluir() {
+    if (!confirmarExclusao) {
+      setConfirmarExclusao(true)
+      return
+    }
+    const ok = await aoExcluir(missao.id)
+    if (ok !== false) aoFechar()
+  }
+
+  return (
+    <dialog ref={dialogo} className="dialogo moldura" onClose={aoFechar} aria-labelledby="editar-titulo">
+      <form onSubmit={salvar} className="dialogo-form">
+        <h2 id="editar-titulo" className="dialogo-titulo">Editar missão</h2>
+        <label className="campo">
+          <span className="rotulo">TÍTULO</span>
+          <input type="text" required maxLength={200} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+        </label>
+        <div className="linha-campos">
+          <label className="campo">
+            <span className="rotulo">RANK</span>
+            <span className="select-pixel">
+              <select value={rank} onChange={(e) => setRank(e.target.value)}>
+                <option value="C">C · Pequena</option>
+                <option value="B">B · Média</option>
+                <option value="A">A · Grande</option>
+              </select>
+              <SetaBaixo tamanho={14} />
+            </span>
+          </label>
+          <label className="campo">
+            <span className="rotulo">ESTIMATIVA (MIN)</span>
+            <input type="number" min="1" max="1440" inputMode="numeric" value={estimativa} onChange={(e) => setEstimativa(e.target.value)} />
+          </label>
+          <label className="campo">
+            <span className="rotulo">DIA</span>
+            <input type="date" required value={data} onChange={(e) => setData(e.target.value)} />
+          </label>
+        </div>
+        <label className="toggle-emergencia">
+          <input type="checkbox" className="check-pixel" checked={emergencia} onChange={(e) => setEmergencia(e.target.checked)} />
+          EMERGÊNCIA
+        </label>
+        <label className="campo">
+          <span className="rotulo">NOTAS</span>
+          <textarea rows={3} maxLength={2000} value={notas} onChange={(e) => setNotas(e.target.value)} />
+        </label>
+        <div className="dialogo-botoes">
+          <button type="button" className="botao botao-perigo" onClick={excluir}>
+            {confirmarExclusao ? 'Confirmar exclusão' : 'Excluir'}
+          </button>
+          <span className="espaco" />
+          <button type="button" className="botao botao-contorno" onClick={() => dialogo.current.close()}>
+            Cancelar
+          </button>
+          <button type="submit" className="botao botao-ouro" disabled={salvando}>
+            {salvando ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

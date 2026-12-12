@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase.js'
+import { hojeISO } from './tempo.js'
+
+// Carrega as missões do dia e expõe as ações (criar, iniciar, pausar, concluir…).
+export function useMissoes() {
+  const [missoes, setMissoes] = useState([])
+  const [sessaoAberta, setSessaoAberta] = useState(null) // { missao_id, inicio }
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+
+  const carregar = useCallback(async () => {
+    const hoje = hojeISO()
+    const inicioDoDia = `${hoje}T00:00:00-03:00`
+    const [resMissoes, resSessao] = await Promise.all([
+      supabase
+        .from('missoes')
+        .select('*')
+        // Hoje + pendentes de dias anteriores + concluídas hoje
+        .or(
+          `data_planejada.eq.${hoje},` +
+            `and(status.neq.concluida,data_planejada.lt.${hoje}),` +
+            `and(status.eq.concluida,concluida_em.gte."${inicioDoDia}")`
+        )
+        .order('ordem', { ascending: true })
+        .order('criada_em', { ascending: true }),
+      supabase.from('sessoes_tempo').select('missao_id, inicio').is('fim', null).limit(1)
+    ])
+    if (resMissoes.error) {
+      setErro(resMissoes.error.message)
+    } else {
+      setErro('')
+      setMissoes(resMissoes.data)
+    }
+    if (!resSessao.error) setSessaoAberta(resSessao.data[0] ?? null)
+    setCarregando(false)
+  }, [])
+
+  // Recarrega ao abrir, ao voltar para a aba/app e a cada minuto,
+  // assim o que você fez no celular aparece no PC (e vice-versa).
+  useEffect(() => {
+    carregar()
+    const aoVoltar = () => document.visibilityState === 'visible' && carregar()
+    window.addEventListener('focus', carregar)
+    document.addEventListener('visibilitychange', aoVoltar)
+    const intervalo = setInterval(carregar, 60_000)
+    return () => {
+      window.removeEventListener('focus', carregar)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      clearInterval(intervalo)
+    }
+  }, [carregar])
+
+  async function executar(promessa) {
+    const { error } = await promessa
+    if (error) throw new Error(error.message)
+    await carregar()
+  }
+
+  const acoes = {
+    adicionar: async ({ titulo, rank, emergencia, estimativa_min }) => {
+      const maiorOrdem = missoes.reduce((max, m) => Math.max(max, m.ordem), 0)
+      await executar(
+        supabase.from('missoes').insert({
+          titulo,
+          rank,
+          emergencia,
+          estimativa_min: estimativa_min || null,
+          data_planejada: hojeISO(),
+          ordem: maiorOrdem + 1
+        })
+      )
+    },
+    salvar: (id, campos) => executar(supabase.from('missoes').update(campos).eq('id', id)),
+    excluir: (id) => executar(supabase.from('missoes').delete().eq('id', id)),
+    iniciar: (id) => executar(supabase.rpc('iniciar_missao', { p_id: id })),
+    pausar: (id) => executar(supabase.rpc('pausar_missao', { p_id: id })),
+    concluir: (id) => executar(supabase.rpc('concluir_missao', { p_id: id })),
+    reabrir: (id) => executar(supabase.rpc('reabrir_missao', { p_id: id }))
+  }
+
+  const grupos = useMemo(() => {
+    const emAndamento = missoes.find((m) => m.status === 'em_andamento') ?? null
+    const abertas = missoes.filter((m) => m.status === 'pendente' || m.status === 'pausada')
+    return {
+      emAndamento,
+      emergencias: abertas.filter((m) => m.emergencia),
+      proximas: abertas.filter((m) => !m.emergencia),
+      concluidas: missoes.filter((m) => m.status === 'concluida')
+    }
+  }, [missoes])
+
+  return { missoes, ...grupos, sessaoAberta, carregando, erro, carregar, acoes }
+}
