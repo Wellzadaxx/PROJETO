@@ -64,9 +64,17 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Um agendador no banco (pg_cron) chama a função `supabase/functions/enviar-lembretes` a cada 5 minutos
 - As chaves VAPID são geradas no servidor e guardadas no Vault; a chave privada nunca sai do Supabase
 
-## Próximas fases
+## Fase 8: programa de Windows (Tauri)
 
-8. Widget de PC sem barra (Tauri) e, opcionais, aba Academia e APK
+- Instalador em [Releases](https://github.com/Wellzadaxx/PROJETO/releases), gerado pelo workflow `desktop.yml` quando algo em `src-tauri` muda
+- O assistente fica numa janela **sem barra**, sempre por cima dos outros programas e arrastável
+- Ícone na bandeja, atalho **Ctrl+Shift+M** e opção **Iniciar com o Windows**
+- As janelas carregam o site publicado, então as atualizações chegam sem reinstalar
+- O que é feito no assistente aparece na hora no app completo, e vice-versa
+
+## Próximas fases (opcionais)
+
+Aba Academia e APK para Android
 
 ## Tecnologias
 
@@ -74,6 +82,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - [Supabase](https://supabase.com) (autenticação, Postgres e regras de segurança por usuário)
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app)
 - GitHub Actions + GitHub Pages
+- [Tauri 2](https://tauri.app) (programa de Windows)
 
 ## Rodar no seu computador
 
