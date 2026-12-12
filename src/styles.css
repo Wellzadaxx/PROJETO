@@ -633,6 +633,40 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .moldura-borda-w { top: -8px; bottom: -8px; left: -8px; width: 14px; }
 .el-moldura.el-selecionado { outline-offset: calc(2px * var(--inv, 1)); }
 .barra-rapida .cor-linha { background: #1b1711 !important; box-shadow: inset 0 -6px 0 -2px var(--cor-forma), inset 0 0 0 2px var(--cor-forma); }
+/* missões no mural */
+.el-missao { }
+.missao-mural { box-sizing: border-box; background: var(--cartao); border: 2px solid var(--borda-forte); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45); color: var(--texto-forte); }
+.missao-icone { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px 4px 5px; }
+.missao-titulo-curto { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.missao-quando { flex: none; font-family: var(--fonte-pixel); font-size: 15px; letter-spacing: 1px; color: var(--azul-texto); }
+.missao-cartao { position: relative; padding: 14px 12px 12px; }
+.missao-linha1 { display: flex; align-items: flex-start; gap: 10px; }
+.missao-titulo-cartao { font-size: 16px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.missao-meta-cartao { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: 14px; }
+.selo-missao { position: absolute; top: -11px; left: 10px; padding: 0 5px; background: #0f0e0c; border: 1px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 14px; letter-spacing: 1px; color: var(--ouro-claro); }
+.missao-status-em_andamento { border-color: var(--azul); }
+.missao-status-concluida { border-color: var(--ouro); opacity: 0.85; }
+.missao-status-concluida .missao-titulo-cartao, .missao-status-concluida .missao-titulo-curto { text-decoration: line-through; text-decoration-color: var(--ouro-escuro); }
+.missao-status-concluida .missao-quando { color: var(--ouro-texto); }
+.selo-concluida { position: absolute; right: 8px; bottom: 6px; display: grid; place-items: center; width: 30px; height: 30px; background: var(--ouro); color: #1a1306; font-family: var(--fonte-pixel); font-size: 22px; transform: rotate(-8deg); }
+.missao-sumiu { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border-style: dashed; opacity: 0.7; }
+.missao-aviso { font-family: var(--fonte-pixel); font-size: 16px; color: var(--texto-fraco); }
+.barra-rapida button.botao-destaque { color: var(--ouro-texto); border-color: var(--borda-forte); }
+
+/* painel de missões */
+.painel-missoes { position: absolute; right: 12px; top: 12px; bottom: 60px; z-index: 7; width: 290px; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--painel); border: 2px solid var(--borda-forte); }
+.painel-missoes-topo { display: flex; align-items: center; justify-content: space-between; }
+.painel-missoes h3 { margin: 0; font-family: var(--fonte-pixel); font-weight: 400; font-size: 20px; letter-spacing: 2px; color: var(--ouro-claro); }
+.painel-missoes-fechar { padding: 0 6px; background: none; border: 1px solid transparent; color: var(--texto-suave); font-size: 16px; }
+.painel-missoes-fechar:hover { border-color: var(--borda-forte); }
+.painel-missoes input { width: 100%; box-sizing: border-box; }
+.painel-missoes-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.painel-missoes h4 { margin: 0 0 4px; font-family: var(--fonte-pixel); font-weight: 400; font-size: 16px; letter-spacing: 2px; color: var(--texto-fraco); }
+.painel-missao { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 4px; padding: 6px; background: none; border: 1px dashed var(--borda); color: var(--texto); font: inherit; font-size: 14px; text-align: left; cursor: grab; }
+.painel-missao:hover { border-color: var(--ouro); border-style: solid; }
+.painel-missao-texto { min-width: 0; overflow-wrap: anywhere; }
+.painel-missao small { display: block; font-family: var(--fonte-pixel); font-size: 14px; letter-spacing: 1px; color: var(--texto-fraco); }
+.painel-missoes-dica { margin: 0; font-size: 13px; color: var(--texto-fraco); }
 .mural-enviando { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; padding: 4px 12px; background: var(--painel); border: 2px solid var(--azul); font-family: var(--fonte-pixel); font-size: 18px; color: var(--azul-texto); }
 
 @media (max-width: 860px) {
@@ -643,6 +677,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .mural-contexto { font-size: 15px; }
   .ferramentas-mural { left: 6px; padding: 4px; }
   .formas-mural { left: 54px; }
+  .painel-missoes { left: 52px; right: 6px; top: auto; bottom: 52px; width: auto; max-height: 60%; }
   .ferramenta { width: 36px; height: 36px; }
   .zoom-mural .ver-tudo { display: none; }
   .barra-rapida { font-size: 16px; max-width: calc(100% - 16px); overflow-x: auto; }

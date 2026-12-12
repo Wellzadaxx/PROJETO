@@ -45,8 +45,12 @@ export const NOVO = {
     altura: 1,
     dados: { de: null, para: null, pontoDe: null, pontoPara: null, estilo: 'reta', ponta: 'fim', cor: 'ouro', tracejada: false, rotulo: '' }
   },
-  moldura: { largura: 640, altura: 420, dados: { titulo: 'Moldura', cor: 'ouro' } }
+  moldura: { largura: 640, altura: 420, dados: { titulo: 'Moldura', cor: 'ouro' } },
+  missao: { largura: 260, altura: 44, dados: { modo: 'icone' } }
 }
+
+// Largura do cartão de missão (o ícone é mais estreito)
+export const LARGURA_CARTAO_MISSAO = 280
 
 // Pontas da seta
 export const PONTAS = [
@@ -63,7 +67,8 @@ export const MINIMO = {
   texto: { largura: 40, altura: 24 },
   forma: { largura: 40, altura: 30 },
   imagem: { largura: 60, altura: 40 },
-  moldura: { largura: 160, altura: 100 }
+  moldura: { largura: 160, altura: 100 },
+  missao: { largura: 160, altura: 36 }
 }
 
 // Qual campo de texto cada tipo edita

@@ -69,3 +69,11 @@ export const IconeMoldura = () => (
     <path d="M1 3H4M6 3H10M12 3H15V6M15 8V11M15 13H12M10 13H6M4 13H1V10M1 8V5" stroke="#b7a888" strokeWidth="1.5" fill="none" />
   </Pixel>
 )
+
+export const IconeMissao = () => (
+  <Pixel>
+    <rect x="7" y="1" width="2" height="9" fill="#c9a45c" />
+    <rect x="4" y="10" width="8" height="2" fill="#c9a45c" />
+    <rect x="7" y="12" width="2" height="3" fill="#8a7442" />
+  </Pixel>
+)

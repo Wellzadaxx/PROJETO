@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { linkDaImagem } from '../../lib/imagensMural.js'
 import { CAMPO_TEXTO, Z_MOLDURA, corDaForma } from './constantes.js'
+import CartaoMissao from './CartaoMissao.jsx'
 
 const CANTOS = ['nw', 'ne', 'sw', 'se']
 const LADOS = ['n', 'e', 's', 'w']
@@ -40,7 +41,7 @@ function Imagem({ dados }) {
 
 // Um elemento do mural. Os eventos de mouse/toque são tratados pela tela;
 // aqui só desenhamos e cuidamos da edição do texto.
-function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, editando, aoConfirmarTexto }) {
+function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, editando, aoConfirmarTexto, missao, missoesCarregando }) {
   const { id, tipo, x, y, largura, altura, z, dados } = item
   const campo = CAMPO_TEXTO[tipo] ?? 'texto'
   const texto = dados[campo] ?? ''
@@ -143,6 +144,8 @@ function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, ed
         <div className="forma-texto">{editando ? edicao : <div className="el-conteudo">{texto}</div>}</div>
       </>
     )
+  } else if (tipo === 'missao') {
+    conteudo = <CartaoMissao missao={item.missao_id ? missao : null} modo={dados.modo ?? 'icone'} carregando={!!item.missao_id && missoesCarregando} />
   } else if (tipo === 'moldura') {
     conteudo = (
       <>

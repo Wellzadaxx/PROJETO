@@ -105,7 +105,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Molduras** (tecla F, ou "Moldura" com vários selecionados): título editável e cor; mover a moldura leva junto o que está dentro; ficam atrás de tudo e o miolo não atrapalha os cliques
 - Duplicar um mural mantém as setas ligadas às cópias; a miniatura mostra setas e molduras
 
-Próximas fases do Mural: missões no mural, extras.
+## Mural · Fase 4
+
+- **Painel de missões** (tecla M, ou "Ligar missão" no celular): missões abertas de Hoje, Agendadas e do Quadro, com busca; arraste para o mural ou clique para pôr no centro
+- A missão entra como **ícone** (rank, título, quando/status) e pode virar **cartão** (status, dia, prazo, contexto, selo de concluída); os dados são sempre os da missão real e atualizam na hora quando ela muda em outra tela ou aba
+- Dois cliques abrem a missão para editar (com o limite 1-3-5 do dia); apagar a missão deixa o cartão como "Missão apagada"
+- **Virar missão:** uma nota, texto ou forma vira missão no Quadro (primeira linha = título, resto = notas) e o elemento vira o cartão, com as setas ainda ligadas
+
+Próxima fase do Mural: extras (caneta, minimapa, exportar, busca, modelos).
 
 ## Próximas fases (opcionais)
 

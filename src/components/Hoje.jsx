@@ -514,7 +514,8 @@ export default function Hoje({ usuario }) {
             ['nota', 'Nova nota'],
             ['texto', 'Novo texto'],
             ['forma', 'Nova forma'],
-            ['foto', 'Enviar foto']
+            ['foto', 'Enviar foto'],
+            ['missao', 'Ligar missão']
           ].map(([tipo, rotulo]) => (
             <button
               key={tipo}

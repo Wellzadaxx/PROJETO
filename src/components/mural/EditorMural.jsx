@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMural } from '../../lib/useMural.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
-import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
+import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, LARGURA_CARTAO_MISSAO, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
 import ElementoMural from './ElementoMural.jsx'
 import CamadaSetas from './CamadaSetas.jsx'
+import PainelMissoes, { TIPO_ARRASTE_MISSAO } from './PainelMissoes.jsx'
+import EditarMissao from '../EditarMissao.jsx'
+import { apagarMissaoDoMural, criarMissaoDoTexto, salvarMissaoDoMural, useMissoesMural } from '../../lib/useMissoesMural.js'
 import { geometriaSeta, pontoDoLado } from './setas.js'
-import { IconeForma, IconeImagem, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
+import { IconeForma, IconeImagem, IconeMissao, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
 import { SEM_INTERNET_IMAGEM, comprimirImagem, enviarImagem, limparImagensOrfas } from '../../lib/imagensMural.js'
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -62,6 +65,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const [puxandoTela, setPuxandoTela] = useState(false)
   const [renomeando, setRenomeando] = useState(false)
   const [barraPos, setBarraPos] = useState(null)
+  const [painelMissoes, setPainelMissoes] = useState(false)
+  const [missaoAberta, setMissaoAberta] = useState(null) // id da missão aberta para editar
   const [hover, setHover] = useState(null)
   const hoverRef = useRef(null)
   const [ligacao, setLigacao] = useState(null) // seta sendo puxada: { d, alvo }
@@ -160,7 +165,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const maiorZ = () => Object.values(itensRef.current).reduce((mx, i) => Math.max(mx, i.z), 0)
 
   const criarItem = useCallback(
-    (tipo, wx, wy, dadosExtra = {}, tamanho = null) => {
+    (tipo, wx, wy, dadosExtra = {}, tamanho = null, campos = {}) => {
       const base = NOVO[tipo]
       const dim = tamanho ?? (tipo === 'forma' ? formaPorValor(dadosExtra.forma ?? 'retangulo') : base)
       const id = crypto.randomUUID()
@@ -173,7 +178,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         largura: dim.largura,
         altura: dim.altura,
         z: maiorZ() + 1,
-        dados: { ...base.dados, ...dadosExtra }
+        dados: { ...base.dados, ...dadosExtra },
+        ...campos
       }
       mudar((mapa) => ({ ...mapa, [id]: item }))
       setSelecao([id])
@@ -245,6 +251,65 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [muralId, mudar, setSelecao, itensRef, geometriaDe]
+  )
+
+  // ---------- missões no mural ----------
+  const idsLigados = useMemo(() => Object.values(itens).filter((i) => i.tipo === 'missao' && i.missao_id).map((i) => i.missao_id), [itens])
+  const missoes = useMissoesMural(idsLigados)
+  const noMural = useMemo(() => new Set(idsLigados), [idsLigados])
+
+  const adicionarMissao = useCallback(
+    (missaoId, ponto = null) => {
+      const p = ponto ?? centroDaTela()
+      criarItem('missao', p.x, p.y, { modo: 'icone' }, null, { missao_id: missaoId })
+    },
+    [criarItem, centroDaTela]
+  )
+
+  // Missão apagada (aqui ou em outro aparelho): o cartão fica, mas sem vínculo
+  useEffect(() => {
+    if (missoes.ausentes.length === 0) return
+    const sumiram = new Set(missoes.ausentes)
+    const afetados = Object.values(itensRef.current).filter((i) => i.tipo === 'missao' && sumiram.has(i.missao_id))
+    if (afetados.length === 0) return
+    mudar((mapa) => {
+      const novo = { ...mapa }
+      for (const i of afetados) if (novo[i.id]) novo[i.id] = { ...novo[i.id], missao_id: null }
+      return novo
+    })
+  }, [missoes.ausentes, itensRef, mudar])
+
+  // Nota, texto ou forma vira uma missão no Quadro, e o elemento vira o cartão dela (setas continuam ligadas)
+  const virarMissao = useCallback(async () => {
+    const id = selecaoRef.current[0]
+    const item = itensRef.current[id]
+    if (!item || !['nota', 'texto', 'forma'].includes(item.tipo)) return
+    try {
+      const nova = await criarMissaoDoTexto(item.dados.texto, mural?.contexto)
+      mudar((mapa) =>
+        mapa[id]
+          ? { ...mapa, [id]: { ...mapa[id], tipo: 'missao', missao_id: nova.id, largura: Math.max(LARGURA_CARTAO_MISSAO, mapa[id].largura), altura: 120, dados: { modo: 'cartao' } } }
+          : mapa
+      )
+      missoes.carregar()
+      avisar(`"${nova.titulo}" virou missão no Quadro.`)
+    } catch (e) {
+      avisar(e.message, 'erro')
+    }
+  }, [itensRef, mudar, mural, missoes, avisar])
+
+  const abrirOuEditar = useCallback(
+    (id) => {
+      const item = itensRef.current[id]
+      if (!item) return
+      if (item.tipo === 'missao') {
+        if (item.missao_id && missoes.porId[item.missao_id]) setMissaoAberta(item.missao_id)
+        else avisar('Essa missão foi apagada.', 'erro')
+        return
+      }
+      setEditando(id)
+    },
+    [itensRef, missoes.porId, setEditando, avisar]
   )
 
   // Moldura em volta do que está selecionado
@@ -594,7 +659,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         altura = Math.max(min.altura, i0.altura - dy)
         y = i0.y + i0.altura - altura
       }
-      if (tipo === 'texto') {
+      if (tipo === 'texto' || tipo === 'missao') {
         altura = i0.altura
         y = i0.y
       }
@@ -660,7 +725,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       if (!g.moveu && !cancelado) {
         if (u.alvo === g.alvo && agora - u.t < DUPLO_TOQUE_MS && !g.shift) {
           setSelecao([g.alvo])
-          setEditando(g.alvo)
+          abrirOuEditar(g.alvo)
           ultimoToque.current = { alvo: null, t: 0 }
         } else {
           ultimoToque.current = { alvo: g.alvo, t: agora }
@@ -777,9 +842,10 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       else if (k === 'l') setFerramenta('seta')
       else if (k === 'f') setFerramenta('moldura')
       else if (k === 'v') setFerramenta('selecionar')
+      else if (k === 'm') setPainelMissoes((v) => !v)
       else if (e.key === 'Enter' && selecaoRef.current.length === 1) {
         e.preventDefault()
-        setEditando(selecaoRef.current[0])
+        abrirOuEditar(selecaoRef.current[0])
       } else if (e.key.startsWith('Arrow') && selecaoRef.current.length) {
         e.preventDefault()
         const passo = e.shiftKey ? 10 : 1
@@ -809,6 +875,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     }
     function aoCriarPorFora(e) {
       if (e.detail === 'foto') return escolherArquivos()
+      if (e.detail === 'missao') return setPainelMissoes(true)
       const p = centroDaTela()
       const tipo = ['texto', 'forma'].includes(e.detail) ? e.detail : 'nota'
       const id = criarItem(tipo, p.x, p.y, tipo === 'forma' ? { forma: 'retangulo' } : {})
@@ -825,7 +892,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       window.removeEventListener(EVENTO_CRIAR, aoCriarPorFora)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desfazer, refazer, duplicarSelecao, apagarSelecao, alterarSelecao, verTudo, zoomNoCentro, criarItem, centroDaTela, setSelecao, setEditando, itensRef, avisar, adicionarImagens])
+  }, [desfazer, refazer, duplicarSelecao, apagarSelecao, alterarSelecao, verTudo, zoomNoCentro, criarItem, centroDaTela, setSelecao, setEditando, itensRef, avisar, adicionarImagens, abrirOuEditar])
 
   // ---------- altura do editor (ocupa o resto da tela) ----------
   useLayoutEffect(() => {
@@ -881,7 +948,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     if (!tela) return
     let mudou = false
     const novas = { ...alturasRef.current }
-    for (const el of tela.querySelectorAll('.el-texto[data-item], .el-imagem[data-item]')) {
+    for (const el of tela.querySelectorAll('.el-texto[data-item], .el-imagem[data-item], .el-missao[data-item]')) {
       const h = el.offsetHeight
       if (Math.abs((novas[el.dataset.item] ?? -10) - h) > 1) {
         novas[el.dataset.item] = h
@@ -905,6 +972,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const todasImagens = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'imagem')
   const todasSetas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'seta')
   const todasMolduras = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'moldura')
+  const todasMissoes = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'missao')
+  const podeVirarMissao = selecionados.length === 1 && ['nota', 'texto', 'forma'].includes(selecionados[0].tipo) && !!selecionados[0].dados.texto?.trim()
   const podeEmoldurar = selecionados.length > 1 && selecionados.some((i) => i.tipo !== 'seta' && i.tipo !== 'moldura')
   const mostraPontos = (ferramenta === 'selecionar' || ferramenta === 'seta') && !editando
   const unico = selecao.length === 1
@@ -986,12 +1055,18 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         }}
         onContextMenu={(e) => e.target.closest('textarea') || e.preventDefault()}
         onDragOver={(e) => {
-          if ([...e.dataTransfer.types].includes('Files')) {
+          if ([...e.dataTransfer.types].some((t) => t === 'Files' || t === TIPO_ARRASTE_MISSAO)) {
             e.preventDefault()
             e.dataTransfer.dropEffect = 'copy'
           }
         }}
         onDrop={(e) => {
+          const idMissao = e.dataTransfer.getData(TIPO_ARRASTE_MISSAO)
+          if (idMissao) {
+            e.preventDefault()
+            adicionarMissao(idMissao, paraMundo(e.clientX, e.clientY))
+            return
+          }
           if (!e.dataTransfer.files?.length) return
           e.preventDefault()
           adicionarImagens(e.dataTransfer.files, paraMundo(e.clientX, e.clientY))
@@ -1009,6 +1084,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               alvoLigacao={ligacao?.alvo === item.id}
               editando={editando === item.id}
               aoConfirmarTexto={aoConfirmarTexto}
+              missao={item.tipo === 'missao' ? missoes.porId[item.missao_id] : undefined}
+              missoesCarregando={missoes.carregando}
             />
           ))}
           <CamadaSetas
@@ -1163,19 +1240,41 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                 </button>
               </>
             )}
+            {todasMissoes &&
+              [
+                ['icone', 'Ícone'],
+                ['cartao', 'Cartão']
+              ].map(([modo, nome]) => (
+                <button
+                  key={modo}
+                  type="button"
+                  className={selecionados.every((i) => (i.dados.modo ?? 'icone') === modo) ? 'tamanho-atual' : ''}
+                  title={modo === 'icone' ? 'Mostrar só o ícone da missão' : 'Mostrar o cartão completo'}
+                  onClick={() =>
+                    alterarSelecao((i) => ({ ...i, largura: modo === 'cartao' ? Math.max(LARGURA_CARTAO_MISSAO, i.largura) : i.largura, dados: { ...i.dados, modo } }))
+                  }
+                >
+                  {nome}
+                </button>
+              ))}
+            {podeVirarMissao && (
+              <button type="button" className="botao-destaque" onClick={virarMissao} title="Cria uma missão no Quadro com este texto">
+                Virar missão
+              </button>
+            )}
             {podeEmoldurar && (
               <button type="button" onClick={molduraEmVolta} title="Colocar os selecionados dentro de uma moldura">
                 Moldura
               </button>
             )}
-            {(todosNotas || todosTextos || todasFormas || todasSetas || todasMolduras) && <span className="sep" />}
+            {(todosNotas || todosTextos || todasFormas || todasSetas || todasMolduras || todasMissoes) && <span className="sep" />}
             {unico && (
               <button
                 type="button"
-                onClick={() => setEditando(selecao[0])}
-                title={todasImagens ? 'Escrever legenda' : todasSetas ? 'Escrever rótulo (ex.: sim, não)' : todasMolduras ? 'Mudar o título' : 'Editar texto (Enter)'}
+                onClick={() => abrirOuEditar(selecao[0])}
+                title={todasMissoes ? 'Abrir a missão para editar' : todasImagens ? 'Escrever legenda' : todasSetas ? 'Escrever rótulo (ex.: sim, não)' : todasMolduras ? 'Mudar o título' : 'Editar texto (Enter)'}
               >
-                {todasImagens ? 'Legenda' : todasSetas ? 'Rótulo' : todasMolduras ? 'Título' : 'Editar'}
+                {todasMissoes ? 'Abrir missão' : todasImagens ? 'Legenda' : todasSetas ? 'Rótulo' : todasMolduras ? 'Título' : 'Editar'}
               </button>
             )}
             {!todasSetas && !todasMolduras && (
@@ -1222,6 +1321,17 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
           <button type="button" className="ferramenta" title="Imagem (ou cole com Ctrl+V)" aria-label="Enviar imagem" onClick={() => escolherArquivos()}>
             <IconeImagem />
           </button>
+          <button
+            type="button"
+            className={`ferramenta ${painelMissoes ? 'ferramenta-ativa' : ''}`}
+            title="Missões (M): ligar missões que já existem"
+            aria-label="Painel de missões"
+            aria-pressed={painelMissoes}
+            onClick={() => setPainelMissoes((v) => !v)}
+          >
+            <IconeMissao />
+            <span className="tecla">M</span>
+          </button>
           <div className="ferramenta-sep" />
           <button type="button" className="ferramenta" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled={!m.podeDesfazer} onClick={desfazer}>
             ↶
@@ -1247,6 +1357,20 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               </button>
             ))}
           </div>
+        )}
+
+        {painelMissoes && (
+          <PainelMissoes
+            lista={missoes.lista}
+            noMural={noMural}
+            carregando={missoes.carregando}
+            aoAdicionar={(id) => {
+              adicionarMissao(id)
+              // No celular o painel cobre a tela: fecha para mostrar a missão que entrou
+              if (telaRef.current && telaRef.current.clientWidth < 600) setPainelMissoes(false)
+            }}
+            aoFechar={() => setPainelMissoes(false)}
+          />
         )}
 
         {enviandoImagens > 0 && <div className="mural-enviando" role="status">Enviando {enviandoImagens === 1 ? 'imagem' : `${enviandoImagens} imagens`}…</div>}
@@ -1279,6 +1403,39 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
           </button>
         </div>
       </div>
+
+      {/* Fora da tela do mural: a tela segura o ponteiro para arrastar e "roubaria" os cliques da janela */}
+      {missaoAberta && missoes.porId[missaoAberta] && (
+        <EditarMissao
+          missao={missoes.porId[missaoAberta]}
+          aoFechar={() => setMissaoAberta(null)}
+          aoSalvar={async (id, campos) => {
+            const r = await salvarMissaoDoMural(missoes.porId[id], campos)
+            if (r === true) {
+              missoes.carregar()
+              avisar('Missão atualizada.')
+            }
+            return r
+          }}
+          aoExcluir={async (id) => {
+            try {
+              await apagarMissaoDoMural(id)
+              mudar((mapa) => {
+                const novo = { ...mapa }
+                for (const i of Object.values(mapa)) if (i.missao_id === id) novo[i.id] = { ...i, missao_id: null }
+                return novo
+              })
+              missoes.carregar()
+              avisar('Missão apagada. O cartão ficou no mural como lembrança.')
+              return true
+            } catch (e) {
+              avisar(e.message, 'erro')
+              return false
+            }
+          }}
+        />
+      )}
+
     </div>
   )
 }
