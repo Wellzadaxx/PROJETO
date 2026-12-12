@@ -34,14 +34,14 @@ fn mostrar_principal(app: &AppHandle) {
     }
 }
 
-// Coloca o assistente no canto inferior direito da tela
+// Coloca o ícone do assistente no canto inferior direito da tela
 fn posicionar_widget(app: &AppHandle) {
     if let Some(janela) = app.get_webview_window("widget") {
         if let Ok(Some(monitor)) = janela.current_monitor() {
             let escala = monitor.scale_factor();
             let tela = monitor.size().to_logical::<f64>(escala);
-            let x = tela.width - 340.0 - 24.0;
-            let y = tela.height - 150.0 - 72.0;
+            let x = tela.width - 64.0 - 24.0;
+            let y = tela.height - 64.0 - 72.0;
             let _ = janela.set_position(LogicalPosition::new(x, y));
         }
     }

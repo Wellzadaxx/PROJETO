@@ -368,8 +368,6 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .widget { height: 100vh; overflow-y: auto; border: 2px solid var(--ouro); background: #16130e; box-shadow: none; }
 .assistente-arrastavel { cursor: default; user-select: none; }
 .assistente-arrastavel .as-rotulos { cursor: move; }
-.widget-sem-login { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
-.widget-sem-login p { margin: 0; font-size: 14px; }
 
 /* Janela de edição */
 .dialogo { width: min(560px, calc(100vw - 32px)); padding: 24px; color: var(--texto); }
@@ -431,4 +429,19 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .folha-celular { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--fundo); border-top: 2px solid var(--ouro); box-shadow: 0 -12px 0 rgba(5, 4, 3, 0.6); }
   .folha-celular .nova-missao { flex-direction: column; align-items: stretch; }
   .folha-celular .select-pixel select { width: 100%; }
+}
+
+/* Assistente recolhido em ícone (programa de Windows) */
+.widget-icone {
+  position: relative; box-sizing: border-box; width: 100vw; height: 100vh; padding: 0; margin: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: #16130e; border: 2px solid var(--ouro); color: var(--texto); cursor: pointer; user-select: none;
+}
+.widget-icone:hover { background: #211b12; border-color: var(--ouro-claro); }
+.widget-icone:focus-visible { outline: 2px solid var(--azul); outline-offset: -5px; }
+.widget-icone-ativo { border-color: var(--azul); }
+.wi-tempo { font-family: var(--fonte-pixel); font-size: 15px; line-height: 1; color: var(--azul-texto); }
+.wi-alerta {
+  position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 2px; box-sizing: border-box;
+  background: var(--brasa); color: #fff; font-family: var(--fonte-pixel); font-size: 14px; line-height: 15px; text-align: center;
 }

@@ -3,7 +3,8 @@ import { supabase } from './lib/supabase.js'
 import Login from './components/Login.jsx'
 import Hoje from './components/Hoje.jsx'
 import Widget from './components/Widget.jsx'
-import { abrirAppPrincipal, modoWidget } from './lib/desktop.js'
+import { abrirAppPrincipal, arrastarJanela, modoWidget, redimensionarWidget } from './lib/desktop.js'
+import IconeWidget from './components/IconeWidget.jsx'
 
 // Lê a última conta conectada salva pelo Supabase neste aparelho
 function sessaoSalva() {
@@ -18,6 +19,13 @@ function sessaoSalva() {
 
 export default function App() {
   const [sessao, setSessao] = useState(undefined) // undefined = carregando
+
+  // Programa de Windows sem conta conectada: o assistente fica só no ícone
+  useEffect(() => {
+    if (!modoWidget || sessao) return
+    document.body.classList.add('corpo-widget')
+    redimensionarWidget('icone').catch(() => {})
+  }, [sessao])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -45,11 +53,7 @@ export default function App() {
     return sessao ? (
       <Widget />
     ) : (
-      <div className="widget moldura widget-sem-login">
-        <span className="rotulo">ASSISTENTE</span>
-        <p>Entre na sua conta pelo app completo.</p>
-        <button type="button" className="botao botao-ouro" onClick={abrirAppPrincipal}>Abrir app</button>
-      </div>
+      <IconeWidget aoAbrir={abrirAppPrincipal} aoArrastar={arrastarJanela} rotulo="Entrar no Diário de Missões" />
     )
   }
 

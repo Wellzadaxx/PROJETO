@@ -3,21 +3,35 @@ import { useMissoes } from '../lib/useMissoes.js'
 import { usePersonagem } from '../lib/usePersonagem.js'
 import { LIMITES, cabeNoDia, usoDoDia } from '../lib/prioridade.js'
 import { ATRIBUTOS } from '../lib/rpg.js'
-import { abrirAppPrincipal, arrastarJanela, esconderWidget, redimensionarWidget } from '../lib/desktop.js'
+import { abrirAppPrincipal, arrastarJanela, redimensionarWidget } from '../lib/desktop.js'
 import Assistente from './Assistente.jsx'
+import IconeWidget from './IconeWidget.jsx'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
-// Só o assistente: o app completo fica na outra janela.
+// Começa como um ícone; o clique abre o painel com as opções.
 export default function Widget() {
   const { missoes, emAndamento, emergencias, proximas, sessaoAberta, acoes } = useMissoes()
   const personagem = usePersonagem()
   const [aviso, setAviso] = useState(null)
+  const [aberto, setAberto] = useState(false)
   const timer = useRef(null)
 
   useEffect(() => {
     document.body.classList.add('corpo-widget')
+    // Garante o tamanho de ícone ao iniciar (inclusive em versões antigas do programa)
+    redimensionarWidget('icone').catch(() => {})
     return () => clearTimeout(timer.current)
   }, [])
+
+  async function abrir() {
+    await redimensionarWidget('compacto').catch(() => {})
+    setAberto(true)
+  }
+
+  async function recolher() {
+    await redimensionarWidget('icone').catch(() => {})
+    setAberto(false)
+  }
 
   function avisar(texto, tipo = 'sistema', acao = null) {
     clearTimeout(timer.current)
@@ -59,6 +73,19 @@ export default function Widget() {
     }
   }
 
+  if (!aberto) {
+    const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
+    return (
+      <IconeWidget
+        aoAbrir={abrir}
+        aoArrastar={arrastarJanela}
+        emAndamento={emAndamento}
+        inicio={inicio}
+        emergencias={emergencias.length}
+      />
+    )
+  }
+
   return (
     <div className="widget moldura">
       <Assistente
@@ -91,7 +118,9 @@ export default function Widget() {
         }}
         aoAdicionar={adicionar}
         aoAbrirApp={abrirAppPrincipal}
-        aoFechar={esconderWidget}
+        aoFechar={recolher}
+        rotuloFechar="Recolher para o ícone"
+        simboloFechar="–"
         aoMudarNivel={redimensionarWidget}
         aoArrastar={arrastarJanela}
       />

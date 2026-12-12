@@ -26,6 +26,8 @@ export default function Assistente({
   aoAdicionar,
   aoAbrirApp,
   aoFechar,
+  rotuloFechar = 'Fechar assistente',
+  simboloFechar = '✕',
   aoMudarNivel,
   aoArrastar
 }) {
@@ -69,8 +71,8 @@ export default function Assistente({
       </span>
       <span title={`${personagem.xpNoNivel}/${personagem.xpParaProximo} XP`}>Nv {personagem.nivel}</span>
       {aoFechar && nivel === 'compacto' && (
-        <button type="button" className="as-fechar" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
-          ✕
+        <button type="button" className="as-fechar" aria-label={rotuloFechar} title={rotuloFechar} onClick={aoFechar}>
+          {simboloFechar}
         </button>
       )}
     </span>
@@ -266,8 +268,8 @@ export default function Assistente({
           ▴
         </button>
         {aoFechar && (
-          <button type="button" className="botao-icone as-icone" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
-            ✕
+          <button type="button" className="botao-icone as-icone" aria-label={rotuloFechar} title={rotuloFechar} onClick={aoFechar}>
+            {simboloFechar}
           </button>
         )}
       </div>

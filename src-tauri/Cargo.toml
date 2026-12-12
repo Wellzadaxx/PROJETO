@@ -1,6 +1,6 @@
 [package]
 name = "diario-de-missoes"
-version = "1.0.0"
+version = "1.1.0"
 description = "Diário de Missões: assistente de tarefas com tema RPG"
 authors = ["Wellzadaxx"]
 edition = "2021"
