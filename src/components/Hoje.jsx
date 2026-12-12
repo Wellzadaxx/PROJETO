@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase.js'
 import { useMissoes } from '../lib/useMissoes.js'
 import { amanhaISO, formatarDuracao, hojeISO, hojePorExtenso } from '../lib/tempo.js'
@@ -17,6 +18,8 @@ import { usePersonagem } from '../lib/usePersonagem.js'
 import { ATRIBUTOS } from '../lib/rpg.js'
 import Personagem, { nomeDoUsuario } from './Personagem.jsx'
 import SubiuNivel from './SubiuNivel.jsx'
+import Assistente from './Assistente.jsx'
+import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuante.js'
 
 const EM_BREVE = ['Todas as missões']
 const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -28,6 +31,7 @@ export default function Hoje({ usuario }) {
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
   const personagem = usePersonagem()
+  const flutuante = useJanelaFlutuante()
   const [subiu, setSubiu] = useState(null)
   const [editando, setEditando] = useState(null)
   const [aviso, setAviso] = useState(null)
@@ -143,6 +147,46 @@ export default function Hoje({ usuario }) {
     aoEditar: (m) => setEditando(m)
   }
 
+  // Props do assistente flutuante
+  const propsAssistente = {
+    emAndamento,
+    sessaoAberta,
+    emergencias,
+    proximas,
+    personagem,
+    aviso,
+    acoesAviso: {
+      confirmar: () => {
+        const fn = aviso?.acao?.fn
+        setAviso(null)
+        fn?.()
+      },
+      dispensar: () => setAviso(null)
+    },
+    aoIniciar: handlers.aoIniciar,
+    aoPausar: (m) => tentar(() => acoes.pausar(m.id), 'Missão pausada.'),
+    aoConcluir: handlers.aoConcluir,
+    aoAdiar: (m) => tentar(() => acoes.adiarParaAmanha(m.id), `"${m.titulo}" foi para amanhã.`),
+    aoRemover: (m) => tentar(() => acoes.excluir(m.id), 'Missão removida.'),
+    aoMover: (m, direcao) => {
+      const ids = proximas.map((x) => x.id)
+      const i = ids.indexOf(m.id)
+      const j = i + direcao
+      if (i < 0 || j < 0 || j >= ids.length) return
+      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+      tentar(() => acoes.reordenar(ids))
+    },
+    aoAdicionar: adicionar,
+    // Nível 3: traz a janela principal para a frente (no painel, só fecha o painel)
+    aoAbrirApp:
+      flutuante.modo === 'janela'
+        ? () => {
+            setAba('hoje')
+            window.focus()
+          }
+        : flutuante.fechar
+  }
+
   return (
     <div className="app">
       <header className="topo">
@@ -191,6 +235,18 @@ export default function Hoje({ usuario }) {
               {item}
             </span>
           ))}
+          <button
+            type="button"
+            className="nav-assistente"
+            onClick={flutuante.modo ? flutuante.fechar : flutuante.abrir}
+            title={
+              temJanelaFlutuante
+                ? 'Abre uma janela pequena que fica sempre por cima dos outros programas'
+                : 'Seu navegador não tem janela flutuante: abre um painel nesta página'
+            }
+          >
+            {flutuante.modo ? 'Fechar assistente' : 'Abrir assistente'}
+          </button>
         </nav>
 
         <main className="principal">
@@ -410,6 +466,13 @@ export default function Hoje({ usuario }) {
             return ok
           }}
         />
+      )}
+
+      {flutuante.modo === 'janela' && flutuante.container && createPortal(<Assistente {...propsAssistente} aoMudarNivel={flutuante.redimensionar} />, flutuante.container)}
+      {flutuante.modo === 'pagina' && (
+        <div className="assistente-pagina moldura" role="complementary" aria-label="Assistente">
+          <Assistente {...propsAssistente} aoFechar={flutuante.fechar} />
+        </div>
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}

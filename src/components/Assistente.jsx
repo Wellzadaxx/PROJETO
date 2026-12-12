@@ -1,0 +1,258 @@
+import { useState } from 'react'
+import Cronometro from './Cronometro.jsx'
+import Rank, { RANKS } from './Rank.jsx'
+import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
+
+function xpDe(m) {
+  return RANKS[m.rank].xp + (m.emergencia ? 10 : 0)
+}
+
+// Conteúdo do assistente flutuante: nível 1 (compacto) e nível 2 (expandido).
+// O nível 3 é o botão que traz a janela principal do app para a frente.
+export default function Assistente({
+  emAndamento,
+  sessaoAberta,
+  emergencias,
+  proximas,
+  personagem,
+  aviso,
+  acoesAviso,
+  aoIniciar,
+  aoPausar,
+  aoConcluir,
+  aoAdiar,
+  aoRemover,
+  aoMover,
+  aoAdicionar,
+  aoAbrirApp,
+  aoFechar,
+  aoMudarNivel
+}) {
+  const [nivel, setNivel] = useState('compacto')
+  const [texto, setTexto] = useState('')
+  const [removendo, setRemovendo] = useState(null)
+  const proximaDaFila = emergencias[0] ?? proximas[0] ?? null
+  const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
+
+  function mudarNivel(novo) {
+    setNivel(novo)
+    aoMudarNivel?.(novo)
+  }
+
+  async function adicionarRapido(e) {
+    e.preventDefault()
+    const titulo = texto.trim()
+    if (!titulo) return
+    const ok = await aoAdicionar(
+      { titulo, rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false },
+      () => setTexto('')
+    )
+    if (ok) setTexto('')
+  }
+
+  const cabecalho = (
+    <div className="as-topo">
+      <span className="as-marca">Diário de Missões</span>
+      <span className="as-status">
+        <span className="as-chama" title="Sequência">
+          <Chama tamanho={14} /> {personagem.sequencia.atual}
+        </span>
+        <span title={`${personagem.xpNoNivel}/${personagem.xpParaProximo} XP`}>Nv {personagem.nivel}</span>
+        {aoFechar && nivel === 'compacto' && (
+          <button type="button" className="as-fechar" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
+            ✕
+          </button>
+        )}
+      </span>
+    </div>
+  )
+
+  const avisoLinha = aviso && (
+    <div className={`as-aviso as-aviso-${aviso.tipo}`} role="status">
+      <span>{aviso.texto}</span>
+      {aviso.acao && (
+        <span className="as-aviso-acoes">
+          <button type="button" className="botao botao-ouro botao-mini" onClick={acoesAviso.confirmar}>
+            {aviso.acao.rotulo}
+          </button>
+          <button type="button" className="botao botao-contorno botao-mini" onClick={acoesAviso.dispensar}>
+            Agora não
+          </button>
+        </span>
+      )}
+    </div>
+  )
+
+  // ---------- Nível 1: compacto ----------
+  if (nivel === 'compacto') {
+    return (
+      <div className="assistente assistente-compacto">
+        {cabecalho}
+        {emAndamento ? (
+          <>
+            <div className="as-rotulos">
+              <span className="as-rotulo-azul">EM ANDAMENTO</span>
+              {emergencias.length > 0 && <span className="as-chip-brasa">{emergencias.length} EMERGÊNCIA{emergencias.length > 1 ? 'S' : ''}</span>}
+            </div>
+            <div className="as-titulo" title={emAndamento.titulo}>{emAndamento.titulo}</div>
+            <div className="as-linha">
+              <Cronometro className="as-cronometro" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
+              <div className="as-botoes">
+                <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
+                  <SetaBaixo tamanho={14} />
+                </button>
+                <button type="button" className="botao botao-ouro as-botao" onClick={() => aoConcluir(emAndamento)}>
+                  Concluir
+                </button>
+              </div>
+            </div>
+          </>
+        ) : proximaDaFila ? (
+          <>
+            <div className="as-rotulos">
+              <span className={proximaDaFila.emergencia ? 'as-rotulo-brasa' : 'as-rotulo'}>
+                {proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA MISSÃO'}
+              </span>
+              <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>
+            </div>
+            <div className="as-titulo" title={proximaDaFila.titulo}>{proximaDaFila.titulo}</div>
+            <div className="as-linha">
+              <span className="as-dica">Nenhuma missão em andamento</span>
+              <div className="as-botoes">
+                <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
+                  <SetaBaixo tamanho={14} />
+                </button>
+                <button type="button" className="botao botao-contorno as-botao" onClick={() => aoIniciar(proximaDaFila)}>
+                  Iniciar
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="as-titulo">Fila vazia. Bom trabalho!</div>
+            <div className="as-linha">
+              <span className="as-dica">Adicione uma missão pelo assistente expandido.</span>
+              <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
+                <SetaBaixo tamanho={14} />
+              </button>
+            </div>
+          </>
+        )}
+        {avisoLinha}
+      </div>
+    )
+  }
+
+  // ---------- Nível 2: expandido ----------
+  const fila = proximas.slice(0, 3)
+  return (
+    <div className="assistente assistente-expandido">
+      {cabecalho}
+
+      {emAndamento ? (
+        <section className="as-bloco as-bloco-azul" aria-label="Em andamento">
+          <span className="as-rotulo-azul">EM ANDAMENTO</span>
+          <div className="as-titulo">{emAndamento.titulo}</div>
+          <div className="as-linha">
+            <Cronometro className="as-cronometro" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
+            <div className="as-botoes">
+              <button type="button" className="botao botao-azul as-botao" onClick={() => aoPausar(emAndamento)}>
+                <Pausa tamanho={12} /> Pausar
+              </button>
+              <button type="button" className="botao botao-ouro as-botao" onClick={() => aoConcluir(emAndamento)}>
+                Concluir
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="as-bloco as-bloco-vazio" aria-label="Em andamento">
+          <span className="as-rotulo-azul">NENHUMA MISSÃO EM ANDAMENTO</span>
+        </section>
+      )}
+
+      {emergencias.map((m) => (
+        <section key={m.id} className="as-bloco as-bloco-brasa" aria-label="Emergência">
+          <div className="as-linha">
+            <div className="as-texto">
+              <span className="as-rotulo-brasa">EMERGÊNCIA</span>
+              <div className="as-titulo">{m.titulo}</div>
+            </div>
+            <button type="button" className="botao botao-brasa as-botao" onClick={() => aoIniciar(m)}>
+              {m.status === 'pausada' ? 'Retomar' : 'Iniciar'}
+            </button>
+          </div>
+        </section>
+      ))}
+
+      <div className="as-rotulo">PRÓXIMAS</div>
+      {fila.length === 0 ? (
+        <p className="as-dica">Nenhuma missão na fila.</p>
+      ) : (
+        <ul className="as-lista">
+          {fila.map((m, i) => (
+            <li key={m.id} className="as-item">
+              <span className="as-ordem">
+                <button type="button" className="as-seta" aria-label={`Subir ${m.titulo}`} disabled={i === 0} onClick={() => aoMover(m, -1)}>▲</button>
+                <button type="button" className="as-seta" aria-label={`Descer ${m.titulo}`} disabled={i === proximas.length - 1} onClick={() => aoMover(m, 1)}>▼</button>
+              </span>
+              <Rank rank={m.rank} tamanho="pequeno" />
+              <span className="as-item-titulo" title={m.titulo}>{m.titulo}</span>
+              <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Iniciar ${m.titulo}`} title="Iniciar" onClick={() => aoIniciar(m)}>▶</button>
+              <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Concluir ${m.titulo}`} title="Concluir" onClick={() => aoConcluir(m)}>
+                <Check tamanho={14} />
+              </button>
+              <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Adiar ${m.titulo} para amanhã`} title="Adiar para amanhã" onClick={() => aoAdiar(m)}>↷</button>
+              <button
+                type="button"
+                className={`botao-icone as-icone-pequeno ${removendo === m.id ? 'as-confirmar' : ''}`}
+                aria-label={removendo === m.id ? `Confirmar remoção de ${m.titulo}` : `Remover ${m.titulo}`}
+                title={removendo === m.id ? 'Clique de novo para remover' : 'Remover'}
+                onClick={() => {
+                  if (removendo !== m.id) return setRemovendo(m.id)
+                  setRemovendo(null)
+                  aoRemover(m)
+                }}
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {proximas.length > 3 && <p className="as-dica">+{proximas.length - 3} na fila do app</p>}
+
+      <form className="as-rapida" onSubmit={adicionarRapido}>
+        <label className="as-rapida-campo">
+          <span className="visualmente-oculto">Missão rápida</span>
+          <input type="text" placeholder="Missão rápida (rank C)…" maxLength={200} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </label>
+        <button type="submit" className="botao botao-ouro as-icone" aria-label="Adicionar missão rápida" disabled={!texto.trim()}>
+          <Mais tamanho={14} />
+        </button>
+      </form>
+
+      <div className="as-xp-linha">
+        <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
+        <span>{personagem.xpNoNivel}/{personagem.xpParaProximo} XP · hoje +{personagem.xpHoje}</span>
+      </div>
+
+      {avisoLinha}
+
+      <div className="as-rodape">
+        <button type="button" className="botao botao-azul as-botao as-largo" onClick={aoAbrirApp}>
+          Abrir app completo
+        </button>
+        <button type="button" className="botao-icone as-icone" aria-label="Recolher assistente" title="Recolher" onClick={() => mudarNivel('compacto')}>
+          ▴
+        </button>
+        {aoFechar && (
+          <button type="button" className="botao-icone as-icone" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
+            ✕
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

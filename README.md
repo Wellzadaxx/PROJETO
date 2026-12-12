@@ -40,9 +40,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Sequência** estilo Duolingo, com 1 escudo por semana que só é usado quando salva a sequência
 - Aba **Personagem** com a ficha completa e faixa dourada ao subir de nível
 
+## Fase 5: assistente flutuante
+
+- Botão **Abrir assistente**: no Chrome/Edge do PC abre uma janela pequena que fica **sempre por cima** dos outros programas (Document Picture-in-Picture)
+- **Compacto:** missão em andamento com cronômetro e Concluir (ou a próxima da fila, com Iniciar)
+- **Expandido:** pausar, emergências, as 3 próximas (subir, descer, iniciar, concluir, adiar, remover), missão rápida e XP
+- **Abrir app completo** traz a janela principal para a frente
+- Em navegadores sem a janela flutuante, abre como painel dentro da página
+
 ## Próximas fases
 
-5. Assistente flutuante no PC
 6. Uso offline
 7. Notificações
 
