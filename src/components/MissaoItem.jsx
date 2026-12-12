@@ -1,21 +1,45 @@
+import { forwardRef } from 'react'
 import Rank, { RANKS } from './Rank.jsx'
 import { Check, Lapis } from './Icones.jsx'
 import { formatarDuracao, hojeISO } from '../lib/tempo.js'
+import { QUADRANTES, quadrante } from '../lib/prioridade.js'
 
-export default function MissaoItem({ missao, aoIniciar, aoConcluir, aoEditar }) {
+// Alça de arrastar (6 pontinhos em pixel art)
+function Alca(props) {
+  return (
+    <button type="button" className="alca" aria-label="Arrastar para reordenar" {...props}>
+      <svg width="12" height="20" viewBox="0 0 6 10" shapeRendering="crispEdges" aria-hidden="true">
+        {[0, 4, 8].map((y) => (
+          <g key={y}>
+            <rect x="0" y={y} width="2" height="2" fill="currentColor" />
+            <rect x="4" y={y} width="2" height="2" fill="currentColor" />
+          </g>
+        ))}
+      </svg>
+    </button>
+  )
+}
+
+const MissaoItem = forwardRef(function MissaoItem(
+  { missao, aoIniciar, aoConcluir, aoEditar, propsAlca, estilo, arrastando = false },
+  ref
+) {
   const pausada = missao.status === 'pausada'
   const atrasada = missao.data_planejada < hojeISO()
+  const q = quadrante(missao)
   const detalhes = [
     missao.estimativa_min ? `estimado ${formatarDuracao(missao.estimativa_min * 60)}` : null,
     missao.tempo_gasto_seg > 0 ? `já feito: ${formatarDuracao(missao.tempo_gasto_seg)}` : null
   ].filter(Boolean)
 
   return (
-    <li className={`missao ${missao.emergencia ? 'missao-emergencia' : ''}`}>
+    <li ref={ref} style={estilo} className={`missao ${arrastando ? 'missao-arrastando' : ''}`}>
+      {propsAlca && <Alca {...propsAlca} />}
       <Rank rank={missao.rank} />
       <div className="missao-texto">
         <div className="missao-titulo">{missao.titulo}</div>
         <div className="missao-meta">
+          <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>
           {pausada && <span className="etiqueta etiqueta-azul">PAUSADA</span>}
           {atrasada && <span className="etiqueta etiqueta-brasa">DE OUTRO DIA</span>}
           {detalhes.map((d) => (
@@ -37,4 +61,6 @@ export default function MissaoItem({ missao, aoIniciar, aoConcluir, aoEditar }) 
       </div>
     </li>
   )
-}
+})
+
+export default MissaoItem

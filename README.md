@@ -5,7 +5,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 **App:** https://wellzadaxx.github.io/PROJETO/
 
-## O que já faz (Fase 1)
+## Fase 1: base
 
 - Login com e-mail e senha
 - Tela **Hoje** com as missões do dia
@@ -15,9 +15,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Só uma missão em andamento por vez: iniciar outra pausa a atual
 - Instalável no celular e no PC (PWA)
 
+## Fase 2: priorização
+
+- **Limite 1-3-5 por dia:** 1 missão grande (A), 3 médias (B) e 5 pequenas (C)
+- Ao passar do limite, o app oferece **planejar para amanhã**
+- **Missões de Emergência** entram por fora do limite; uma emergência grande sugere adiar uma pequena
+- **Matriz de Eisenhower:** cada missão é marcada como importante e/ou urgente (Fazer agora, Agendar, Delegar, Eliminar)
+- **Arrastar para reordenar** (mouse, toque ou teclado) e botão **Sugerir ordem**
+
 ## Próximas fases
 
-2. Priorização: limite 1-3-5, Matriz de Eisenhower, arrastar para reordenar
 3. Rotina: missões diárias, Acampamento (planejar o dia seguinte), contextos
 4. Sistema RPG: XP, níveis, atributos, títulos e sequência
 5. Assistente flutuante no PC

@@ -33,3 +33,8 @@ export function formatarDuracao(segundos) {
   const resto = min % 60
   return resto ? `${h}h ${String(resto).padStart(2, '0')}min` : `${h}h`
 }
+
+// Data de amanhã no fuso de São Paulo (AAAA-MM-DD)
+export function amanhaISO() {
+  return hojeISO(new Date(Date.now() + 24 * 60 * 60 * 1000))
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
-import { hojeISO } from './tempo.js'
+import { amanhaISO, hojeISO } from './tempo.js'
 
 // Carrega as missões do dia e expõe as ações (criar, iniciar, pausar, concluir…).
 export function useMissoes() {
@@ -58,15 +58,16 @@ export function useMissoes() {
   }
 
   const acoes = {
-    adicionar: async ({ titulo, rank, emergencia, estimativa_min }) => {
+    adicionar: async ({ titulo, rank, emergencia, importante, urgente, data_planejada }) => {
       const maiorOrdem = missoes.reduce((max, m) => Math.max(max, m.ordem), 0)
       await executar(
         supabase.from('missoes').insert({
           titulo,
           rank,
           emergencia,
-          estimativa_min: estimativa_min || null,
-          data_planejada: hojeISO(),
+          importante,
+          urgente,
+          data_planejada: data_planejada || hojeISO(),
           ordem: maiorOrdem + 1
         })
       )
@@ -76,7 +77,18 @@ export function useMissoes() {
     iniciar: (id) => executar(supabase.rpc('iniciar_missao', { p_id: id })),
     pausar: (id) => executar(supabase.rpc('pausar_missao', { p_id: id })),
     concluir: (id) => executar(supabase.rpc('concluir_missao', { p_id: id })),
-    reabrir: (id) => executar(supabase.rpc('reabrir_missao', { p_id: id }))
+    reabrir: (id) => executar(supabase.rpc('reabrir_missao', { p_id: id })),
+    adiarParaAmanha: (id) => executar(supabase.from('missoes').update({ data_planejada: amanhaISO() }).eq('id', id)),
+    // Salva a nova ordem. Atualiza a tela na hora e depois confirma no banco.
+    reordenar: async (idsEmOrdem) => {
+      const posicao = new Map(idsEmOrdem.map((id, i) => [id, i + 1]))
+      setMissoes((atual) =>
+        [...atual]
+          .map((m) => (posicao.has(m.id) ? { ...m, ordem: posicao.get(m.id) } : m))
+          .sort((a, b) => a.ordem - b.ordem)
+      )
+      await executar(supabase.rpc('reordenar_missoes', { p_ids: idsEmOrdem }))
+    }
   }
 
   const grupos = useMemo(() => {
