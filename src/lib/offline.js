@@ -1,0 +1,132 @@
+// Modo offline: guarda as ações feitas sem internet numa fila no aparelho
+// e envia tudo, na ordem, quando a conexão volta.
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase.js'
+
+const CHAVE_FILA = 'dm-fila-v1'
+const ouvintes = new Set()
+let sincronizando = false
+
+function lerJSON(chave, padrao) {
+  try {
+    const texto = localStorage.getItem(chave)
+    return texto ? JSON.parse(texto) : padrao
+  } catch {
+    return padrao
+  }
+}
+
+function gravarJSON(chave, valor) {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor))
+  } catch {
+    // armazenamento cheio ou bloqueado: segue sem cache
+  }
+}
+
+// ---- Cache de leitura (para abrir o app sem internet) ----
+export const lerCache = (nome, padrao = null) => lerJSON(`dm-cache-${nome}-v1`, padrao)
+export const gravarCache = (nome, valor) => gravarJSON(`dm-cache-${nome}-v1`, valor)
+
+// ---- Fila de ações ----
+export function lerFila() {
+  return lerJSON(CHAVE_FILA, [])
+}
+
+function gravarFila(fila) {
+  gravarJSON(CHAVE_FILA, fila)
+  avisarOuvintes()
+}
+
+function avisarOuvintes() {
+  const e = estadoConexao()
+  ouvintes.forEach((fn) => fn(e))
+}
+
+export function estadoConexao() {
+  return { online: navigator.onLine, pendentes: lerFila().length, sincronizando }
+}
+
+export function ehErroDeRede(erro) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true
+  const texto = String(erro?.message ?? erro ?? '')
+  return /failed to fetch|networkerror|load failed|fetch failed|network request failed|err_internet_disconnected/i.test(texto)
+}
+
+// Cada tipo de ação sabe como se enviar para o Supabase
+const EXECUTORES = {
+  inserir_missao: (linha) => supabase.from('missoes').insert(linha),
+  atualizar_missao: ({ id, campos }) => supabase.from('missoes').update(campos).eq('id', id),
+  excluir_missao: ({ id }) => supabase.from('missoes').delete().eq('id', id),
+  iniciar: ({ id, quando }) => supabase.rpc('iniciar_missao', { p_id: id, p_quando: quando }),
+  pausar: ({ id, quando }) => supabase.rpc('pausar_missao', { p_id: id, p_quando: quando }),
+  concluir: ({ id, quando }) => supabase.rpc('concluir_missao', { p_id: id, p_quando: quando }),
+  reabrir: ({ id }) => supabase.rpc('reabrir_missao', { p_id: id }),
+  reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids })
+}
+
+async function rodar(tipo, args) {
+  try {
+    const { data, error } = await EXECUTORES[tipo](args)
+    if (error) return { ok: false, erro: error }
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, erro: e }
+  }
+}
+
+// Executa agora se der; sem internet (ou com fila esperando, para manter a
+// ordem), guarda na fila. Devolve { enviado, data }.
+// Erros que não são de rede (ex.: dado inválido) são lançados.
+export async function executar(tipo, args) {
+  if (navigator.onLine && lerFila().length === 0) {
+    const r = await rodar(tipo, args)
+    if (r.ok) return { enviado: true, data: r.data }
+    if (!ehErroDeRede(r.erro)) throw new Error(r.erro.message ?? String(r.erro))
+  }
+  gravarFila([...lerFila(), { chave: crypto.randomUUID(), tipo, args, em: new Date().toISOString() }])
+  if (navigator.onLine) sincronizar()
+  return { enviado: false, data: null }
+}
+
+// Envia a fila na ordem. Para no primeiro erro de rede; ações recusadas pelo
+// banco (ex.: missão apagada em outro aparelho) são descartadas e informadas.
+export async function sincronizar() {
+  if (sincronizando || !navigator.onLine || lerFila().length === 0) return { enviadas: 0, falhas: [] }
+  sincronizando = true
+  avisarOuvintes()
+  const falhas = []
+  let enviadas = 0
+  try {
+    for (;;) {
+      const [op] = lerFila()
+      if (!op) break
+      const r = EXECUTORES[op.tipo] ? await rodar(op.tipo, op.args) : { ok: false, erro: new Error('ação desconhecida') }
+      if (!r.ok && ehErroDeRede(r.erro)) break
+      if (r.ok) enviadas += 1
+      else falhas.push({ tipo: op.tipo, mensagem: r.erro?.message ?? String(r.erro) })
+      gravarFila(lerFila().filter((x) => x.chave !== op.chave))
+    }
+  } finally {
+    sincronizando = false
+    avisarOuvintes()
+  }
+  return { enviadas, falhas }
+}
+
+// Hook com o estado da conexão e da fila, para mostrar na tela
+export function useConexao() {
+  const [estado, setEstado] = useState(estadoConexao)
+  useEffect(() => {
+    const atualizar = () => setEstado(estadoConexao())
+    ouvintes.add(setEstado)
+    window.addEventListener('online', atualizar)
+    window.addEventListener('offline', atualizar)
+    return () => {
+      ouvintes.delete(setEstado)
+      window.removeEventListener('online', atualizar)
+      window.removeEventListener('offline', atualizar)
+    }
+  }, [])
+  return estado
+}

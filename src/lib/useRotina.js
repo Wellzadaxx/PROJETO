@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
 import { amanhaISO, diaDaSemana } from './tempo.js'
 import { usoDoDia } from './prioridade.js'
+import { ehErroDeRede, gravarCache, lerCache } from './offline.js'
 
 // Dados do Acampamento: missões de amanhã e Missões Diárias (recorrências).
 export function useRotina() {
-  const [missoesAmanha, setMissoesAmanha] = useState([])
-  const [recorrencias, setRecorrencias] = useState([])
-  const [carregando, setCarregando] = useState(true)
+  const cache = lerCache('rotina')
+  const [missoesAmanha, setMissoesAmanha] = useState(cache?.amanha === amanhaISO() ? cache.missoesAmanha : [])
+  const [recorrencias, setRecorrencias] = useState(cache?.recorrencias ?? [])
+  const [carregando, setCarregando] = useState(!cache)
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -21,9 +23,10 @@ export function useRotina() {
       supabase.from('recorrencias').select('*').order('criada_em', { ascending: true })
     ])
     const falha = resMissoes.error || resRec.error
-    setErro(falha ? falha.message : '')
+    setErro(falha && !ehErroDeRede(falha) ? falha.message : '')
     if (!resMissoes.error) setMissoesAmanha(resMissoes.data)
     if (!resRec.error) setRecorrencias(resRec.data)
+    if (!falha) gravarCache('rotina', { amanha: amanhaISO(), missoesAmanha: resMissoes.data, recorrencias: resRec.data })
     setCarregando(false)
   }, [])
 
@@ -32,8 +35,11 @@ export function useRotina() {
   }, [carregar])
 
   async function executar(promessa) {
+    if (!navigator.onLine) throw new Error('Sem internet: o Acampamento precisa de conexão para salvar.')
     const { error } = await promessa
-    if (error) throw new Error(error.message)
+    if (error) {
+      throw new Error(ehErroDeRede(error) ? 'Sem internet: o Acampamento precisa de conexão para salvar.' : error.message)
+    }
     await carregar()
   }
 

@@ -20,13 +20,15 @@ import Personagem, { nomeDoUsuario } from './Personagem.jsx'
 import SubiuNivel from './SubiuNivel.jsx'
 import Assistente from './Assistente.jsx'
 import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuante.js'
+import { useConexao } from '../lib/offline.js'
 
 const EM_BREVE = ['Todas as missões']
 const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
-  const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, carregar, acoes } = useMissoes()
+  const { missoes, emAndamento, emergencias, proximas, concluidas, sessaoAberta, carregando, erro, ultimaSincronizacao, carregar, acoes } = useMissoes()
+  const conexao = useConexao()
   const [aba, setAba] = useState('hoje') // 'hoje' | 'matriz' | 'acampamento'
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
@@ -46,6 +48,19 @@ export default function Hoje({ usuario }) {
   }
   useEffect(() => () => clearTimeout(timerAviso.current), [])
 
+  // Quando a fila offline é enviada: avisa e atualiza o XP com o que o banco confirmou
+  useEffect(() => {
+    if (!ultimaSincronizacao) return
+    personagem.carregar()
+    const { enviadas, falhas } = ultimaSincronizacao
+    if (falhas.length > 0) {
+      avisar(`Conexão de volta. ${enviadas} ${enviadas === 1 ? 'alteração enviada' : 'alterações enviadas'}, ${falhas.length} não puderam ser salvas (a missão pode ter sido apagada em outro aparelho).`, 'erro')
+    } else if (enviadas > 0) {
+      avisar(`Conexão de volta. ${enviadas} ${enviadas === 1 ? 'alteração sincronizada' : 'alterações sincronizadas'}.`)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultimaSincronizacao])
+
   // Executa uma ação e mostra o erro, se houver. Devolve false quando falha.
   async function tentar(fn, mensagemOk) {
     try {
@@ -53,7 +68,7 @@ export default function Hoje({ usuario }) {
       if (mensagemOk) avisar(mensagemOk)
       return true
     } catch (e) {
-      avisar(`Algo deu errado: ${e.message}`, 'erro')
+      avisar(e.message?.startsWith('Sem internet') ? e.message : `Algo deu errado: ${e.message}`, 'erro')
       return false
     }
   }
@@ -131,10 +146,13 @@ export default function Hoje({ usuario }) {
         const nivelAntes = personagem.nivel
         const tituloAntes = personagem.titulo
         const estavaCarregado = personagem.carregado
-        const xp = await acoes.concluir(m.id)
-        const nova = await personagem.carregar()
+        const { xp, confirmado } = await acoes.concluir(m.id)
         const atributo = ATRIBUTOS.find((a) => a.contexto === m.contexto)
-        avisar(`Missão concluída: ${m.titulo}. +${xp} XP${atributo ? ` · +${xp} ${atributo.nome}` : ''}`)
+        const nova = confirmado ? await personagem.carregar() : personagem.somarLocal(xp, atributo?.nome)
+        avisar(
+          `Missão concluída: ${m.titulo}. +${xp} XP${atributo ? ` · +${xp} ${atributo.nome}` : ''}` +
+            (confirmado ? '' : ' (sem internet: será confirmado quando a conexão voltar)')
+        )
         if (estavaCarregado && nova.nivel > nivelAntes) {
           setSubiu({ nivel: nova.nivel, rank: nova.rank, novoTitulo: nova.titulo !== tituloAntes ? nova.titulo : null })
         }
@@ -194,6 +212,16 @@ export default function Hoje({ usuario }) {
           <Espada tamanho={28} />
           <span className="titulo-medieval topo-titulo">Diário de Missões</span>
         </div>
+        {(!conexao.online || conexao.pendentes > 0) && (
+          <span
+            className={`status-conexao ${!conexao.online ? 'status-offline' : 'status-sincronizando'}`}
+            role="status"
+            title={!conexao.online ? 'Sem internet: o que você fizer fica guardado no aparelho e é enviado quando a conexão voltar' : 'Enviando as alterações feitas sem internet'}
+          >
+            {!conexao.online ? 'OFFLINE' : 'SINCRONIZANDO'}
+            {conexao.pendentes > 0 && ` · ${conexao.pendentes} ${conexao.pendentes === 1 ? 'alteração guardada' : 'alterações guardadas'}`}
+          </span>
+        )}
         <button type="button" className="topo-rpg" onClick={() => setAba('personagem')} title="Abrir Personagem">
           <span className="topo-sequencia" title="Sequência de dias">
             <Chama tamanho={20} /> {personagem.sequencia.atual}

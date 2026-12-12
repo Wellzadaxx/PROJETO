@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { hojeISO } from './tempo.js'
+import { ehErroDeRede, gravarCache, lerCache } from './offline.js'
 import {
   ATRIBUTOS,
   calcularSequencia,
@@ -33,20 +34,45 @@ function montar(ficha) {
 
 // Ficha do personagem calculada a partir do XP guardado no banco.
 export function usePersonagem() {
-  const [ficha, setFicha] = useState(null)
-  const fichaRef = useRef(null)
+  const [ficha, setFicha] = useState(() => lerCache('ficha'))
+  const fichaRef = useRef(ficha)
+
+  const guardar = useCallback((nova) => {
+    fichaRef.current = nova
+    setFicha(nova)
+    gravarCache('ficha', nova)
+  }, [])
 
   // Devolve a ficha nova já calculada (útil para saber se subiu de nível)
   const carregar = useCallback(async () => {
     const { data, error } = await supabase.rpc('ficha_personagem')
     if (error) {
-      console.warn('ficha_personagem:', error.message)
-      return fichaRef.current ? montar(fichaRef.current) : montar(null)
+      if (!ehErroDeRede(error)) console.warn('ficha_personagem:', error.message)
+      return montar(fichaRef.current)
     }
-    fichaRef.current = data
-    setFicha(data)
+    guardar(data)
     return montar(data)
-  }, [])
+  }, [guardar])
+
+  // Sem internet: soma o XP no aparelho até o banco confirmar
+  const somarLocal = useCallback(
+    (xp, atributo) => {
+      const atual = fichaRef.current ?? { xp_total: 0, xp_hoje: 0, xp_atributos: {}, dias: [], horas_mes: {} }
+      const hoje = hojeISO()
+      const nova = {
+        ...atual,
+        xp_total: (atual.xp_total ?? 0) + xp,
+        xp_hoje: (atual.xp_hoje ?? 0) + xp,
+        xp_atributos: atributo
+          ? { ...atual.xp_atributos, [atributo]: (atual.xp_atributos?.[atributo] ?? 0) + xp }
+          : atual.xp_atributos,
+        dias: (atual.dias ?? []).includes(hoje) ? atual.dias : [...(atual.dias ?? []), hoje]
+      }
+      guardar(nova)
+      return montar(nova)
+    },
+    [guardar]
+  )
 
   useEffect(() => {
     carregar()
@@ -56,5 +82,5 @@ export function usePersonagem() {
   }, [carregar])
 
   const personagem = useMemo(() => montar(ficha), [ficha])
-  return { ...personagem, carregado: ficha !== null, carregar }
+  return { ...personagem, carregado: ficha !== null, carregar, somarLocal }
 }

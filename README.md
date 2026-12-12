@@ -48,9 +48,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Abrir app completo** traz a janela principal para a frente
 - Em navegadores sem a janela flutuante, abre como painel dentro da página
 
+## Fase 6: uso sem internet
+
+- O app abre sem internet (service worker) e mostra o último estado salvo no aparelho
+- Criar, editar, iniciar, pausar, concluir, desfazer, adiar e reordenar funcionam offline
+- As ações ficam numa fila no aparelho e são enviadas na ordem quando a conexão volta
+- O banco registra o **horário real** de cada ação (cronômetro e XP corretos mesmo sincronizando depois)
+- Aviso **OFFLINE · N alterações guardadas** no topo; o Acampamento pede internet para salvar
+
 ## Próximas fases
 
-6. Uso offline
 7. Notificações
 
 ## Tecnologias

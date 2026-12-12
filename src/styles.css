@@ -100,6 +100,9 @@ a { color: var(--ouro-claro); }
 .topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 28px; background: var(--painel); border-bottom: 2px solid var(--borda-forte); }
 .topo-marca { display: flex; align-items: center; gap: 12px; }
 .topo-titulo { font-size: 36px; }
+.status-conexao { padding: 4px 10px; border: 2px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 18px; letter-spacing: 1px; }
+.status-offline { border-color: var(--brasa); background: var(--brasa-fundo); color: var(--brasa-texto); }
+.status-sincronizando { border-color: var(--azul); background: #0e1620; color: var(--azul-texto); }
 .topo-rpg { display: flex; align-items: center; gap: 22px; margin-left: auto; padding: 4px 8px; border: 2px solid transparent; background: none; font-family: var(--fonte-pixel); font-size: 19px; color: var(--ouro-claro); }
 .topo-rpg:hover { border-color: var(--borda-forte); }
 .topo-sequencia { display: flex; align-items: center; gap: 6px; color: #ff9a6b; font-size: 22px; }
@@ -369,6 +372,7 @@ body.corpo-flutuante { margin: 0; background: var(--fundo); overflow-y: auto; }
   .topo { padding: 10px 16px; }
   .topo-titulo { font-size: 28px; }
   .topo-direita { display: none; }
+  .status-conexao { order: 3; width: 100%; text-align: center; font-size: 16px; }
   .topo-rpg { gap: 12px; padding: 2px 4px; font-size: 16px; }
   .topo-nivel { min-width: 0; }
   .topo-xp { display: none; }
