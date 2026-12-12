@@ -68,6 +68,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   // ---------- vista (posição e zoom) ----------
   const mudarVista = useCallback(
     (v) => {
+      vistaPronta.current = true
       vistaRef.current = v
       setVista(v)
       salvarVista(v)
@@ -243,6 +244,13 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     // Sem isso o navegador tira o foco do texto que acabou de abrir para edição
     e.preventDefault()
     const tela = telaRef.current
+    // Mouse (ou o primeiro dedo) sempre começa do zero: um ponteiro "preso" de antes
+    // faria o arraste virar pinça de zoom
+    if (e.pointerType === 'mouse' || e.isPrimary) {
+      if (gestoRef.current && (gestoRef.current.tipo === 'mover' || gestoRef.current.tipo === 'redim')) terminarGesto()
+      ponteiros.current.clear()
+      gestoRef.current = null
+    }
     ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try {
       tela.setPointerCapture(e.pointerId)
@@ -677,6 +685,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         onPointerMove={aoMover}
         onPointerUp={(e) => aoSoltar(e)}
         onPointerCancel={(e) => aoSoltar(e, true)}
+        onLostPointerCapture={(e) => aoSoltar(e, true)}
         onContextMenu={(e) => e.target.closest('textarea') || e.preventDefault()}
         aria-label="Mural"
       >

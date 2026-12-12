@@ -71,6 +71,9 @@ export function useMural(muralId) {
   const timer = useRef(null)
   const timerVista = useRef(null)
   const enviando = useRef(false)
+  // Muda a cada alteração local; serve para não perder nada se o carregamento chegar atrasado
+  const versaoLocal = useRef(0)
+  const apagadosNaSessao = useRef(new Set())
 
   const atualizarBotoes = () => {
     setPodeDesfazer(historico.current.passado.length > 0)
@@ -154,6 +157,7 @@ export function useMural(muralId) {
         if (!(id in depois)) {
           delete pend.upserts[id]
           pend.deletes.add(id)
+          apagadosNaSessao.current.add(id)
           mudou = true
         }
       }
@@ -164,12 +168,14 @@ export function useMural(muralId) {
   )
 
   const definir = useCallback((novo) => {
+    versaoLocal.current += 1
     itensRef.current = novo
     setItensEstado(novo)
   }, [])
 
   // ---------- carregar ----------
   const carregar = useCallback(async () => {
+    const versaoAntes = versaoLocal.current
     const [resMural, resItens] = await Promise.all([
       supabase.from('murais').select('*').eq('id', muralId).single(),
       supabase.from('mural_itens').select('*').eq('mural_id', muralId)
@@ -184,9 +190,12 @@ export function useMural(muralId) {
     const base = paraMapa(resItens.data)
     const pend = pendentes.current
     for (const id of pend.deletes) delete base[id]
-    const final = { ...base, ...pend.upserts }
+    for (const id of apagadosNaSessao.current) delete base[id]
+    // Se você mexeu enquanto carregava, o que está na tela vale mais que o banco
+    const final = versaoLocal.current !== versaoAntes ? { ...base, ...itensRef.current } : { ...base, ...pend.upserts }
     setMural(resMural.data)
-    definir(final)
+    itensRef.current = final
+    setItensEstado(final)
     gravarCache(`mural-${muralId}`, { mural: resMural.data, itens: Object.values(final) })
     setCarregando(false)
     if (Object.keys(pend.upserts).length || pend.deletes.size) enviar()
