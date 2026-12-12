@@ -16,7 +16,7 @@ export function useMurais() {
   const carregar = useCallback(async () => {
     const [resMurais, resItens] = await Promise.all([
       supabase.from('murais').select('*').order('atualizado_em', { ascending: false }),
-      supabase.from('mural_itens').select('mural_id, tipo, x, y, largura, altura, z, dados->cor, dados->forma').order('z', { ascending: true })
+      supabase.from('mural_itens').select('id, mural_id, tipo, x, y, largura, altura, z, dados->cor, dados->forma, dados->de, dados->para, dados->pontoDe, dados->pontoPara').order('z', { ascending: true })
     ])
     const falha = resMurais.error || resItens.error
     setErro(falha && !ehErroDeRede(falha) ? falha.message : '')
@@ -69,13 +69,19 @@ export function useMurais() {
         // Imagens ganham uma cópia própria na pasta do mural novo
         const copias = []
         const copiadas = new Map() // a mesma imagem usada duas vezes é copiada uma vez só
+        // Ids novos definidos aqui, para as setas ligarem as cópias certas
+        const novosIds = Object.fromEntries(itens.map((i) => [i.id, crypto.randomUUID()]))
         for (const { id, user_id, atualizado_em, ...resto } of itens) {
           const dados = { ...resto.dados }
+          if (resto.tipo === 'seta') {
+            if (dados.de?.id) dados.de = novosIds[dados.de.id] ? { id: novosIds[dados.de.id] } : null
+            if (dados.para?.id) dados.para = novosIds[dados.para.id] ? { id: novosIds[dados.para.id] } : null
+          }
           if (resto.tipo === 'imagem' && dados.caminho) {
             if (!copiadas.has(dados.caminho)) copiadas.set(dados.caminho, await copiarImagem(dados.caminho, novo.id))
             dados.caminho = copiadas.get(dados.caminho)
           }
-          copias.push({ ...resto, dados, mural_id: novo.id })
+          copias.push({ ...resto, id: novosIds[id], dados, mural_id: novo.id })
         }
         const { error: erroCopia } = await supabase.from('mural_itens').insert(copias)
         if (erroCopia) throw new Error(erroCopia.message)

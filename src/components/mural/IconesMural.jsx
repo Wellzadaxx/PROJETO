@@ -56,3 +56,16 @@ export function MiniForma({ forma, tamanho = 18 }) {
     </svg>
   )
 }
+
+export const IconeSeta = () => (
+  <Pixel>
+    <rect x="2" y="7" width="9" height="2" fill="#b7a888" />
+    <path d="M10 4H11V5H12V6H13V7H14V9H13V10H12V11H11V12H10Z" fill="#b7a888" />
+  </Pixel>
+)
+
+export const IconeMoldura = () => (
+  <Pixel>
+    <path d="M1 3H4M6 3H10M12 3H15V6M15 8V11M15 13H12M10 13H6M4 13H1V10M1 8V5" stroke="#b7a888" strokeWidth="1.5" fill="none" />
+  </Pixel>
+)

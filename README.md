@@ -97,7 +97,15 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Duplicar um mural copia as imagens; apagar um mural apaga as imagens; imagens sem uso são limpas depois de 10 minutos
 - **Formas de fluxograma** (tecla R): etapa, decisão (losango), início/fim (pílula) e círculo, com texto dentro, 6 cores e fundo escuro ou colorido
 
-Próximas fases do Mural: setas e molduras, missões no mural, extras.
+## Mural · Fase 3
+
+- **Setas:** passe o mouse num elemento e puxe uma das 4 bolinhas até outro (ou use a ferramenta L). A seta sai do lado voltado para o outro elemento e se ajusta sozinha quando eles se movem
+- Reta ou em cotovelo, ponta no fim, nos dois lados ou sem ponta, 6 cores, tracejada e rótulo no meio (ex.: "sim", "não")
+- Arrastar a ponta de uma seta selecionada solta ou liga em outro elemento; apagar um elemento apaga as setas dele
+- **Molduras** (tecla F, ou "Moldura" com vários selecionados): título editável e cor; mover a moldura leva junto o que está dentro; ficam atrás de tudo e o miolo não atrapalha os cliques
+- Duplicar um mural mantém as setas ligadas às cópias; a miniatura mostra setas e molduras
+
+Próximas fases do Mural: missões no mural, extras.
 
 ## Próximas fases (opcionais)
 

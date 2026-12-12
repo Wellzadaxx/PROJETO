@@ -601,6 +601,38 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .formas-mural .ferramenta-ativa { color: var(--ouro-texto); }
 .barra-rapida .cor-borda { background: #1b1711 !important; box-shadow: inset 0 0 0 3px var(--cor-forma); }
 .barra-rapida .tamanho svg { display: block; }
+/* setas */
+.camada-setas { position: absolute; overflow: visible; pointer-events: none; z-index: 900000; }
+.seta-toque { fill: none; stroke: transparent; stroke-width: calc(16px * var(--inv, 1)); pointer-events: stroke; cursor: pointer; }
+.seta-linha { fill: none; stroke-width: 2.5px; stroke-linejoin: round; pointer-events: none; }
+.seta-selecionada .seta-linha { stroke-width: 3px; }
+.seta-temporaria { stroke-dasharray: 6 5; }
+.seta-alca { r: calc(7px * var(--inv, 1)); fill: #0f0e0c; stroke: var(--azul); stroke-width: calc(2.5px * var(--inv, 1)); pointer-events: all; cursor: crosshair; }
+.seta-rotulo { position: absolute; z-index: 900001; transform: translate(-50%, -50%); padding: 1px 6px; background: #0f0e0c; border: 1px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 18px; line-height: 1.1; color: var(--ouro-claro); white-space: nowrap; cursor: pointer; }
+.seta-rotulo-selecionado { border-color: var(--azul); }
+.seta-rotulo-edicao { font: inherit; color: var(--texto); background: transparent; border: none; outline: none; padding: 0; user-select: text; -webkit-user-select: text; }
+
+/* bolinhas para ligar */
+.ponto-ligar { position: absolute; z-index: 2; width: calc(14px * var(--inv, 1)); height: calc(14px * var(--inv, 1)); border-radius: 50%; background: #0f0e0c; border: calc(2.5px * var(--inv, 1)) solid var(--azul); box-sizing: border-box; cursor: crosshair; }
+.ponto-ligar:hover { background: var(--azul); }
+.ponto-n { left: 50%; top: calc(-26px * var(--inv, 1)); transform: translateX(-50%); }
+.ponto-s { left: 50%; bottom: calc(-26px * var(--inv, 1)); transform: translateX(-50%); }
+.ponto-e { top: 50%; right: calc(-26px * var(--inv, 1)); transform: translateY(-50%); }
+.ponto-w { top: 50%; left: calc(-26px * var(--inv, 1)); transform: translateY(-50%); }
+.el-alvo-ligacao { outline: calc(3px * var(--inv, 1)) dashed var(--azul); outline-offset: calc(6px * var(--inv, 1)); }
+
+/* molduras (ficam atrás de tudo; só a borda e o título respondem ao clique) */
+.el-moldura { --cor-forma: #c9a45c; pointer-events: none; border: 2px dashed color-mix(in srgb, var(--cor-forma) 75%, transparent); background: color-mix(in srgb, var(--cor-forma) 4%, transparent); }
+.el-moldura > * { pointer-events: auto; }
+.moldura-titulo { position: absolute; left: -2px; bottom: 100%; margin-bottom: 6px; max-width: 100%; font-family: var(--fonte-titulo); font-size: 30px; line-height: 1.05; color: var(--cor-forma); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: move; }
+.moldura-titulo .el-edicao { font: inherit; color: inherit; white-space: nowrap; min-width: 200px; }
+.moldura-borda { position: absolute; cursor: move; }
+.moldura-borda-n { left: -8px; right: -8px; top: -8px; height: 14px; }
+.moldura-borda-s { left: -8px; right: -8px; bottom: -8px; height: 14px; }
+.moldura-borda-e { top: -8px; bottom: -8px; right: -8px; width: 14px; }
+.moldura-borda-w { top: -8px; bottom: -8px; left: -8px; width: 14px; }
+.el-moldura.el-selecionado { outline-offset: calc(2px * var(--inv, 1)); }
+.barra-rapida .cor-linha { background: #1b1711 !important; box-shadow: inset 0 -6px 0 -2px var(--cor-forma), inset 0 0 0 2px var(--cor-forma); }
 .mural-enviando { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; padding: 4px 12px; background: var(--painel); border: 2px solid var(--azul); font-family: var(--fonte-pixel); font-size: 18px; color: var(--azul-texto); }
 
 @media (max-width: 860px) {

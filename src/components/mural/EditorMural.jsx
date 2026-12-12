@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMural } from '../../lib/useMural.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
-import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, MINIMO, NOVO, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
+import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
 import ElementoMural from './ElementoMural.jsx'
-import { IconeForma, IconeImagem, IconeNota, IconeSelecionar, IconeTexto, MiniForma } from './IconesMural.jsx'
+import CamadaSetas from './CamadaSetas.jsx'
+import { geometriaSeta, pontoDoLado } from './setas.js'
+import { IconeForma, IconeImagem, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
 import { SEM_INTERNET_IMAGEM, comprimirImagem, enviarImagem, limparImagensOrfas } from '../../lib/imagensMural.js'
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -60,6 +62,12 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const [puxandoTela, setPuxandoTela] = useState(false)
   const [renomeando, setRenomeando] = useState(false)
   const [barraPos, setBarraPos] = useState(null)
+  const [hover, setHover] = useState(null)
+  const hoverRef = useRef(null)
+  const [ligacao, setLigacao] = useState(null) // seta sendo puxada: { d, alvo }
+  // Altura real dos elementos que crescem com o conteúdo (texto solto, imagem com legenda)
+  const [alturas, setAlturasEstado] = useState({})
+  const alturasRef = useRef(alturas)
   const [alturaEditor, setAlturaEditor] = useState(560)
 
   const editorRef = useRef(null)
@@ -112,15 +120,24 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     return paraMundo(r.left + r.width / 2, r.top + r.height / 2)
   }, [paraMundo])
 
-  // Tamanho real (o texto solto cresce com o conteúdo)
+  // Retângulo de um elemento (o texto solto e a imagem com legenda crescem com o conteúdo)
+  const retDoItem = (i, alt = alturasRef.current) => ({ x: i.x, y: i.y, largura: i.largura, altura: alt[i.id] ?? i.altura })
+
+  const geometriaDe = useCallback((seta, mapa, alt) => {
+    const d = seta.dados
+    const de = d.de?.id && mapa[d.de.id] ? retDoItem(mapa[d.de.id], alt) : null
+    const para = d.para?.id && mapa[d.para.id] ? retDoItem(mapa[d.para.id], alt) : null
+    return geometriaSeta(d, de, para)
+  }, [])
+
   const retangulo = useCallback(
     (id) => {
       const i = itensRef.current[id]
       if (!i) return null
-      const el = telaRef.current?.querySelector(`[data-item="${id}"]`)
-      return { x: i.x, y: i.y, largura: el ? el.offsetWidth : i.largura, altura: el ? el.offsetHeight : i.altura }
+      if (i.tipo === 'seta') return geometriaDe(i, itensRef.current, alturasRef.current).caixa
+      return retDoItem(i)
     },
-    [itensRef]
+    [itensRef, geometriaDe]
   )
 
   const verTudo = useCallback(() => {
@@ -169,9 +186,14 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const apagarSelecao = useCallback(() => {
     const ids = selecaoRef.current
     if (ids.length === 0) return
+    const apagados = new Set(ids)
     mudar((mapa) => {
       const novo = { ...mapa }
       for (const id of ids) delete novo[id]
+      // Setas presas a um elemento apagado vão junto
+      for (const i of Object.values(mapa)) {
+        if (i.tipo === 'seta' && (apagados.has(i.dados.de?.id) || apagados.has(i.dados.para?.id))) delete novo[i.id]
+      }
       return novo
     })
     setSelecao([])
@@ -185,11 +207,22 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     const novos = []
     mudar((mapa) => {
       const novo = { ...mapa }
+      const mapaIds = {}
+      for (const id of ids) if (mapa[id]) mapaIds[id] = crypto.randomUUID()
+      const desloca = (p) => (p ? { x: p.x + GRADE, y: p.y + GRADE } : p)
       for (const id of ids) {
         const i = mapa[id]
         if (!i) continue
-        const nid = crypto.randomUUID()
-        novo[nid] = { ...i, id: nid, x: i.x + GRADE, y: i.y + GRADE, z: ++z, dados: { ...i.dados } }
+        const nid = mapaIds[id]
+        const dados = { ...i.dados }
+        if (i.tipo === 'seta') {
+          // A cópia da seta liga as cópias dos elementos (se foram copiados juntos)
+          if (dados.de?.id) dados.de = { id: mapaIds[dados.de.id] ?? dados.de.id }
+          if (dados.para?.id) dados.para = { id: mapaIds[dados.para.id] ?? dados.para.id }
+          dados.pontoDe = desloca(dados.pontoDe)
+          dados.pontoPara = desloca(dados.pontoPara)
+        }
+        novo[nid] = { ...i, id: nid, x: i.x + GRADE, y: i.y + GRADE, z: ++z, dados }
         novos.push(nid)
       }
       return novo
@@ -197,6 +230,53 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     setSelecao(novos)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mudar, setSelecao])
+
+  // Seta nova entre dois elementos (ou com ponta solta num ponto)
+  const criarSeta = useCallback(
+    ({ de = null, para = null, pontoDe = null, pontoPara = null }) => {
+      const id = crypto.randomUUID()
+      const dados = { ...NOVO.seta.dados, de: de ? { id: de } : null, para: para ? { id: para } : null, pontoDe, pontoPara }
+      const mapa = itensRef.current
+      const caixa = geometriaDe({ dados }, mapa, alturasRef.current).caixa
+      const item = { id, mural_id: muralId, tipo: 'seta', x: Math.round(caixa.x), y: Math.round(caixa.y), largura: Math.max(1, Math.round(caixa.largura)), altura: Math.max(1, Math.round(caixa.altura)), z: maiorZ() + 1, dados }
+      mudar((m) => ({ ...m, [id]: item }))
+      setSelecao([id])
+      return id
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [muralId, mudar, setSelecao, itensRef, geometriaDe]
+  )
+
+  // Moldura em volta do que está selecionado
+  const molduraEmVolta = useCallback(() => {
+    const ids = selecaoRef.current.filter((id) => itensRef.current[id] && itensRef.current[id].tipo !== 'seta')
+    if (ids.length === 0) return
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const id of ids) {
+      const q = retangulo(id)
+      x0 = Math.min(x0, q.x)
+      y0 = Math.min(y0, q.y)
+      x1 = Math.max(x1, q.x + q.largura)
+      y1 = Math.max(y1, q.y + q.altura)
+    }
+    const margem = 40
+    const id = crypto.randomUUID()
+    const item = {
+      id,
+      mural_id: muralId,
+      tipo: 'moldura',
+      x: Math.round(x0 - margem),
+      y: Math.round(y0 - margem),
+      largura: Math.round(x1 - x0 + margem * 2),
+      altura: Math.round(y1 - y0 + margem * 2),
+      z: maiorZ() + 1,
+      dados: { ...NOVO.moldura.dados }
+    }
+    mudar((m) => ({ ...m, [id]: item }))
+    setSelecao([id])
+    setEditando(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [muralId, mudar, retangulo, setSelecao, setEditando, itensRef])
 
   const alterarSelecao = useCallback(
     (fn) => {
@@ -291,6 +371,37 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     return () => clearTimeout(t)
   }, [m.carregando, muralId, itensRef])
 
+  // Elemento debaixo do ponteiro (atravessa a camada das setas)
+  function alvoNoPonto(cx, cy, excluir) {
+    for (const el of document.elementsFromPoint(cx, cy)) {
+      const it = el.closest?.('[data-item]')
+      const id = it?.dataset.item
+      const item = id && itensRef.current[id]
+      if (item && id !== excluir && item.tipo !== 'seta') return id
+    }
+    return null
+  }
+
+  // O que está inteiro dentro de uma moldura (vai junto quando ela anda)
+  function dentroDaMoldura(idMoldura) {
+    const mapa = itensRef.current
+    const f = retangulo(idMoldura)
+    const dentroPonto = (p) => p && p.x >= f.x && p.x <= f.x + f.largura && p.y >= f.y && p.y <= f.y + f.altura
+    return Object.values(mapa)
+      .filter((i) => {
+        if (i.id === idMoldura) return false
+        if (i.tipo === 'seta') {
+          const soltas = [i.dados.pontoDe, i.dados.pontoPara].filter(Boolean)
+          return soltas.length > 0 && soltas.every(dentroPonto)
+        }
+        const q = retangulo(i.id)
+        return q.x >= f.x && q.y >= f.y && q.x + q.largura <= f.x + f.largura && q.y + q.altura <= f.y + f.altura
+      })
+      .map((i) => i.id)
+  }
+
+  const arredondarPonto = (p) => (p ? { x: Math.round(p.x), y: Math.round(p.y) } : null)
+
   // ---------- mouse e toque ----------
   function aoPressionar(e) {
     if (e.target.closest('[data-controle]')) return
@@ -335,6 +446,27 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     }
     if (e.button !== 0) return
 
+    // Bolinha de ligação: puxar cria uma seta
+    const pontoLigar = e.target.closest('[data-ponto]')
+    if (pontoLigar) {
+      gestoRef.current = { tipo: 'ligar', de: pontoLigar.dataset.item, pontoDe: null, x0: e.clientX, y0: e.clientY }
+      return
+    }
+    // Ponta de uma seta selecionada: arrastar solta ou liga em outro elemento
+    const pontaSeta = e.target.closest('[data-ponta]')
+    if (pontaSeta) {
+      iniciarGesto()
+      gestoRef.current = { tipo: 'ponta', id: pontaSeta.dataset.item, qual: pontaSeta.dataset.ponta, x0: e.clientX, y0: e.clientY }
+      return
+    }
+    // Ferramenta seta: arrasta de um elemento (ou de um ponto) até outro
+    if (ferramenta === 'seta') {
+      const idEl = e.target.closest('[data-item]')?.dataset.item
+      const valido = idEl && itensRef.current[idEl] && itensRef.current[idEl].tipo !== 'seta'
+      gestoRef.current = { tipo: 'ligar', de: valido ? idEl : null, pontoDe: valido ? null : paraMundo(e.clientX, e.clientY), x0: e.clientX, y0: e.clientY, daFerramenta: true }
+      return
+    }
+
     const alca = e.target.closest('[data-alca]')
     if (alca) {
       const id = alca.dataset.item
@@ -359,11 +491,15 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         setSelecao(sel)
       }
       const mapa = itensRef.current
+      // Moldura leva junto o que está dentro dela
+      const mover = new Set(sel.filter((s) => mapa[s]))
+      for (const s of [...mover]) if (mapa[s].tipo === 'moldura') for (const d of dentroDaMoldura(s)) mover.add(d)
+      const ids = [...mover]
       iniciarGesto()
       gestoRef.current = {
         tipo: 'mover',
-        ids: sel.filter((s) => mapa[s]),
-        ini: Object.fromEntries(sel.filter((s) => mapa[s]).map((s) => [s, { x: mapa[s].x, y: mapa[s].y }])),
+        ids,
+        ini: Object.fromEntries(ids.map((s) => [s, { x: mapa[s].x, y: mapa[s].y, pontoDe: mapa[s].dados.pontoDe, pontoPara: mapa[s].dados.pontoPara }])),
         x0: e.clientX,
         y0: e.clientY,
         moveu: false,
@@ -374,7 +510,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     }
 
     // Fundo da tela
-    if (ferramenta === 'nota' || ferramenta === 'texto' || ferramenta === 'forma') {
+    if (ferramenta === 'nota' || ferramenta === 'texto' || ferramenta === 'forma' || ferramenta === 'moldura') {
       const p = paraMundo(e.clientX, e.clientY)
       const id = criarItem(ferramenta, p.x, p.y, ferramenta === 'forma' ? { forma: formaAtual } : {})
       setEditando(id)
@@ -392,6 +528,15 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
 
   function aoMover(e) {
     if (telaRef.current) mouseMundo.current = paraMundo(e.clientX, e.clientY)
+    // Mouse em cima de um elemento: mostra as bolinhas para ligar
+    if (e.pointerType === 'mouse' && !gestoRef.current) {
+      const it = e.target.closest?.('[data-item]')
+      const id = it && it.dataset.tipo !== 'seta' && it.dataset.tipo !== 'moldura' ? it.dataset.item : null
+      if (id !== hoverRef.current) {
+        hoverRef.current = id
+        setHover(id)
+      }
+    }
     if (!ponteiros.current.has(e.pointerId)) return
     ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const g = gestoRef.current
@@ -418,9 +563,18 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       g.moveu = true
       const dx = dxTela / v.zoom
       const dy = dyTela / v.zoom
+      const anda = (p) => (p ? { x: Math.round(p.x + dx), y: Math.round(p.y + dy) } : p)
       moverGesto((mapa) => {
         const novo = { ...mapa }
-        for (const id of g.ids) if (novo[id]) novo[id] = { ...novo[id], x: Math.round(g.ini[id].x + dx), y: Math.round(g.ini[id].y + dy) }
+        for (const id of g.ids) {
+          const it = novo[id]
+          if (!it) continue
+          const i0 = g.ini[id]
+          if (it.tipo === 'seta') {
+            // Só as pontas soltas andam; as presas seguem o elemento
+            if (i0.pontoDe || i0.pontoPara) novo[id] = { ...it, dados: { ...it.dados, pontoDe: anda(i0.pontoDe), pontoPara: anda(i0.pontoPara) } }
+          } else novo[id] = { ...it, x: Math.round(i0.x + dx), y: Math.round(i0.y + dy) }
+        }
         return novo
       })
     } else if (g.tipo === 'redim') {
@@ -455,6 +609,30 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       )
     } else if (g.tipo === 'caixa') {
       setCaixa({ x0: g.x0, y0: g.y0, x1: e.clientX, y1: e.clientY })
+    } else if (g.tipo === 'ligar') {
+      if (!g.moveu && Math.hypot(dxTela, dyTela) < 6) return
+      g.moveu = true
+      g.ponto = paraMundo(e.clientX, e.clientY)
+      g.alvo = alvoNoPonto(e.clientX, e.clientY, g.de)
+      const mapa = itensRef.current
+      const geo = geometriaSeta(
+        { estilo: 'reta', pontoDe: g.pontoDe, pontoPara: g.ponto },
+        g.de && mapa[g.de] ? retDoItem(mapa[g.de]) : null,
+        g.alvo ? retDoItem(mapa[g.alvo]) : null
+      )
+      setLigacao({ d: geo.d, alvo: g.alvo })
+    } else if (g.tipo === 'ponta') {
+      const p = arredondarPonto(paraMundo(e.clientX, e.clientY))
+      const seta = itensRef.current[g.id]
+      const outra = g.qual === 'de' ? seta?.dados.para?.id : seta?.dados.de?.id
+      g.alvo = alvoNoPonto(e.clientX, e.clientY, outra)
+      moverGesto((mapa) => {
+        const s = mapa[g.id]
+        if (!s) return mapa
+        const dados = g.qual === 'de' ? { ...s.dados, de: null, pontoDe: p } : { ...s.dados, para: null, pontoPara: p }
+        return { ...mapa, [g.id]: { ...s, dados } }
+      })
+      setLigacao(g.alvo ? { d: null, alvo: g.alvo } : null)
     }
   }
 
@@ -491,12 +669,33 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       }
     } else if (g.tipo === 'redim') {
       terminarGesto()
+    } else if (g.tipo === 'ligar') {
+      setLigacao(null)
+      if (g.moveu && !cancelado) {
+        const solta = !g.alvo
+        const curta = !g.de && solta && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 20
+        if (!curta) criarSeta({ de: g.de, para: g.alvo, pontoDe: arredondarPonto(g.pontoDe), pontoPara: solta ? arredondarPonto(g.ponto) : null })
+        if (g.daFerramenta) setFerramenta('selecionar')
+      }
+    } else if (g.tipo === 'ponta') {
+      setLigacao(null)
+      if (g.alvo && !cancelado) {
+        moverGesto((mapa) => {
+          const s = mapa[g.id]
+          if (!s) return mapa
+          const dados = g.qual === 'de' ? { ...s.dados, de: { id: g.alvo }, pontoDe: null } : { ...s.dados, para: { id: g.alvo }, pontoPara: null }
+          return { ...mapa, [g.id]: { ...s, dados } }
+        })
+      }
+      terminarGesto()
     } else if (g.tipo === 'caixa') {
       setCaixa(null)
       const a = paraMundo(Math.min(g.x0, e.clientX), Math.min(g.y0, e.clientY))
       const b = paraMundo(Math.max(g.x0, e.clientX), Math.max(g.y0, e.clientY))
       const dentro = Object.keys(itensRef.current).filter((id) => {
         const q = retangulo(id)
+        // Moldura só entra se estiver inteira dentro da caixa
+        if (itensRef.current[id].tipo === 'moldura') return q.x >= a.x && q.y >= a.y && q.x + q.largura <= b.x && q.y + q.altura <= b.y
         return q.x < b.x && q.x + q.largura > a.x && q.y < b.y && q.y + q.altura > a.y
       })
       setSelecao([...new Set([...g.base, ...dentro])])
@@ -575,6 +774,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       } else if (k === 'n') setFerramenta('nota')
       else if (k === 't') setFerramenta('texto')
       else if (k === 'r') setFerramenta('forma')
+      else if (k === 'l') setFerramenta('seta')
+      else if (k === 'f') setFerramenta('moldura')
       else if (k === 'v') setFerramenta('selecionar')
       else if (e.key === 'Enter' && selecaoRef.current.length === 1) {
         e.preventDefault()
@@ -674,12 +875,38 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   }, [barraPos, selecao])
 
   // ---------- desenho ----------
-  const ordenados = useMemo(() => Object.values(itens).sort((a, b) => a.z - b.z), [itens])
+  // Mede a altura real de textos e imagens (crescem com o conteúdo) para as setas encaixarem
+  useLayoutEffect(() => {
+    const tela = telaRef.current
+    if (!tela) return
+    let mudou = false
+    const novas = { ...alturasRef.current }
+    for (const el of tela.querySelectorAll('.el-texto[data-item], .el-imagem[data-item]')) {
+      const h = el.offsetHeight
+      if (Math.abs((novas[el.dataset.item] ?? -10) - h) > 1) {
+        novas[el.dataset.item] = h
+        mudou = true
+      }
+    }
+    if (mudou) {
+      alturasRef.current = novas
+      setAlturasEstado(novas)
+    }
+  })
+
+  const ordenados = useMemo(() => Object.values(itens).filter((i) => i.tipo !== 'seta').sort((a, b) => a.z - b.z), [itens])
+  // Ordem estável (a de criação) para as setas não trocarem de camada ao recarregar
+  const setas = useMemo(() => Object.values(itens).filter((i) => i.tipo === 'seta').sort((a, b) => a.z - b.z || a.id.localeCompare(b.id)), [itens])
+  const geometrias = useMemo(() => Object.fromEntries(setas.map((s) => [s.id, geometriaDe(s, itens, alturas)])), [setas, itens, alturas, geometriaDe])
   const selecionados = useMemo(() => selecao.map((id) => itens[id]).filter(Boolean), [selecao, itens])
   const todosNotas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'nota')
   const todosTextos = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'texto')
   const todasFormas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'forma')
   const todasImagens = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'imagem')
+  const todasSetas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'seta')
+  const todasMolduras = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'moldura')
+  const podeEmoldurar = selecionados.length > 1 && selecionados.some((i) => i.tipo !== 'seta' && i.tipo !== 'moldura')
+  const mostraPontos = (ferramenta === 'selecionar' || ferramenta === 'seta') && !editando
   const unico = selecao.length === 1
   const conjuntoSelecao = useMemo(() => new Set(selecao), [selecao])
   const statusTexto = m.status.tipo === 'erro' ? `${STATUS.erro}: ${m.status.mensagem}` : STATUS[m.status.tipo]
@@ -753,6 +980,10 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         onPointerUp={(e) => aoSoltar(e)}
         onPointerCancel={(e) => aoSoltar(e, true)}
         onLostPointerCapture={(e) => aoSoltar(e, true)}
+        onPointerLeave={() => {
+          hoverRef.current = null
+          setHover(null)
+        }}
         onContextMenu={(e) => e.target.closest('textarea') || e.preventDefault()}
         onDragOver={(e) => {
           if ([...e.dataTransfer.types].includes('Files')) {
@@ -774,10 +1005,21 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               item={item}
               selecionado={conjuntoSelecao.has(item.id)}
               comAlcas={unico && conjuntoSelecao.has(item.id)}
+              comPontos={mostraPontos && item.tipo !== 'moldura' && (hover === item.id || (unico && conjuntoSelecao.has(item.id)))}
+              alvoLigacao={ligacao?.alvo === item.id}
               editando={editando === item.id}
               aoConfirmarTexto={aoConfirmarTexto}
             />
           ))}
+          <CamadaSetas
+            setas={setas}
+            geometrias={geometrias}
+            selecao={conjuntoSelecao}
+            unica={unico}
+            editando={editando}
+            temporaria={ligacao?.d ?? null}
+            aoConfirmarTexto={aoConfirmarTexto}
+          />
         </div>
 
         {!m.carregando && ordenados.length === 0 && (
@@ -865,18 +1107,87 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                 Fundo
               </button>
             )}
-            {(todosNotas || todosTextos || todasFormas) && <span className="sep" />}
-            {unico && (
-              <button type="button" onClick={() => setEditando(selecao[0])} title={todasImagens ? 'Escrever legenda' : 'Editar texto (Enter)'}>
-                {todasImagens ? 'Legenda' : 'Editar'}
+            {(todasSetas || todasMolduras) &&
+              CORES_FORMA.map((c) => (
+                <button
+                  key={c.valor}
+                  type="button"
+                  className={`cor cor-linha ${selecionados.every((i) => (i.dados.cor ?? 'ouro') === c.valor) ? 'cor-atual' : ''}`}
+                  style={{ '--cor-forma': c.cor }}
+                  title={c.nome}
+                  aria-label={`Cor ${c.nome}`}
+                  onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, cor: c.valor } }))}
+                />
+              ))}
+            {todasSetas && (
+              <>
+                <span className="sep" />
+                {[
+                  ['reta', 'Reta', 'Seta reta'],
+                  ['cotovelo', '⌐', 'Seta em cotovelo']
+                ].map(([valor, rotulo, titulo]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    className={selecionados.every((i) => (i.dados.estilo ?? 'reta') === valor) ? 'tamanho-atual' : ''}
+                    title={titulo}
+                    aria-label={titulo}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, estilo: valor } }))}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+                {PONTAS.map((pt) => (
+                  <button
+                    key={pt.valor}
+                    type="button"
+                    className={selecionados.every((i) => (i.dados.ponta ?? 'fim') === pt.valor) ? 'tamanho-atual' : ''}
+                    title={pt.nome}
+                    aria-label={pt.nome}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, ponta: pt.valor } }))}
+                  >
+                    {pt.simbolo}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={selecionados.every((i) => i.dados.tracejada) ? 'tamanho-atual' : ''}
+                  title="Linha tracejada"
+                  aria-pressed={selecionados.every((i) => i.dados.tracejada)}
+                  onClick={() => {
+                    const todas = selecionados.every((i) => i.dados.tracejada)
+                    alterarSelecao((i) => ({ ...i, dados: { ...i.dados, tracejada: !todas } }))
+                  }}
+                >
+                  - -
+                </button>
+              </>
+            )}
+            {podeEmoldurar && (
+              <button type="button" onClick={molduraEmVolta} title="Colocar os selecionados dentro de uma moldura">
+                Moldura
               </button>
             )}
-            <button type="button" onClick={() => camada(true)} title="Trazer para frente">
-              Frente
-            </button>
-            <button type="button" onClick={() => camada(false)} title="Enviar para trás">
-              Trás
-            </button>
+            {(todosNotas || todosTextos || todasFormas || todasSetas || todasMolduras) && <span className="sep" />}
+            {unico && (
+              <button
+                type="button"
+                onClick={() => setEditando(selecao[0])}
+                title={todasImagens ? 'Escrever legenda' : todasSetas ? 'Escrever rótulo (ex.: sim, não)' : todasMolduras ? 'Mudar o título' : 'Editar texto (Enter)'}
+              >
+                {todasImagens ? 'Legenda' : todasSetas ? 'Rótulo' : todasMolduras ? 'Título' : 'Editar'}
+              </button>
+            )}
+            {!todasSetas && !todasMolduras && (
+              <>
+                <button type="button" onClick={() => camada(true)} title="Trazer para frente">
+                  Frente
+                </button>
+                <button type="button" onClick={() => camada(false)} title="Enviar para trás">
+                  Trás
+                </button>
+              </>
+            )}
             <button type="button" onClick={duplicarSelecao} title="Duplicar (Ctrl+D)">
               Duplicar
             </button>
@@ -891,7 +1202,9 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
             ['selecionar', 'Selecionar e mover (V)', IconeSelecionar, 'V'],
             ['nota', 'Nota (N)', IconeNota, 'N'],
             ['texto', 'Texto (T)', IconeTexto, 'T'],
-            ['forma', 'Forma de fluxograma (R)', IconeForma, 'R']
+            ['forma', 'Forma de fluxograma (R)', IconeForma, 'R'],
+            ['seta', 'Seta (L): arraste de um elemento até outro', IconeSeta, 'L'],
+            ['moldura', 'Moldura (F)', IconeMoldura, 'F']
           ].map(([valor, titulo, Icone, tecla]) => (
             <button
               key={valor}

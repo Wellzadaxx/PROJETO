@@ -1,8 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { linkDaImagem } from '../../lib/imagensMural.js'
-import { CAMPO_TEXTO, corDaForma } from './constantes.js'
+import { CAMPO_TEXTO, Z_MOLDURA, corDaForma } from './constantes.js'
 
 const CANTOS = ['nw', 'ne', 'sw', 'se']
+const LADOS = ['n', 'e', 's', 'w']
 
 // Link (assinado) da imagem guardada na pasta privada
 function useLinkImagem(caminho) {
@@ -39,7 +40,7 @@ function Imagem({ dados }) {
 
 // Um elemento do mural. Os eventos de mouse/toque são tratados pela tela;
 // aqui só desenhamos e cuidamos da edição do texto.
-function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto }) {
+function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, editando, aoConfirmarTexto }) {
   const { id, tipo, x, y, largura, altura, z, dados } = item
   const campo = CAMPO_TEXTO[tipo] ?? 'texto'
   const texto = dados[campo] ?? ''
@@ -90,6 +91,12 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
     estilo.height = altura
     estilo['--cor-forma'] = corDaForma(dados.cor).cor
   }
+  if (tipo === 'moldura') {
+    estilo.height = altura
+    estilo.zIndex = z + Z_MOLDURA
+    estilo['--cor-forma'] = corDaForma(dados.cor).cor
+  }
+  if (alvoLigacao) classes.push('el-alvo-ligacao')
   if (selecionado) classes.push('el-selecionado')
   if (editando) classes.push('el-editando')
 
@@ -136,6 +143,15 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
         <div className="forma-texto">{editando ? edicao : <div className="el-conteudo">{texto}</div>}</div>
       </>
     )
+  } else if (tipo === 'moldura') {
+    conteudo = (
+      <>
+        <div className="moldura-titulo">{editando ? edicao : texto || 'Moldura'}</div>
+        {LADOS.map((l) => (
+          <span key={l} className={`moldura-borda moldura-borda-${l}`} />
+        ))}
+      </>
+    )
   } else {
     conteudo = editando ? edicao : <div className={`el-conteudo ${texto ? '' : 'el-vazio'}`}>{texto || (tipo === 'texto' ? 'Texto' : '')}</div>
   }
@@ -144,6 +160,7 @@ function ElementoMural({ item, selecionado, comAlcas, editando, aoConfirmarTexto
     <div ref={raiz} data-item={id} data-tipo={tipo} className={classes.join(' ')} style={estilo}>
       {conteudo}
       {comAlcas && !editando && CANTOS.map((c) => <span key={c} data-alca={c} data-item={id} className={`alca-mural alca-${c}`} />)}
+      {comPontos && !editando && LADOS.map((l) => <span key={l} data-ponto={l} data-item={id} className={`ponto-ligar ponto-${l}`} title="Puxe para ligar com uma seta" />)}
     </div>
   )
 }

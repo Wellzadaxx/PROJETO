@@ -39,18 +39,35 @@ export const NOVO = {
   nota: { largura: 200, altura: 140, dados: { texto: '', cor: 'pergaminho' } },
   texto: { largura: 260, altura: 40, dados: { texto: '', tamanho: 'm' } },
   forma: { largura: 180, altura: 72, dados: { texto: '', forma: 'retangulo', cor: 'ouro', preenchida: false } },
-  imagem: { largura: 360, altura: 240, dados: { caminho: null, proporcao: 0.66, legenda: '' } }
+  imagem: { largura: 360, altura: 240, dados: { caminho: null, proporcao: 0.66, legenda: '' } },
+  seta: {
+    largura: 1,
+    altura: 1,
+    dados: { de: null, para: null, pontoDe: null, pontoPara: null, estilo: 'reta', ponta: 'fim', cor: 'ouro', tracejada: false, rotulo: '' }
+  },
+  moldura: { largura: 640, altura: 420, dados: { titulo: 'Moldura', cor: 'ouro' } }
 }
+
+// Pontas da seta
+export const PONTAS = [
+  { valor: 'fim', nome: 'Ponta no fim', simbolo: '→' },
+  { valor: 'ambas', nome: 'Ponta nos dois lados', simbolo: '↔' },
+  { valor: 'nenhuma', nome: 'Sem ponta', simbolo: '—' }
+]
+
+// Molduras ficam sempre atrás dos outros elementos
+export const Z_MOLDURA = -100000
 
 export const MINIMO = {
   nota: { largura: 80, altura: 60 },
   texto: { largura: 40, altura: 24 },
   forma: { largura: 40, altura: 30 },
-  imagem: { largura: 60, altura: 40 }
+  imagem: { largura: 60, altura: 40 },
+  moldura: { largura: 160, altura: 100 }
 }
 
 // Qual campo de texto cada tipo edita
-export const CAMPO_TEXTO = { nota: 'texto', texto: 'texto', forma: 'texto', imagem: 'legenda' }
+export const CAMPO_TEXTO = { nota: 'texto', texto: 'texto', forma: 'texto', imagem: 'legenda', seta: 'rotulo', moldura: 'titulo' }
 
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 3

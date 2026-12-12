@@ -20,8 +20,28 @@ function quandoEditado(iso) {
 // Miniatura: os elementos do mural desenhados em escala
 function Miniatura({ itens = [] }) {
   if (itens.length === 0) return <div className="mural-miniatura mural-miniatura-vazia">vazio</div>
+  const porId = Object.fromEntries(itens.map((i) => [i.id, i]))
+  const blocos = itens.filter((i) => i.tipo !== 'seta')
+  const molduras = blocos.filter((i) => i.tipo === 'moldura')
+  const outros = blocos.filter((i) => i.tipo !== 'moldura')
+  // Seta na miniatura: linha entre os centros (ou até a ponta solta)
+  const pontaDa = (lig, solto) => {
+    const alvo = lig?.id && porId[lig.id]
+    return alvo ? { x: alvo.x + alvo.largura / 2, y: alvo.y + alvo.altura / 2 } : solto
+  }
+  const linhas = itens
+    .filter((i) => i.tipo === 'seta')
+    .map((i) => [pontaDa(i.de, i.pontoDe), pontaDa(i.para, i.pontoPara)])
+    .filter(([a, b]) => a && b)
+  if (blocos.length === 0 && linhas.length === 0) return <div className="mural-miniatura mural-miniatura-vazia">vazio</div>
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
-  for (const i of itens) {
+  for (const [a, b] of linhas) {
+    x0 = Math.min(x0, a.x, b.x)
+    y0 = Math.min(y0, a.y, b.y)
+    x1 = Math.max(x1, a.x, b.x)
+    y1 = Math.max(y1, a.y, b.y)
+  }
+  for (const i of blocos) {
     x0 = Math.min(x0, i.x)
     y0 = Math.min(y0, i.y)
     x1 = Math.max(x1, i.x + i.largura)
@@ -32,7 +52,13 @@ function Miniatura({ itens = [] }) {
   return (
     <div className="mural-miniatura">
       <svg viewBox={`${x0 - margem} ${y0 - margem} ${x1 - x0 + margem * 2} ${y1 - y0 + margem * 2}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        {itens.map((i, n) =>
+        {molduras.map((i, n) => (
+          <rect key={`m${n}`} x={i.x} y={i.y} width={i.largura} height={i.altura} fill="none" stroke={corDaForma(i.cor).cor} strokeWidth={traco} strokeDasharray={`${traco * 3} ${traco * 2}`} />
+        ))}
+        {linhas.map(([a, b], n) => (
+          <line key={`l${n}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#c9a45c" strokeWidth={traco} />
+        ))}
+        {outros.map((i, n) =>
           i.tipo === 'nota' ? (
             <rect key={n} x={i.x} y={i.y} width={i.largura} height={i.altura} fill={corDaNota(i.cor).fundo} />
           ) : i.tipo === 'texto' ? (

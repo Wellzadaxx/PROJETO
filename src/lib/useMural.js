@@ -52,7 +52,14 @@ const paraMapa = (lista) => Object.fromEntries(lista.map((i) => [i.id, i]))
 // Estado de um mural aberto: elementos, desfazer/refazer e salvamento automático (também sem internet).
 export function useMural(muralId) {
   const cache = lerCache(`mural-${muralId}`)
-  const [mural, setMural] = useState(cache?.mural ?? null)
+  const [mural, setMuralEstado] = useState(cache?.mural ?? null)
+  // Referência ao mural atual: as funções abaixo não mudam quando ele muda (evita recarregar à toa)
+  const muralRef = useRef(mural)
+  const setMural = useCallback((valor) => {
+    const novo = typeof valor === 'function' ? valor(muralRef.current) : valor
+    muralRef.current = novo
+    setMuralEstado(novo)
+  }, [])
   const [itens, setItensEstado] = useState(() => {
     const base = paraMapa(cache?.itens ?? [])
     const fila = lerFilaMural(muralId)
@@ -81,10 +88,10 @@ export function useMural(muralId) {
   }
 
   const gravarCacheLocal = useCallback(
-    (m = mural) => {
+    (m = muralRef.current) => {
       if (m) gravarCache(`mural-${muralId}`, { mural: m, itens: Object.values(itensRef.current) })
     },
-    [muralId, mural]
+    [muralId]
   )
 
   // ---------- envio ----------
@@ -124,6 +131,7 @@ export function useMural(muralId) {
       for (const id of apagar) pend.deletes.delete(id)
       gravarFilaMural(muralId, pend)
       const sobrou = Object.keys(pend.upserts).length + pend.deletes.size
+      versaoLocal.current += 1 // um carregamento que cruzou com este envio não pode apagar o que foi salvo
       setStatus({ tipo: sobrou ? 'salvando' : 'salvo' })
       if (sobrou) timer.current = setTimeout(enviar, 200)
     } catch (e) {
@@ -287,11 +295,11 @@ export function useMural(muralId) {
       setMural((m) => (m ? { ...m, vista } : m))
       clearTimeout(timerVista.current)
       timerVista.current = setTimeout(() => {
-        gravarCacheLocal(mural ? { ...mural, vista } : null)
+        gravarCacheLocal()
         if (navigator.onLine) supabase.from('murais').update({ vista }).eq('id', muralId).then(() => {})
       }, 1200)
     },
-    [muralId, mural, gravarCacheLocal]
+    [muralId, gravarCacheLocal, setMural]
   )
 
   const alterarMural = useCallback(
@@ -302,7 +310,7 @@ export function useMural(muralId) {
       setMural(data)
       gravarCacheLocal(data)
     },
-    [muralId, gravarCacheLocal]
+    [muralId, gravarCacheLocal, setMural]
   )
 
   return {
