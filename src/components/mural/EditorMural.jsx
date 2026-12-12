@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMural } from '../../lib/useMural.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
-import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, FORMAS, GRADE, LARGURA_CARTAO_MISSAO, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, formaPorValor } from './constantes.js'
+import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, ESPESSURAS, FORMAS, GRADE, LARGURA_CARTAO_MISSAO, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, corDaForma, formaPorValor } from './constantes.js'
 import ElementoMural from './ElementoMural.jsx'
 import CamadaSetas from './CamadaSetas.jsx'
 import PainelMissoes, { TIPO_ARRASTE_MISSAO } from './PainelMissoes.jsx'
 import EditarMissao from '../EditarMissao.jsx'
 import { apagarMissaoDoMural, criarMissaoDoTexto, salvarMissaoDoMural, useMissoesMural } from '../../lib/useMissoesMural.js'
 import { geometriaSeta, pontoDoLado } from './setas.js'
-import { IconeForma, IconeImagem, IconeMissao, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
+import { caminhoSuave, tracoParaElemento } from './caneta.js'
+import Minimapa from './Minimapa.jsx'
+import { exportarMuralPng } from '../../lib/exportarMural.js'
+import { IconeCaneta, IconeForma, IconeImagem, IconeMissao, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
 import { SEM_INTERNET_IMAGEM, comprimirImagem, enviarImagem, limparImagensOrfas } from '../../lib/imagensMural.js'
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -45,6 +48,14 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
 
   const [ferramenta, setFerramenta] = useState('selecionar')
   const [formaAtual, setFormaAtual] = useState('retangulo')
+  const [caneta, setCaneta] = useState({ cor: 'ouro', espessura: 4 })
+  const [traco, setTraco] = useState(null) // pontos do desenho em andamento
+  const [busca, setBusca] = useState(null) // { termo, indice } quando a busca está aberta
+  const [ajuda, setAjuda] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  const [mostrarMapa, setMostrarMapa] = useState(() => localStorage.getItem('dm-mural-mapa') !== 'nao')
+  const [tamTela, setTamTela] = useState(null)
+  const mundoRef = useRef(null)
   const [enviandoImagens, setEnviandoImagens] = useState(0)
   const arquivoRef = useRef(null)
   const pontoDoArquivo = useRef(null)
@@ -426,6 +437,19 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     arquivoRef.current?.click()
   }
 
+  // Mural recém-criado a partir de um modelo: abre enquadrando tudo
+  useEffect(() => {
+    if (m.carregando || sessionStorage.getItem('dm-mural-enquadrar') !== muralId) return
+    sessionStorage.removeItem('dm-mural-enquadrar')
+    setTimeout(() => {
+      if (!telaRef.current) return
+      enquadrarRef.current.verTudo()
+      enquadrarRef.current.salvarVista(vistaRef.current)
+    }, 250)
+  }, [m.carregando, muralId])
+  const enquadrarRef = useRef(null)
+  enquadrarRef.current = { verTudo, salvarVista }
+
   // Limpa imagens que ficaram sem uso (apagadas, desfeitas) depois que o mural carrega
   useEffect(() => {
     if (m.carregando) return
@@ -496,6 +520,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       const c = meio(a, b)
       gestoRef.current = { tipo: 'pinca', dist0: distancia(a, b), zoom0: vistaRef.current.zoom, mundo0: paraMundo(c.x, c.y) }
       setCaixa(null)
+      setTraco(null)
       return
     }
     if (ponteiros.current.size > 2) return
@@ -510,6 +535,14 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       return
     }
     if (e.button !== 0) return
+
+    // Caneta: desenha por cima de tudo
+    if (ferramenta === 'caneta') {
+      const p = paraMundo(e.clientX, e.clientY)
+      gestoRef.current = { tipo: 'desenhar', pontos: [[p.x, p.y]] }
+      setTraco([[p.x, p.y]])
+      return
+    }
 
     // Bolinha de ligação: puxar cria uma seta
     const pontoLigar = e.target.closest('[data-ponto]')
@@ -594,7 +627,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   function aoMover(e) {
     if (telaRef.current) mouseMundo.current = paraMundo(e.clientX, e.clientY)
     // Mouse em cima de um elemento: mostra as bolinhas para ligar
-    if (e.pointerType === 'mouse' && !gestoRef.current) {
+    if (e.pointerType === 'mouse' && !gestoRef.current && ferramenta !== 'caneta') {
       const it = e.target.closest?.('[data-item]')
       const id = it && it.dataset.tipo !== 'seta' && it.dataset.tipo !== 'moldura' ? it.dataset.item : null
       if (id !== hoverRef.current) {
@@ -674,6 +707,12 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       )
     } else if (g.tipo === 'caixa') {
       setCaixa({ x0: g.x0, y0: g.y0, x1: e.clientX, y1: e.clientY })
+    } else if (g.tipo === 'desenhar') {
+      const p = paraMundo(e.clientX, e.clientY)
+      const ultimo = g.pontos.at(-1)
+      if (Math.hypot(p.x - ultimo[0], p.y - ultimo[1]) < 1.5 / v.zoom) return
+      g.pontos.push([p.x, p.y])
+      setTraco([...g.pontos])
     } else if (g.tipo === 'ligar') {
       if (!g.moveu && Math.hypot(dxTela, dyTela) < 6) return
       g.moveu = true
@@ -734,6 +773,19 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       }
     } else if (g.tipo === 'redim') {
       terminarGesto()
+    } else if (g.tipo === 'desenhar') {
+      setTraco(null)
+      if (!cancelado) {
+        const { caixa, pontos } = tracoParaElemento(g.pontos, caneta.espessura)
+        criarItem(
+          'desenho',
+          caixa.x + caixa.largura / 2,
+          caixa.y + caixa.altura / 2,
+          { pontos, cor: caneta.cor, espessura: caneta.espessura, larguraBase: caixa.largura, alturaBase: caixa.altura },
+          { largura: Math.round(caixa.largura * 10) / 10, altura: Math.round(caixa.altura * 10) / 10 }
+        )
+        setSelecao([]) // continua desenhando sem a barra de opções aparecer
+      }
     } else if (g.tipo === 'ligar') {
       setLigacao(null)
       if (g.moveu && !cancelado) {
@@ -822,6 +874,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         return
       }
       if (ctrl && k === 'y') return e.preventDefault(), refazer()
+      if (ctrl && k === 'f') return e.preventDefault(), setBusca((b) => b ?? { termo: '', indice: -1 })
       if (ctrl && k === 'd') return e.preventDefault(), duplicarSelecao()
       if (ctrl && k === 'a') return e.preventDefault(), setSelecao(Object.keys(itensRef.current))
       if (ctrl && k === '0') return e.preventDefault(), verTudo()
@@ -836,13 +889,16 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
       } else if (e.key === 'Escape') {
         setSelecao([])
         setFerramenta('selecionar')
+        setAjuda(false)
       } else if (k === 'n') setFerramenta('nota')
       else if (k === 't') setFerramenta('texto')
       else if (k === 'r') setFerramenta('forma')
       else if (k === 'l') setFerramenta('seta')
+      else if (k === 'p') setFerramenta('caneta')
       else if (k === 'f') setFerramenta('moldura')
       else if (k === 'v') setFerramenta('selecionar')
       else if (k === 'm') setPainelMissoes((v) => !v)
+      else if (e.key === '?') setAjuda((v) => !v)
       else if (e.key === 'Enter' && selecaoRef.current.length === 1) {
         e.preventDefault()
         abrirOuEditar(selecaoRef.current[0])
@@ -907,6 +963,16 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     return () => window.removeEventListener('resize', medir)
   }, [])
 
+  useEffect(() => {
+    const tela = telaRef.current
+    if (!tela) return
+    const medir = () => setTamTela({ largura: tela.clientWidth, altura: tela.clientHeight })
+    medir()
+    const obs = new ResizeObserver(medir)
+    obs.observe(tela)
+    return () => obs.disconnect()
+  }, [])
+
   // ---------- barra rápida em cima da seleção ----------
   useLayoutEffect(() => {
     if (selecao.length === 0 || editando || puxandoTela || !telaRef.current) {
@@ -941,6 +1007,77 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     barra.style.left = `${Math.max(centro, largura / 2 + 4)}px`
   }, [barraPos, selecao])
 
+  // ---------- ir para um ponto / elemento ----------
+  const irPara = useCallback(
+    (wx, wy, zoom = vistaRef.current.zoom) => {
+      const tela = telaRef.current
+      mudarVista({ x: tela.clientWidth / 2 - wx * zoom, y: tela.clientHeight / 2 - wy * zoom, zoom })
+    },
+    [mudarVista]
+  )
+
+  const irParaItem = useCallback(
+    (id) => {
+      const q = retangulo(id)
+      if (!q) return
+      const z = Math.max(vistaRef.current.zoom, 0.8)
+      irPara(q.x + q.largura / 2, q.y + q.altura / 2, Math.min(z, 1.5))
+      setSelecao([id])
+    },
+    [retangulo, irPara, setSelecao]
+  )
+
+  // ---------- busca ----------
+  const normalizar = (t) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const textoDoItem = (i) =>
+    i.tipo === 'missao' ? missoes.porId[i.missao_id]?.titulo : i.tipo === 'imagem' ? i.dados.legenda : i.tipo === 'seta' ? i.dados.rotulo : i.tipo === 'moldura' ? i.dados.titulo : i.dados.texto
+  const resultadosBusca = useMemo(() => {
+    const termo = normalizar(busca?.termo).trim()
+    if (!termo) return []
+    return Object.values(itens)
+      .filter((i) => normalizar(textoDoItem(i)).includes(termo))
+      .sort((a, b) => a.y - b.y || a.x - b.x)
+      .map((i) => i.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca?.termo, itens, missoes.porId])
+
+  function passoBusca(delta) {
+    if (resultadosBusca.length === 0) return
+    const indice = ((busca?.indice ?? -1) + delta + resultadosBusca.length) % resultadosBusca.length
+    setBusca((b) => ({ ...b, indice }))
+    irParaItem(resultadosBusca[indice])
+  }
+
+  // ---------- exportar ----------
+  async function exportar() {
+    if (Object.keys(itensRef.current).length === 0) return avisar('O mural está vazio.', 'erro')
+    setExportando(true)
+    setSelecao([])
+    setEditando(null)
+    setHover(null)
+    hoverRef.current = null
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    try {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+      for (const id of Object.keys(itensRef.current)) {
+        const q = retangulo(id)
+        x0 = Math.min(x0, q.x)
+        y0 = Math.min(y0, q.y)
+        x1 = Math.max(x1, q.x + q.largura)
+        y1 = Math.max(y1, q.y + q.altura)
+      }
+      // títulos de moldura ficam acima da moldura
+      y0 -= 48
+      const nome = `${(mural?.titulo ?? 'Mural').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Mural'}.png`
+      const tam = await exportarMuralPng(mundoRef.current, { x: x0, y: y0, largura: x1 - x0, altura: y1 - y0 }, nome)
+      avisar(`Imagem exportada (${tam.largura} × ${tam.altura} px).`)
+    } catch (e) {
+      avisar(`Não consegui exportar: ${e.message ?? e}`, 'erro')
+    } finally {
+      setExportando(false)
+    }
+  }
+
   // ---------- desenho ----------
   // Mede a altura real de textos e imagens (crescem com o conteúdo) para as setas encaixarem
   useLayoutEffect(() => {
@@ -973,6 +1110,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const todasSetas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'seta')
   const todasMolduras = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'moldura')
   const todasMissoes = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'missao')
+  const todosDesenhos = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'desenho')
   const podeVirarMissao = selecionados.length === 1 && ['nota', 'texto', 'forma'].includes(selecionados[0].tipo) && !!selecionados[0].dados.texto?.trim()
   const podeEmoldurar = selecionados.length > 1 && selecionados.some((i) => i.tipo !== 'seta' && i.tipo !== 'moldura')
   const mostraPontos = (ferramenta === 'selecionar' || ferramenta === 'seta') && !editando
@@ -1030,6 +1168,17 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
             ))}
           </select>
         )}
+        <div className="mural-acoes">
+          <button type="button" className="mural-acao" onClick={() => setBusca((b) => (b ? null : { termo: '', indice: -1 }))} title="Buscar no mural (Ctrl+F)" aria-pressed={!!busca}>
+            Buscar
+          </button>
+          <button type="button" className="mural-acao" onClick={exportar} disabled={exportando} title="Baixar o mural inteiro como imagem PNG">
+            {exportando ? 'Exportando…' : 'Exportar PNG'}
+          </button>
+          <button type="button" className="mural-acao mural-acao-pc" onClick={() => setAjuda((v) => !v)} title="Atalhos do teclado (?)" aria-label="Atalhos do teclado" aria-pressed={ajuda}>
+            ?
+          </button>
+        </div>
         <span className={`mural-salvo mural-salvo-${m.status.tipo}`} role="status" title={statusTexto}>
           {statusTexto}
         </span>
@@ -1037,7 +1186,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
 
       <div
         ref={telaRef}
-        className={`tela-mural ${espaco ? 'tela-espaco' : ''}`}
+        className={`tela-mural ${espaco ? 'tela-espaco' : ''} ${ferramenta === 'caneta' ? 'tela-caneta' : ''}`}
         style={{
           cursor,
           backgroundSize: `${GRADE * vista.zoom}px ${GRADE * vista.zoom}px`,
@@ -1073,7 +1222,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         }}
         aria-label="Mural"
       >
-        <div className="mundo-mural" style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.zoom})`, '--inv': 1 / vista.zoom }}>
+        <div ref={mundoRef} className="mundo-mural" style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.zoom})`, '--inv': 1 / vista.zoom }}>
           {ordenados.map((item) => (
             <ElementoMural
               key={item.id}
@@ -1088,6 +1237,18 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               missoesCarregando={missoes.carregando}
             />
           ))}
+          {traco && traco.length > 0 && (() => {
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+            for (const [x, y] of traco) {
+              x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y)
+            }
+            const f = caneta.espessura + 20
+            return (
+              <svg className="traco-andamento" style={{ left: x0 - f, top: y0 - f, width: x1 - x0 + f * 2, height: y1 - y0 + f * 2 }} viewBox={`${x0 - f} ${y0 - f} ${x1 - x0 + f * 2} ${y1 - y0 + f * 2}`} aria-hidden="true">
+                <path d={caminhoSuave(traco)} stroke={corDaForma(caneta.cor).cor} strokeWidth={caneta.espessura} />
+              </svg>
+            )
+          })()}
           <CamadaSetas
             setas={setas}
             geometrias={geometrias}
@@ -1184,6 +1345,35 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                 Fundo
               </button>
             )}
+            {todosDesenhos && (
+              <>
+                {CORES_FORMA.map((c) => (
+                  <button
+                    key={c.valor}
+                    type="button"
+                    className={`cor cor-linha ${selecionados.every((i) => (i.dados.cor ?? 'ouro') === c.valor) ? 'cor-atual' : ''}`}
+                    style={{ '--cor-forma': c.cor }}
+                    title={c.nome}
+                    aria-label={`Cor ${c.nome}`}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, cor: c.valor } }))}
+                  />
+                ))}
+                <span className="sep" />
+                {ESPESSURAS.map((t) => (
+                  <button
+                    key={t.valor}
+                    type="button"
+                    className={selecionados.every((i) => (i.dados.espessura ?? 4) === t.valor) ? 'tamanho-atual' : ''}
+                    title={`Traço ${t.nome.toLowerCase()}`}
+                    aria-label={`Traço ${t.nome.toLowerCase()}`}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, espessura: t.valor } }))}
+                  >
+                    {t.nome}
+                  </button>
+                ))}
+                <span className="sep" />
+              </>
+            )}
             {(todasSetas || todasMolduras) &&
               CORES_FORMA.map((c) => (
                 <button
@@ -1268,7 +1458,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               </button>
             )}
             {(todosNotas || todosTextos || todasFormas || todasSetas || todasMolduras || todasMissoes) && <span className="sep" />}
-            {unico && (
+            {unico && !todosDesenhos && (
               <button
                 type="button"
                 onClick={() => abrirOuEditar(selecao[0])}
@@ -1303,7 +1493,8 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
             ['texto', 'Texto (T)', IconeTexto, 'T'],
             ['forma', 'Forma de fluxograma (R)', IconeForma, 'R'],
             ['seta', 'Seta (L): arraste de um elemento até outro', IconeSeta, 'L'],
-            ['moldura', 'Moldura (F)', IconeMoldura, 'F']
+            ['moldura', 'Moldura (F)', IconeMoldura, 'F'],
+            ['caneta', 'Caneta (P): desenho livre', IconeCaneta, 'P']
           ].map(([valor, titulo, Icone, tecla]) => (
             <button
               key={valor}
@@ -1341,6 +1532,37 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
           </button>
         </div>
 
+        {ferramenta === 'caneta' && (
+          <div className="formas-mural caneta-mural" data-controle role="toolbar" aria-label="Cor e espessura da caneta">
+            {CORES_FORMA.map((c) => (
+              <button
+                key={c.valor}
+                type="button"
+                className={`ferramenta cor-caneta ${caneta.cor === c.valor ? 'ferramenta-ativa' : ''}`}
+                style={{ '--cor-forma': c.cor }}
+                title={`Caneta ${c.nome.toLowerCase()}`}
+                aria-label={`Caneta ${c.nome.toLowerCase()}`}
+                aria-pressed={caneta.cor === c.valor}
+                onClick={() => setCaneta((cn) => ({ ...cn, cor: c.valor }))}
+              />
+            ))}
+            <div className="ferramenta-sep" />
+            {ESPESSURAS.map((t) => (
+              <button
+                key={t.valor}
+                type="button"
+                className={`ferramenta ${caneta.espessura === t.valor ? 'ferramenta-ativa' : ''}`}
+                title={`Traço ${t.nome.toLowerCase()}`}
+                aria-label={`Traço ${t.nome.toLowerCase()}`}
+                aria-pressed={caneta.espessura === t.valor}
+                onClick={() => setCaneta((cn) => ({ ...cn, espessura: t.valor }))}
+              >
+                <span className="amostra-traco" style={{ height: t.valor }} />
+              </button>
+            ))}
+          </div>
+        )}
+
         {ferramenta === 'forma' && (
           <div className="formas-mural" data-controle role="toolbar" aria-label="Tipo de forma">
             {FORMAS.map((f) => (
@@ -1357,6 +1579,90 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
               </button>
             ))}
           </div>
+        )}
+
+        {busca && (
+          <div className="busca-mural" data-controle role="search">
+            <input
+              autoFocus
+              type="search"
+              value={busca.termo}
+              placeholder="Buscar texto, título, rótulo…"
+              aria-label="Buscar no mural"
+              onChange={(e) => setBusca({ termo: e.target.value, indice: -1 })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  passoBusca(e.shiftKey ? -1 : 1)
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setBusca(null)
+                }
+                e.stopPropagation()
+              }}
+            />
+            <span className="busca-contagem" aria-live="polite">
+              {busca.termo.trim() ? (resultadosBusca.length ? `${busca.indice >= 0 ? busca.indice + 1 : 0} de ${resultadosBusca.length}` : 'nada') : ''}
+            </span>
+            <button type="button" aria-label="Resultado anterior" onClick={() => passoBusca(-1)} disabled={!resultadosBusca.length}>
+              ‹
+            </button>
+            <button type="button" aria-label="Próximo resultado" onClick={() => passoBusca(1)} disabled={!resultadosBusca.length}>
+              ›
+            </button>
+            <button type="button" aria-label="Fechar busca" onClick={() => setBusca(null)}>
+              ✕
+            </button>
+          </div>
+        )}
+
+        {ajuda && (
+          <div className="ajuda-mural" data-controle role="dialog" aria-label="Atalhos do Mural">
+            <div className="ajuda-topo">
+              <strong>ATALHOS</strong>
+              <button type="button" aria-label="Fechar atalhos" onClick={() => setAjuda(false)}>
+                ✕
+              </button>
+            </div>
+            <dl>
+              {[
+                ['V', 'Selecionar e mover'],
+                ['N', 'Nota'],
+                ['T', 'Texto'],
+                ['R', 'Forma de fluxograma'],
+                ['L', 'Seta'],
+                ['F', 'Moldura'],
+                ['P', 'Caneta'],
+                ['M', 'Painel de missões'],
+                ['Dois cliques', 'Editar / nota nova no fundo'],
+                ['Shift + clique', 'Selecionar vários'],
+                ['Shift + arrastar', 'Caixa de seleção'],
+                ['Espaço + arrastar', 'Andar pela tela'],
+                ['Ctrl + roda', 'Zoom'],
+                ['Ctrl+0', 'Ver tudo'],
+                ['Ctrl+F', 'Buscar'],
+                ['Ctrl+Z / Ctrl+Y', 'Desfazer / refazer'],
+                ['Ctrl+D', 'Duplicar'],
+                ['Ctrl+V', 'Colar texto ou imagem'],
+                ['Delete', 'Apagar'],
+                ['Setas', 'Mover 1 px (Shift: 10)']
+              ].map(([tecla, acao]) => (
+                <div key={tecla}>
+                  <dt>{tecla}</dt>
+                  <dd>{acao}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
+        {mostrarMapa && (
+          <Minimapa
+            retangulos={ordenados.map((i) => ({ id: i.id, tipo: i.tipo, cor: i.dados.cor, ...retDoItem(i, alturas) }))}
+            vista={vista}
+            tela={tamTela}
+            aoIrPara={(wx, wy) => irPara(wx, wy)}
+          />
         )}
 
         {painelMissoes && (
@@ -1400,6 +1706,20 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
           </button>
           <button type="button" className="ver-tudo" onClick={verTudo} title="Ver tudo (Ctrl+0)">
             Ver tudo
+          </button>
+          <button
+            type="button"
+            className="ver-tudo botao-mapa"
+            aria-pressed={mostrarMapa}
+            title={mostrarMapa ? 'Esconder o minimapa' : 'Mostrar o minimapa'}
+            onClick={() =>
+              setMostrarMapa((v) => {
+                localStorage.setItem('dm-mural-mapa', v ? 'nao' : 'sim')
+                return !v
+              })
+            }
+          >
+            Mapa
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { linkDaImagem } from '../../lib/imagensMural.js'
 import { CAMPO_TEXTO, Z_MOLDURA, corDaForma } from './constantes.js'
 import CartaoMissao from './CartaoMissao.jsx'
+import { caminhoSuave } from './caneta.js'
 
 const CANTOS = ['nw', 'ne', 'sw', 'se']
 const LADOS = ['n', 'e', 's', 'w']
@@ -92,6 +93,10 @@ function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, ed
     estilo.height = altura
     estilo['--cor-forma'] = corDaForma(dados.cor).cor
   }
+  if (tipo === 'desenho') {
+    estilo.height = altura
+    estilo['--cor-forma'] = corDaForma(dados.cor).cor
+  }
   if (tipo === 'moldura') {
     estilo.height = altura
     estilo.zIndex = z + Z_MOLDURA
@@ -138,11 +143,27 @@ function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, ed
       <>
         {dados.forma === 'losango' && (
           <svg className="forma-losango-fundo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polygon points="50,1 99,50 50,99 1,50" vectorEffect="non-scaling-stroke" />
+            <polygon
+              points="50,1 99,50 50,99 1,50"
+              vectorEffect="non-scaling-stroke"
+              fill={dados.preenchida ? `color-mix(in srgb, ${corDaForma(dados.cor).cor} 22%, #1b1711)` : '#1b1711'}
+              stroke={corDaForma(dados.cor).cor}
+              strokeWidth={2}
+            />
           </svg>
         )}
         <div className="forma-texto">{editando ? edicao : <div className="el-conteudo">{texto}</div>}</div>
       </>
+    )
+  } else if (tipo === 'desenho') {
+    const d = caminhoSuave(dados.pontos ?? [])
+    // Se o desenho foi redimensionado, compensa para o traço manter a espessura escolhida
+    const escala = Math.sqrt((largura / (dados.larguraBase || largura)) * (altura / (dados.alturaBase || altura))) || 1
+    conteudo = (
+      <svg className="desenho-svg" viewBox={`0 0 ${dados.larguraBase || largura} ${dados.alturaBase || altura}`} preserveAspectRatio="none" aria-hidden="true">
+        <path className="desenho-toque" d={d} fill="none" stroke="transparent" strokeWidth={14 / escala} />
+        <path className="desenho-linha" d={d} fill="none" stroke={corDaForma(dados.cor).cor} strokeLinecap="round" strokeLinejoin="round" strokeWidth={(dados.espessura ?? 4) / escala} />
+      </svg>
     )
   } else if (tipo === 'missao') {
     conteudo = <CartaoMissao missao={item.missao_id ? missao : null} modo={dados.modo ?? 'icone'} carregando={!!item.missao_id && missoesCarregando} />

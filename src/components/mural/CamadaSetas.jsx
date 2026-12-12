@@ -105,10 +105,13 @@ function CamadaSetas({ setas, geometrias, selecao, unica, editando, temporaria, 
           const marca = `url(#seta-ponta-${nomeCor})`
           return (
             <g key={s.id} data-item={s.id} data-tipo="seta" className={`seta ${sel ? 'seta-selecionada' : ''}`}>
-              <path className="seta-toque" d={g.d} />
+              <path className="seta-toque" d={g.d} fill="none" stroke="transparent" />
               <path
                 className="seta-linha"
                 d={g.d}
+                fill="none"
+                strokeWidth={sel ? 3 : 2.5}
+                strokeLinejoin="round"
                 stroke={cor}
                 strokeDasharray={s.dados.tracejada ? '8 6' : undefined}
                 markerEnd={ponta !== 'nenhuma' ? marca : undefined}

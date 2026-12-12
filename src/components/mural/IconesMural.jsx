@@ -77,3 +77,10 @@ export const IconeMissao = () => (
     <rect x="7" y="12" width="2" height="3" fill="#8a7442" />
   </Pixel>
 )
+
+export const IconeCaneta = () => (
+  <Pixel>
+    <path d="M11 1H13V2H14V3H15V5H14V6H13V7H12V8H11V9H10V10H9V11H8V12H7V13H5V14H2V11H3V9H4V8H5V7H6V6H7V5H8V4H9V3H10V2H11Z" fill="#b7a888" />
+    <rect x="2" y="12" width="2" height="2" fill="#d9b45f" />
+  </Pixel>
+)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MODELOS } from './modelos.js'
 import { useMurais } from '../../lib/useMurais.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
 import { SelectContexto } from '../SelectPixel.jsx'
@@ -79,6 +80,7 @@ function Miniatura({ itens = [] }) {
 function FormNovoMural({ aoCriar, aoCancelar }) {
   const [titulo, setTitulo] = useState('')
   const [contexto, setContexto] = useState('')
+  const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
   return (
     <form
@@ -87,7 +89,8 @@ function FormNovoMural({ aoCriar, aoCancelar }) {
         e.preventDefault()
         if (!titulo.trim()) return
         setEnviando(true)
-        const ok = await aoCriar({ titulo: titulo.trim(), contexto })
+        const itens = MODELOS.find((m) => m.valor === modelo)?.itens?.() ?? []
+        const ok = await aoCriar({ titulo: titulo.trim(), contexto, itens })
         setEnviando(false)
         if (ok) setTitulo('')
       }}
@@ -99,6 +102,16 @@ function FormNovoMural({ aoCriar, aoCancelar }) {
       <label className="campo">
         <span className="rotulo">CONTEXTO</span>
         <SelectContexto value={contexto} onChange={setContexto} />
+      </label>
+      <label className="campo">
+        <span className="rotulo">MODELO</span>
+        <select value={modelo} onChange={(e) => setModelo(e.target.value)} title={MODELOS.find((m) => m.valor === modelo)?.descricao}>
+          {MODELOS.map((m) => (
+            <option key={m.valor} value={m.valor}>
+              {m.nome}
+            </option>
+          ))}
+        </select>
       </label>
       <button type="submit" className="botao botao-ouro" disabled={enviando || !titulo.trim()}>
         {enviando ? 'Criando…' : 'Criar e abrir'}

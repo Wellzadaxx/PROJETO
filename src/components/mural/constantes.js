@@ -46,8 +46,16 @@ export const NOVO = {
     dados: { de: null, para: null, pontoDe: null, pontoPara: null, estilo: 'reta', ponta: 'fim', cor: 'ouro', tracejada: false, rotulo: '' }
   },
   moldura: { largura: 640, altura: 420, dados: { titulo: 'Moldura', cor: 'ouro' } },
-  missao: { largura: 260, altura: 44, dados: { modo: 'icone' } }
+  missao: { largura: 260, altura: 44, dados: { modo: 'icone' } },
+  desenho: { largura: 4, altura: 4, dados: { pontos: [], cor: 'ouro', espessura: 4, larguraBase: 4, alturaBase: 4 } }
 }
+
+// Espessuras da caneta
+export const ESPESSURAS = [
+  { valor: 2, nome: 'Fina' },
+  { valor: 4, nome: 'Média' },
+  { valor: 8, nome: 'Grossa' }
+]
 
 // Largura do cartão de missão (o ícone é mais estreito)
 export const LARGURA_CARTAO_MISSAO = 280
@@ -68,7 +76,8 @@ export const MINIMO = {
   forma: { largura: 40, altura: 30 },
   imagem: { largura: 60, altura: 40 },
   moldura: { largura: 160, altura: 100 },
-  missao: { largura: 160, altura: 36 }
+  missao: { largura: 160, altura: 36 },
+  desenho: { largura: 8, altura: 8 }
 }
 
 // Qual campo de texto cada tipo edita

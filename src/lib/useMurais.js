@@ -43,8 +43,14 @@ export function useMurais() {
   }
 
   const acoes = {
-    criar: async ({ titulo, contexto }) => {
+    // modelo: lista de elementos prontos (opcional)
+    criar: async ({ titulo, contexto, itens = [] }) => {
       const data = await executar(supabase.from('murais').insert({ titulo, contexto: contexto || null }).select().single())
+      if (itens.length > 0) {
+        const { error } = await supabase.from('mural_itens').insert(itens.map((i) => ({ ...i, mural_id: data.id })))
+        if (error) throw new Error(`Mural criado, mas o modelo não entrou: ${error.message}`)
+        sessionStorage.setItem('dm-mural-enquadrar', data.id)
+      }
       return data
     },
     renomear: (id, campos) => executar(supabase.from('murais').update(campos).eq('id', id)),

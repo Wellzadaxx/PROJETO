@@ -112,7 +112,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Dois cliques abrem a missão para editar (com o limite 1-3-5 do dia); apagar a missão deixa o cartão como "Missão apagada"
 - **Virar missão:** uma nota, texto ou forma vira missão no Quadro (primeira linha = título, resto = notas) e o elemento vira o cartão, com as setas ainda ligadas
 
-Próxima fase do Mural: extras (caneta, minimapa, exportar, busca, modelos).
+## Mural · Fase 5 (Mural completo)
+
+- **Caneta** (tecla P): desenho livre com 6 cores e 3 espessuras; o traço é suavizado e salvo leve (no máximo 700 pontos); funciona com o dedo no celular
+- **Minimapa** no canto (botão Mapa liga e desliga): mostra o mural inteiro e a área visível; clique ou arraste nele para ir até lá
+- **Exportar PNG**: baixa o mural inteiro como imagem, com as fontes do app, setas, desenhos e fotos
+- **Buscar** (Ctrl+F): acha notas, textos, formas, rótulos de seta, títulos de moldura, legendas e missões; Enter vai para o próximo ("1 de 3")
+- **Modelos** ao criar um mural: Em branco, Fluxograma (início, etapas, decisão Sim/Não, fim) e Plano de estudo (colunas A estudar, Estudando, Revisar)
+- **Atalhos** (tecla ?): lista de todos os atalhos do teclado
 
 ## Próximas fases (opcionais)
 
