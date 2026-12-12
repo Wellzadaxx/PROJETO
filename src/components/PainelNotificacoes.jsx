@@ -7,6 +7,7 @@ import {
   testarNotificacao
 } from '../lib/notificacoes.js'
 import { SelectPixel } from './SelectPixel.jsx'
+import { emTauri } from '../lib/desktop.js'
 
 const PADRAO = {
   resumo_ativo: true,
@@ -25,7 +26,8 @@ const TEXTO_ESTADO = {
   desativadas: { texto: 'Desativadas neste aparelho', classe: 'texto-fraco' },
   bloqueadas: { texto: 'Bloqueadas pelo navegador', classe: 'texto-brasa' },
   'sem-suporte': { texto: 'Este navegador não recebe notificações', classe: 'texto-fraco' },
-  'instalar-ios': { texto: 'No iPhone, instale o app na tela de início primeiro', classe: 'texto-brasa' }
+  'instalar-ios': { texto: 'No iPhone, instale o app na tela de início primeiro', classe: 'texto-brasa' },
+  tauri: { texto: 'No programa de PC, as notificações chegam pelo Chrome: abra o site no Chrome uma vez e ative por lá', classe: 'texto-fraco' }
 }
 
 const hora = (t) => (t ? t.slice(0, 5) : '')
@@ -48,7 +50,7 @@ export default function PainelNotificacoes({ avisar }) {
   const [prefs, setPrefs] = useState(PADRAO)
   const [ocupado, setOcupado] = useState(false)
 
-  const atualizarEstado = useCallback(async () => setEstado(await estadoNotificacoes()), [])
+  const atualizarEstado = useCallback(async () => setEstado(emTauri ? 'tauri' : await estadoNotificacoes()), [])
 
   useEffect(() => {
     atualizarEstado()

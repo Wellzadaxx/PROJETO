@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase.js'
 import Login from './components/Login.jsx'
 import Hoje from './components/Hoje.jsx'
+import Widget from './components/Widget.jsx'
+import { abrirAppPrincipal, modoWidget } from './lib/desktop.js'
 
 // Lê a última conta conectada salva pelo Supabase neste aparelho
 function sessaoSalva() {
@@ -36,6 +38,19 @@ export default function App() {
 
   if (sessao === undefined) {
     return <div className="tela-carregando">Carregando…</div>
+  }
+
+  // Janela do assistente no programa de PC
+  if (modoWidget) {
+    return sessao ? (
+      <Widget />
+    ) : (
+      <div className="widget moldura widget-sem-login">
+        <span className="rotulo">ASSISTENTE</span>
+        <p>Entre na sua conta pelo app completo.</p>
+        <button type="button" className="botao botao-ouro" onClick={abrirAppPrincipal}>Abrir app</button>
+      </div>
+    )
   }
 
   return sessao ? <Hoje usuario={sessao.user} /> : <Login />

@@ -26,13 +26,24 @@ export default function Assistente({
   aoAdicionar,
   aoAbrirApp,
   aoFechar,
-  aoMudarNivel
+  aoMudarNivel,
+  aoArrastar
 }) {
   const [nivel, setNivel] = useState('compacto')
   const [texto, setTexto] = useState('')
   const [removendo, setRemovendo] = useState(null)
   const proximaDaFila = emergencias[0] ?? proximas[0] ?? null
   const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
+
+  // No programa de PC (sem barra), arrastar por qualquer área que não seja botão/campo move a janela
+  const propsArrastar = aoArrastar
+    ? {
+        onMouseDown: (e) => {
+          if (e.button !== 0 || e.target.closest('button, input, select, a, label')) return
+          aoArrastar()
+        }
+      }
+    : {}
 
   function mudarNivel(novo) {
     setNivel(novo)
@@ -84,7 +95,7 @@ export default function Assistente({
   // ---------- Nível 1: compacto ----------
   if (nivel === 'compacto') {
     return (
-      <div className="assistente assistente-compacto">
+      <div className={`assistente assistente-compacto ${aoArrastar ? 'assistente-arrastavel' : ''}`} {...propsArrastar}>
         {emAndamento ? (
           <>
             <div className="as-rotulos">
@@ -151,7 +162,7 @@ export default function Assistente({
   // ---------- Nível 2: expandido ----------
   const fila = proximas.slice(0, 3)
   return (
-    <div className="assistente assistente-expandido">
+    <div className={`assistente assistente-expandido ${aoArrastar ? 'assistente-arrastavel' : ''}`} {...propsArrastar}>
       <div className="as-rotulos">
         <span className="as-rotulo">ASSISTENTE</span>
         {status}

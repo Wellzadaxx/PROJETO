@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { hojeISO } from './tempo.js'
 import { ehErroDeRede, gravarCache, lerCache } from './offline.js'
+import { ouvirMudancas } from './canal.js'
 import {
   ATRIBUTOS,
   calcularSequencia,
@@ -78,7 +79,11 @@ export function usePersonagem() {
     carregar()
     const aoVoltar = () => document.visibilityState === 'visible' && carregar()
     document.addEventListener('visibilitychange', aoVoltar)
-    return () => document.removeEventListener('visibilitychange', aoVoltar)
+    const pararDeOuvir = ouvirMudancas((tipo) => tipo === 'missoes' && carregar())
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      pararDeOuvir()
+    }
   }, [carregar])
 
   const personagem = useMemo(() => montar(ficha), [ficha])

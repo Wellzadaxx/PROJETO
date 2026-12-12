@@ -363,6 +363,14 @@ body.corpo-flutuante { margin: 0; background: var(--fundo); overflow-y: auto; }
 .as-rodape { display: flex; gap: 6px; }
 .as-largo { flex: 1 1 auto; }
 
+/* Widget do programa de PC (Tauri) */
+body.corpo-widget { overflow: hidden; background: var(--fundo); }
+.widget { height: 100vh; overflow-y: auto; border: 2px solid var(--ouro); background: #16130e; box-shadow: none; }
+.assistente-arrastavel { cursor: default; user-select: none; }
+.assistente-arrastavel .as-rotulos { cursor: move; }
+.widget-sem-login { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.widget-sem-login p { margin: 0; font-size: 14px; }
+
 /* Janela de edição */
 .dialogo { width: min(560px, calc(100vw - 32px)); padding: 24px; color: var(--texto); }
 .dialogo::backdrop { background: rgba(5, 4, 3, 0.8); }

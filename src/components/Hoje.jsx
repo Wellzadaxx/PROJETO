@@ -21,6 +21,7 @@ import SubiuNivel from './SubiuNivel.jsx'
 import Assistente from './Assistente.jsx'
 import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuante.js'
 import { useConexao } from '../lib/offline.js'
+import { emTauri, mostrarWidget } from '../lib/desktop.js'
 
 const EM_BREVE = ['Todas as missões']
 const TITULOS = { hoje: 'Hoje', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -266,14 +267,14 @@ export default function Hoje({ usuario }) {
           <button
             type="button"
             className="nav-assistente"
-            onClick={flutuante.modo ? flutuante.fechar : flutuante.abrir}
+            onClick={emTauri ? mostrarWidget : flutuante.modo ? flutuante.fechar : flutuante.abrir}
             title={
               temJanelaFlutuante
                 ? 'Abre uma janela pequena que fica sempre por cima dos outros programas'
                 : 'Seu navegador não tem janela flutuante: abre um painel nesta página'
             }
           >
-            {flutuante.modo ? 'Fechar assistente' : 'Abrir assistente'}
+            {emTauri ? 'Mostrar assistente' : flutuante.modo ? 'Fechar assistente' : 'Abrir assistente'}
           </button>
         </nav>
 

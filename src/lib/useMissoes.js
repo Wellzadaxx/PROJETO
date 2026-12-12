@@ -3,6 +3,7 @@ import { supabase } from './supabase.js'
 import { amanhaISO, hojeISO } from './tempo.js'
 import { RANKS } from '../components/Rank.jsx'
 import { ehErroDeRede, executar, gravarCache, lerCache, lerFila, sincronizar } from './offline.js'
+import { avisarMudanca, ouvirMudancas } from './canal.js'
 
 const agoraISO = () => new Date().toISOString()
 const segundosEntre = (inicio, fim) => Math.max(0, Math.round((new Date(fim) - new Date(inicio)) / 1000))
@@ -137,7 +138,10 @@ export function useMissoes() {
     window.addEventListener('online', carregar)
     document.addEventListener('visibilitychange', aoVoltar)
     const intervalo = setInterval(carregar, 60_000)
+    // Outra janela do app (aba, widget do PC) mudou algo: recarrega na hora
+    const pararDeOuvir = ouvirMudancas((tipo) => tipo === 'missoes' && carregar())
     return () => {
+      pararDeOuvir()
       window.removeEventListener('focus', carregar)
       window.removeEventListener('online', carregar)
       document.removeEventListener('visibilitychange', aoVoltar)
@@ -151,7 +155,10 @@ export function useMissoes() {
     atualizarEstado(aplicar(estadoRef.current, tipo, argsLocal))
     try {
       const r = await executar(tipo, argsEnvio)
-      if (r.enviado) await carregar()
+      if (r.enviado) {
+        await carregar()
+        avisarMudanca('missoes')
+      }
       return r
     } catch (e) {
       await carregar()
@@ -187,7 +194,10 @@ export function useMissoes() {
         criada_em: agoraISO()
       }
       // Missão para outro dia não entra na lista de hoje
-      if (linha.data_planejada > hojeISO()) await executar('inserir_missao', linha)
+      if (linha.data_planejada > hojeISO()) {
+        await executar('inserir_missao', linha)
+        avisarMudanca('missoes')
+      }
       else await acao('inserir_missao', { linhaLocal }, linha)
     },
     salvar: (id, campos) => acao('atualizar_missao', { id, campos }),

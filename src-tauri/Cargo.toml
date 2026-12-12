@@ -1,0 +1,27 @@
+[package]
+name = "diario-de-missoes"
+version = "1.0.0"
+description = "Diário de Missões: assistente de tarefas com tema RPG"
+authors = ["Wellzadaxx"]
+edition = "2021"
+
+[lib]
+name = "diario_de_missoes_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

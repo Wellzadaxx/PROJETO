@@ -1,0 +1,54 @@
+name: Programa de Windows (Tauri)
+
+# Gera o instalador do Diário de Missões para Windows e publica numa Release.
+# Roda quando algo em src-tauri muda, ou manualmente pela aba Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src-tauri/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: desktop-v__VERSION__
+          releaseName: 'Diário de Missões para Windows v__VERSION__'
+          releaseBody: |
+            Instalador do Diário de Missões para Windows.
+
+            1. Baixe o arquivo que termina em `-setup.exe` (em Assets, logo abaixo).
+            2. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo** (o programa não tem assinatura digital paga).
+            3. Pronto: o assistente aparece no canto da tela e o ícone fica na bandeja, perto do relógio.
+
+            Atalho: **Ctrl+Shift+M** mostra ou esconde o assistente.
+          releaseDraft: false
+          prerelease: false
