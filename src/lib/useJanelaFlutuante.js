@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const TAMANHOS = {
-  compacto: { width: 340, height: 200 },
+  compacto: { width: 340, height: 150 },
   expandido: { width: 380, height: 600 }
 }
 

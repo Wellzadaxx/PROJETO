@@ -50,21 +50,19 @@ export default function Assistente({
     if (ok) setTexto('')
   }
 
-  const cabecalho = (
-    <div className="as-topo">
-      <span className="as-marca">Diário de Missões</span>
-      <span className="as-status">
-        <span className="as-chama" title="Sequência">
-          <Chama tamanho={14} /> {personagem.sequencia.atual}
-        </span>
-        <span title={`${personagem.xpNoNivel}/${personagem.xpParaProximo} XP`}>Nv {personagem.nivel}</span>
-        {aoFechar && nivel === 'compacto' && (
-          <button type="button" className="as-fechar" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
-            ✕
-          </button>
-        )}
+  // Chama, nível e fechar ficam na mesma linha do rótulo (sem linha de título própria)
+  const status = (
+    <span className="as-status">
+      <span className="as-chama" title="Sequência">
+        <Chama tamanho={14} /> {personagem.sequencia.atual}
       </span>
-    </div>
+      <span title={`${personagem.xpNoNivel}/${personagem.xpParaProximo} XP`}>Nv {personagem.nivel}</span>
+      {aoFechar && nivel === 'compacto' && (
+        <button type="button" className="as-fechar" aria-label="Fechar assistente" title="Fechar" onClick={aoFechar}>
+          ✕
+        </button>
+      )}
+    </span>
   )
 
   const avisoLinha = aviso && (
@@ -87,12 +85,14 @@ export default function Assistente({
   if (nivel === 'compacto') {
     return (
       <div className="assistente assistente-compacto">
-        {cabecalho}
         {emAndamento ? (
           <>
             <div className="as-rotulos">
-              <span className="as-rotulo-azul">EM ANDAMENTO</span>
-              {emergencias.length > 0 && <span className="as-chip-brasa">{emergencias.length} EMERGÊNCIA{emergencias.length > 1 ? 'S' : ''}</span>}
+              <span className="as-rotulo-azul">
+                EM ANDAMENTO
+                {emergencias.length > 0 && <span className="as-chip-brasa">{emergencias.length} EMERG.</span>}
+              </span>
+              {status}
             </div>
             <div className="as-titulo" title={emAndamento.titulo}>{emAndamento.titulo}</div>
             <div className="as-linha">
@@ -111,9 +111,9 @@ export default function Assistente({
           <>
             <div className="as-rotulos">
               <span className={proximaDaFila.emergencia ? 'as-rotulo-brasa' : 'as-rotulo'}>
-                {proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA MISSÃO'}
+                {proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA'} <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>
               </span>
-              <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>
+              {status}
             </div>
             <div className="as-titulo" title={proximaDaFila.titulo}>{proximaDaFila.titulo}</div>
             <div className="as-linha">
@@ -130,7 +130,11 @@ export default function Assistente({
           </>
         ) : (
           <>
-            <div className="as-titulo">Fila vazia. Bom trabalho!</div>
+            <div className="as-rotulos">
+              <span className="as-rotulo">FILA VAZIA</span>
+              {status}
+            </div>
+            <div className="as-titulo">Bom trabalho!</div>
             <div className="as-linha">
               <span className="as-dica">Adicione uma missão pelo assistente expandido.</span>
               <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
@@ -148,7 +152,10 @@ export default function Assistente({
   const fila = proximas.slice(0, 3)
   return (
     <div className="assistente assistente-expandido">
-      {cabecalho}
+      <div className="as-rotulos">
+        <span className="as-rotulo">ASSISTENTE</span>
+        {status}
+      </div>
 
       {emAndamento ? (
         <section className="as-bloco as-bloco-azul" aria-label="Em andamento">
