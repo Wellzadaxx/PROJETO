@@ -25,6 +25,9 @@ import Assistente from './Assistente.jsx'
 import { temJanelaFlutuante, useJanelaFlutuante } from '../lib/useJanelaFlutuante.js'
 import { useConexao } from '../lib/offline.js'
 import { emTauri, mostrarWidget } from '../lib/desktop.js'
+import { useFoco } from '../lib/useFoco.js'
+import { EVENTO_FOCAR, formatarRestante } from '../lib/foco.js'
+import TelaFoco from './TelaFoco.jsx'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
@@ -49,7 +52,31 @@ export default function Hoje({ usuario }) {
   const [mostrarConcluidas, setMostrarConcluidas] = useState(false)
   const [novaNoCelular, setNovaNoCelular] = useState(false)
   const [menuMural, setMenuMural] = useState(false)
+  const [telaFoco, setTelaFoco] = useState(false)
   const timerAviso = useRef(null)
+  const foco = useFoco({
+    missoes,
+    sessaoAberta,
+    acoes,
+    aoTerminarFoco: ({ missao, xp, confirmado, erro, pausa }) => {
+      if (erro) return avisar(`Não consegui fechar o foco: ${erro.message}`, 'erro')
+      const atributo = ATRIBUTOS.find((a) => a.contexto === missao?.contexto)
+      if (xp > 0) {
+        if (confirmado) personagem.carregar()
+        else personagem.somarLocal(xp, atributo?.nome)
+      }
+      const minPausa = pausa ? Math.round((new Date(pausa.fim) - new Date(pausa.inicio)) / 60000) : 0
+      avisar(
+        `Foco concluído${missao ? `: ${missao.titulo}` : ''}.` +
+          (xp > 0 ? ` +${xp} XP${atributo ? ` ${atributo.nome}` : ''}.` : '') +
+          (pausa && !pausa.avisada ? ` Pausa${pausa.longa ? ' longa' : ''} de ${minPausa} min.` : '')
+      )
+    },
+    aoTerminarPausa: () => avisar('A pausa acabou. Bora voltar ao foco?')
+  })
+  // Valores mais recentes para o ouvinte de "focar" vindo do Quadro/Mural
+  const recentes = useRef({})
+  recentes.current = { missoes, foco, uso: usoDoDia(missoes) }
 
   function avisar(texto, tipo = 'sistema', acao = null) {
     clearTimeout(timerAviso.current)
@@ -57,6 +84,47 @@ export default function Hoje({ usuario }) {
     timerAviso.current = setTimeout(() => setAviso(null), acao ? 10000 : 4500)
   }
   useEffect(() => () => clearTimeout(timerAviso.current), [])
+
+  // Contagem do foco no título da aba do navegador
+  const tituloFoco = foco.fase === 'foco' ? `${formatarRestante(foco.sessao.restante)} · Foco` : foco.fase === 'pausa' ? `${foco.pausa.acabou ? 'Pausa acabou' : `${formatarRestante(foco.pausa.restante)} · Pausa`}` : ''
+  useEffect(() => {
+    document.title = tituloFoco ? `${tituloFoco} — Diário de Missões` : 'Diário de Missões'
+  }, [tituloFoco])
+  useEffect(() => () => (document.title = 'Diário de Missões'), [])
+  useEffect(() => {
+    if (!foco.fase) setTelaFoco(false)
+  }, [foco.fase])
+
+  // Focar numa missão do Quadro ou do Mural: traz para hoje (respeitando o 1-3-5) e começa o foco
+  useEffect(() => {
+    async function ouvir(e) {
+      const id = e.detail?.missaoId
+      if (!id) return
+      const { missoes: lista, foco: f, uso: usoAgora } = recentes.current
+      let alvo = lista.find((m) => m.id === id)
+      try {
+        if (!alvo) {
+          const { data, error } = await supabase.from('missoes').select('*').eq('id', id).single()
+          if (error) throw error
+          if (data.status === 'concluida') return avisar('Essa missão já foi concluída.', 'erro')
+          if (!data.emergencia && !cabeNoDia(data.rank, false, usoAgora)) {
+            return avisar(`Não cabe hoje: limite de rank ${data.rank} (${usoAgora[data.rank]}/${LIMITES[data.rank]}). Abra a missão e escolha outro dia.`, 'erro')
+          }
+          const { error: erroData } = await supabase.from('missoes').update({ data_planejada: hojeISO() }).eq('id', id)
+          if (erroData) throw erroData
+          alvo = data
+        }
+        await f.focar(alvo)
+        setAba('hoje')
+        setTelaFoco(true)
+      } catch (erro) {
+        avisar(navigator.onLine ? `Não consegui começar o foco: ${erro.message}` : 'Sem internet: para focar numa missão do Quadro, conecte-se primeiro.', 'erro')
+      }
+    }
+    window.addEventListener(EVENTO_FOCAR, ouvir)
+    return () => window.removeEventListener(EVENTO_FOCAR, ouvir)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Quando a fila offline é enviada: avisa e atualiza o XP com o que o banco confirmou
   useEffect(() => {
@@ -175,7 +243,12 @@ export default function Hoje({ usuario }) {
         return false
       }
     },
-    aoEditar: (m) => setEditando(m)
+    aoEditar: (m) => setEditando(m),
+    aoFocar: async (m) => {
+      const ok = await tentar(() => foco.focar(m), emAndamento && emAndamento.id !== m.id ? `"${emAndamento.titulo}" foi pausada.` : null)
+      if (ok) setTelaFoco(true)
+      return ok
+    }
   }
 
   // Props do assistente flutuante
@@ -195,7 +268,9 @@ export default function Hoje({ usuario }) {
       dispensar: () => setAviso(null)
     },
     aoIniciar: handlers.aoIniciar,
-    aoPausar: (m) => tentar(() => acoes.pausar(m.id), 'Missão pausada.'),
+    aoFocar: (m) => tentar(() => foco.focar(m)),
+    foco,
+    aoPausar: (m) => tentar(() => acoes.pausar(m.id), foco.fase === 'foco' && foco.sessao?.missao_id === m.id ? 'Foco encerrado.' : 'Missão pausada.'),
     aoConcluir: handlers.aoConcluir,
     aoAdiar: (m) => tentar(() => acoes.adiarParaAmanha(m.id), `"${m.titulo}" foi para amanhã.`),
     aoRemover: (m) => tentar(() => acoes.excluir(m.id), 'Missão removida.'),
@@ -234,6 +309,11 @@ export default function Hoje({ usuario }) {
             {!conexao.online ? 'OFFLINE' : 'SINCRONIZANDO'}
             {conexao.pendentes > 0 && ` · ${conexao.pendentes} ${conexao.pendentes === 1 ? 'alteração guardada' : 'alterações guardadas'}`}
           </span>
+        )}
+        {foco.fase && (
+          <button type="button" className={`topo-foco ${foco.fase === 'pausa' ? 'topo-foco-pausa' : ''}`} onClick={() => setTelaFoco(true)} title="Abrir a tela de foco">
+            {foco.fase === 'foco' ? `FOCO ${formatarRestante(foco.sessao.restante)}` : foco.pausa.acabou ? 'PAUSA ACABOU' : `PAUSA ${formatarRestante(foco.pausa.restante)}`}
+          </button>
         )}
         <button type="button" className="topo-rpg" onClick={() => setAba('personagem')} title="Abrir Personagem">
           <span className="topo-sequencia" title="Sequência de dias">
@@ -325,7 +405,7 @@ export default function Hoje({ usuario }) {
           {aba === 'mural' ? (
             <Murais tentar={tentar} avisar={avisar} />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} />
           ) : aba === 'acampamento' ? (
@@ -373,8 +453,11 @@ export default function Hoje({ usuario }) {
               <EmAndamento
                 missao={emAndamento}
                 sessao={sessaoAberta}
-                aoPausar={(m) => tentar(() => acoes.pausar(m.id), 'Missão pausada.')}
+                foco={foco}
+                aoPausar={(m) => tentar(() => acoes.pausar(m.id), foco.fase === 'foco' && foco.sessao?.missao_id === m.id ? 'Foco encerrado.' : 'Missão pausada.')}
                 aoConcluir={handlers.aoConcluir}
+                aoFocar={handlers.aoFocar}
+                aoAbrirFoco={() => setTelaFoco(true)}
               />
 
               <section aria-label="Próximas missões" className="lista-secao">
@@ -574,6 +657,14 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {telaFoco && foco.fase && (
+        <TelaFoco
+          foco={foco}
+          aoFechar={() => setTelaFoco(false)}
+          aoConcluir={handlers.aoConcluir}
+          aoEncerrarFoco={(m) => tentar(() => foco.encerrarFoco(m), 'Foco encerrado.')}
+        />
+      )}
 
       {aviso && (
         <div className={`aviso aviso-${aviso.tipo}`} role="status">

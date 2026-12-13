@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import Cronometro from './Cronometro.jsx'
+import { formatarRestante } from '../lib/foco.js'
 
 // Espada em diagonal (pixel art 16x16), feita para o ícone flutuante
 function EspadaDiagonal({ tamanho }) {
@@ -43,7 +44,8 @@ function EspadaDiagonal({ tamanho }) {
 
 // O assistente recolhido: só um ícone flutuante.
 // Clique abre o painel; segurar e arrastar move o ícone pela tela.
-export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, emergencias = 0, rotulo = 'Abrir assistente' }) {
+// `foco`: { fase: 'foco' | 'pausa', restante, duracao, acabou } para o anel e a contagem
+export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, emergencias = 0, foco = null, rotulo = 'Abrir assistente' }) {
   const toque = useRef(null)
 
   function aoPressionar(e) {
@@ -67,12 +69,17 @@ export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, 
     aoAbrir()
   }
 
-  const titulo = emAndamento ? `${rotulo} · em andamento: ${emAndamento.titulo}` : rotulo
+  const titulo = foco
+    ? `${rotulo} · ${foco.fase === 'foco' ? 'foco' : 'pausa'}: ${foco.acabou ? 'acabou' : formatarRestante(foco.restante)}`
+    : emAndamento
+      ? `${rotulo} · em andamento: ${emAndamento.titulo}`
+      : rotulo
+  const resta = foco && foco.duracao > 0 ? Math.max(0, Math.min(1, foco.restante / foco.duracao)) : 0
 
   return (
     <button
       type="button"
-      className={`widget-icone ${emAndamento ? 'widget-icone-ativo' : ''}`}
+      className={`widget-icone ${emAndamento ? 'widget-icone-ativo' : ''} ${foco ? `widget-icone-${foco.fase}` : ''} ${foco?.acabou ? 'widget-icone-alerta' : ''}`}
       aria-label={titulo}
       title={titulo}
       onMouseDown={aoPressionar}
@@ -80,9 +87,16 @@ export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, 
       onMouseUp={aoSoltar}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), aoAbrir())}
     >
-      <EspadaDiagonal tamanho={emAndamento ? 30 : 40} />
-      {emAndamento && (
-        <Cronometro className="wi-tempo" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
+      {foco && (
+        <svg className="wi-anel" viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="3" y="3" width="58" height="58" pathLength="100" strokeDasharray={`${(resta * 100).toFixed(2)} 100`} />
+        </svg>
+      )}
+      <EspadaDiagonal tamanho={emAndamento || foco ? 30 : 40} />
+      {foco ? (
+        <span className="wi-tempo">{foco.acabou ? 'FIM' : formatarRestante(foco.restante)}</span>
+      ) : (
+        emAndamento && <Cronometro className="wi-tempo" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
       )}
       {emergencias > 0 && (
         <span className="wi-alerta" aria-label={`${emergencias} emergência(s)`}>

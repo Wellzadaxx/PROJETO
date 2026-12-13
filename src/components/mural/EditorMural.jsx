@@ -11,6 +11,7 @@ import { geometriaSeta, pontoDoLado } from './setas.js'
 import { caminhoSuave, tracoParaElemento } from './caneta.js'
 import Minimapa from './Minimapa.jsx'
 import { exportarMuralPng } from '../../lib/exportarMural.js'
+import { EVENTO_FOCAR } from '../../lib/foco.js'
 import { IconeCaneta, IconeForma, IconeImagem, IconeMissao, IconeMoldura, IconeNota, IconeSelecionar, IconeSeta, IconeTexto, MiniForma } from './IconesMural.jsx'
 import { SEM_INTERNET_IMAGEM, comprimirImagem, enviarImagem, limparImagensOrfas } from '../../lib/imagensMural.js'
 
@@ -1465,6 +1466,15 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                 title={todasMissoes ? 'Abrir a missão para editar' : todasImagens ? 'Escrever legenda' : todasSetas ? 'Escrever rótulo (ex.: sim, não)' : todasMolduras ? 'Mudar o título' : 'Editar texto (Enter)'}
               >
                 {todasMissoes ? 'Abrir missão' : todasImagens ? 'Legenda' : todasSetas ? 'Rótulo' : todasMolduras ? 'Título' : 'Editar'}
+              </button>
+            )}
+            {unico && todasMissoes && missoes.porId[selecionados[0].missao_id] && missoes.porId[selecionados[0].missao_id].status !== 'concluida' && (
+              <button
+                type="button"
+                title="Começar um bloco de foco nesta missão (vem para hoje se precisar)"
+                onClick={() => window.dispatchEvent(new CustomEvent(EVENTO_FOCAR, { detail: { missaoId: selecionados[0].missao_id } }))}
+              >
+                Focar
               </button>
             )}
             {!todasSetas && !todasMolduras && (

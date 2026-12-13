@@ -446,6 +446,17 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   background: var(--brasa); color: #fff; font-family: var(--fonte-pixel); font-size: 14px; line-height: 15px; text-align: center;
 }
 
+/* anel do foco em volta do ícone: encolhe conforme o tempo passa */
+.wi-anel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wi-anel rect { fill: none; stroke: var(--ouro-claro); stroke-width: 4; shape-rendering: crispEdges; }
+.widget-icone-foco { border-color: #5a4a2a; }
+.widget-icone-foco .wi-tempo { color: var(--ouro-claro); }
+.widget-icone-pausa { border-color: #22405e; }
+.widget-icone-pausa .wi-anel rect { stroke: var(--azul); }
+.widget-icone-alerta { animation: wi-piscar 1s steps(2, start) infinite; }
+@keyframes wi-piscar { 50% { border-color: var(--azul); background: #12202e; } }
+@media (prefers-reduced-motion: reduce) { .widget-icone-alerta { animation: none; } }
+
 /* Quadro de Missões */
 .quadro { display: flex; flex-direction: column; gap: 18px; }
 .contador { font-family: var(--fonte-pixel); font-size: 22px; color: var(--texto-suave); margin-left: 6px; }
@@ -728,4 +739,53 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .mural-cartao { width: calc(50% - 8px); min-width: 150px; }
   .menu-mural-celular { display: flex; flex-direction: column; gap: 6px; position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: 96px; padding: 8px; background: var(--painel); border: 2px solid var(--ouro); font-family: var(--fonte-pixel); font-size: 21px; }
   .menu-mural-celular button { min-width: 180px; padding: 8px 16px; border: 1px solid var(--borda-forte); background: none; color: var(--texto); font: inherit; text-align: left; }
+}
+
+/* ---------- Modo foco ---------- */
+.em-andamento-foco { border-color: var(--ouro); background: #19150c; box-shadow: 0 0 0 4px #2a2210; }
+.em-andamento-foco .em-andamento-meta { color: var(--texto-suave); }
+.em-andamento-pausa { border-color: var(--azul); border-style: dashed; box-shadow: none; }
+.cronometro-foco { background: none; border: 0; padding: 0; color: var(--ouro-texto); cursor: pointer; }
+.cronometro-foco:hover { color: #fff3cf; }
+.barra-foco { margin-top: 8px; }
+.ciclo-foco { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+.ciclo-ponto { width: 8px; height: 8px; border: 2px solid var(--ouro-escuro); box-sizing: border-box; }
+.ciclo-feito { background: var(--ouro); border-color: var(--ouro); }
+.ciclo-atual { border-color: var(--ouro-claro); animation: ciclo-pulsar 1.2s steps(2, start) infinite; }
+@keyframes ciclo-pulsar { 50% { background: var(--ouro-escuro); } }
+.botao-focar { border-color: var(--ouro-escuro); color: var(--ouro-texto); }
+
+.topo-foco { padding: 4px 10px; border: 2px solid var(--ouro); background: #19150c; color: var(--ouro-texto); font-family: var(--fonte-pixel); font-size: 18px; letter-spacing: 1px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.topo-foco-pausa { border-color: var(--azul); background: var(--azul-fundo); color: var(--azul-texto); }
+
+.tela-foco { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(circle at 50% 40%, #1d180e 0%, #0b0a08 70%); }
+.tela-foco-pausa { background: radial-gradient(circle at 50% 40%, #0f1a26 0%, #08090b 70%); }
+.tela-foco-minimizar { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 2px solid var(--borda-forte); background: transparent; color: var(--texto-suave); font-family: var(--fonte-pixel); font-size: 28px; cursor: pointer; }
+.tela-foco-minimizar:hover { color: var(--texto); border-color: var(--ouro); }
+.tela-foco-centro { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(640px, 100%); text-align: center; }
+.tela-foco-centro .ciclo-ponto { width: 12px; height: 12px; }
+.tela-foco-tempo { font-family: var(--fonte-pixel); font-size: clamp(88px, 22vw, 200px); line-height: 0.9; color: var(--ouro-texto); font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(201, 164, 92, 0.25); }
+.tela-foco-pausa .tela-foco-tempo { color: #cfe8ff; text-shadow: 0 0 24px rgba(111, 182, 255, 0.25); }
+.tela-foco-barra { width: 100%; height: 10px; border: 2px solid var(--borda-forte); box-sizing: border-box; }
+.tela-foco-barra span { display: block; height: 100%; background: var(--ouro); }
+.tela-foco-pausa .tela-foco-barra span { background: var(--azul); }
+.tela-foco-missao { display: flex; align-items: center; gap: 12px; text-align: left; margin-top: 6px; }
+.tela-foco-titulo { font-size: 22px; font-weight: 700; color: var(--texto-forte); overflow-wrap: anywhere; }
+.tela-foco-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; }
+
+.as-bloco-foco { border-color: var(--ouro); background: #19150c; }
+.as-cronometro-foco { color: var(--ouro-texto); }
+.as-icone-foco { color: var(--ouro-claro); }
+
+.horas-barra-foco { background: var(--ouro-claro); }
+.foco-ajustes-titulo { margin-top: 16px; }
+.foco-ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 10px; }
+.campo-foco .select-pixel select { min-width: 0; min-height: 40px; }
+.foco-som { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .ciclo-atual { animation: none; } }
+@media (max-width: 860px) {
+  .em-andamento-botoes { flex-wrap: wrap; }
+  .topo-foco { order: 2; font-size: 16px; padding: 2px 8px; }
+  .tela-foco-botoes .botao { flex: 1 1 140px; }
 }

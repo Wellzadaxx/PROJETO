@@ -36,6 +36,28 @@ function aplicar(estado, tipo, args) {
       )
       sessaoAberta = { missao_id: args.id, inicio: args.quando }
       break
+    case 'iniciar_foco': {
+      // Sessão comum aberta nesta missão vira o começo do foco
+      missoes = fecharSessao(missoes, args.quando).map((m) =>
+        m.id === args.id ? { ...m, status: 'em_andamento' } : m.status === 'em_andamento' ? { ...m, status: 'pausada' } : m
+      )
+      const fim = new Date(new Date(args.quando).getTime() + args.min * 60_000).toISOString()
+      sessaoAberta = { id: args.sessaoLocal, missao_id: args.id, inicio: args.quando, foco: true, foco_fim: fim }
+      break
+    }
+    case 'concluir_foco': {
+      if (sessaoAberta?.missao_id !== args.id || !sessaoAberta.foco) break
+      const fimFoco = new Date(sessaoAberta.foco_fim).getTime()
+      const quando = new Date(Math.min(new Date(args.quando).getTime(), fimFoco)).toISOString()
+      const completa = new Date(quando).getTime() >= fimFoco - 5000
+      missoes = fecharSessao(missoes, quando).map((m) =>
+        m.id === args.id
+          ? { ...m, status: m.status === 'em_andamento' ? 'pausada' : m.status, focos_feitos: (m.focos_feitos ?? 0) + (completa ? 1 : 0) }
+          : m
+      )
+      sessaoAberta = null
+      break
+    }
     case 'pausar':
       if (sessaoAberta?.missao_id === args.id) {
         missoes = fecharSessao(missoes, args.quando)
@@ -113,7 +135,7 @@ export function useMissoes() {
           )
           .order('ordem', { ascending: true })
           .order('criada_em', { ascending: true }),
-        supabase.from('sessoes_tempo').select('missao_id, inicio').is('fim', null).limit(1)
+        supabase.from('sessoes_tempo').select('id, missao_id, inicio, foco, foco_fim').is('fim', null).limit(1)
       ])
       if (resMissoes.error) throw resMissoes.error
       // Uma ação feita enquanto carregava ainda pode estar na fila: não sobrescreve
@@ -191,6 +213,7 @@ export function useMissoes() {
         recorrencia_id: null,
         recorrencia: null,
         adiada_vezes: 0,
+        focos_feitos: 0,
         criada_em: agoraISO()
       }
       // Missão para outro dia não entra na lista de hoje
@@ -214,6 +237,20 @@ export function useMissoes() {
       return { xp: estimado, confirmado: false }
     },
     reabrir: (id) => acao('reabrir', { id }),
+    // Começa um bloco de foco de `min` minutos
+    focar: (id, min) => {
+      const quando = agoraISO()
+      return acao('iniciar_foco', { id, quando, min, sessaoLocal: `local-${crypto.randomUUID()}` }, { id, quando, min })
+    },
+    // Fecha o foco que acabou. Devolve { xp, confirmado } (sem internet, XP estimado)
+    concluirFoco: async (id, quando = agoraISO()) => {
+      const s = estadoRef.current.sessaoAberta
+      const m = estadoRef.current.missoes.find((x) => x.id === id)
+      const r = await acao('concluir_foco', { id, quando })
+      if (r.enviado) return { xp: r.data ?? 0, confirmado: true }
+      const min = s?.foco ? Math.round((new Date(s.foco_fim) - new Date(s.inicio)) / 60000) : 0
+      return { xp: m && min >= 10 ? Math.min(Math.max(Math.round(min / 5), 2), 20) : 0, confirmado: false }
+    },
     adiarParaAmanha: (id) => acao('atualizar_missao', { id, campos: { data_planejada: amanhaISO() } }),
     reordenar: (ids) => acao('reordenar', { ids })
   }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EVENTO_FOCAR } from '../lib/foco.js'
 import { useQuadro } from '../lib/useQuadro.js'
 import { LIMITES, QUADRANTES, cabeNoDia, quadrante } from '../lib/prioridade.js'
 import { CONTEXTOS, horaCurta } from '../lib/contextos.js'
@@ -27,6 +28,8 @@ function Meta({ m }) {
 
 // Quadro de Missões: lista de tudo o que precisa ser feito uma vez, sem dia marcado.
 // Daqui você escolhe o dia (e a hora) de cada missão, respeitando o limite 1-3-5.
+const focarNaMissao = (m) => window.dispatchEvent(new CustomEvent(EVENTO_FOCAR, { detail: { missaoId: m.id } }))
+
 export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
   const { semData, porDia, usoDaData, carregando, erro, acoes } = useQuadro()
   const [filtro, setFiltro] = useState('')
@@ -128,6 +131,9 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
                   <button type="button" className="botao botao-ouro" onClick={() => setAgendando(m)}>
                     Agendar
                   </button>
+                  <button type="button" className="botao botao-contorno" title="Trazer para hoje e começar um bloco de foco" onClick={() => focarNaMissao(m)}>
+                    Focar
+                  </button>
                   <button type="button" className="botao-icone" aria-label={`Editar ${m.titulo}`} title="Editar" onClick={() => setEditando(m)}>
                     <Lapis tamanho={18} />
                   </button>
@@ -160,6 +166,9 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
                     <div className="missao-acoes">
                       <button type="button" className="botao botao-contorno" onClick={() => setAgendando(m)}>
                         Mudar dia
+                      </button>
+                      <button type="button" className="botao botao-contorno" title="Trazer para hoje e começar um bloco de foco" onClick={() => focarNaMissao(m)}>
+                        Focar
                       </button>
                       <button type="button" className="botao botao-contorno" onClick={() => devolver(m)}>
                         Voltar ao Quadro

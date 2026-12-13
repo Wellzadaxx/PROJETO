@@ -121,6 +121,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Modelos** ao criar um mural: Em branco, Fluxograma (início, etapas, decisão Sim/Não, fim) e Plano de estudo (colunas A estudar, Estudando, Revisar)
 - **Atalhos** (tecla ?): lista de todos os atalhos do teclado
 
+## Modo foco
+
+- Botão **Focar** nas missões (Hoje, Quadro, cartão de missão no Mural e assistente): começa um bloco de foco com contagem regressiva. Do Quadro e do Mural, a missão vem para hoje se couber no 1-3-5
+- Ciclo padrão **25 min de foco, 5 de pausa, 15 de pausa longa a cada 4 focos**, ajustável em Personagem → Foco na semana
+- **Tela de foco** em tela cheia (Esc minimiza), contagem no título da aba e no topo do app, e **anel no ícone flutuante** do Windows
+- Na pausa, o tempo da missão para; no fim do foco e da pausa, aviso na tela, som curto (opcional) e notificação do navegador
+- Foco completo de 10 min ou mais dá XP no atributo do contexto (25 min = +5 XP, até 16 focos com XP por dia). Encerrar antes não dá XP
+- "Foco na semana" mostra as horas de foco por contexto; cada missão mostra quantos focos teve
+- Se o app estiver fechado quando o foco acabar, o banco fecha o foco sozinho (a cada minuto)
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

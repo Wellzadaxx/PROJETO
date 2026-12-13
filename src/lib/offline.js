@@ -62,6 +62,8 @@ const EXECUTORES = {
   pausar: ({ id, quando }) => supabase.rpc('pausar_missao', { p_id: id, p_quando: quando }),
   concluir: ({ id, quando }) => supabase.rpc('concluir_missao', { p_id: id, p_quando: quando }),
   reabrir: ({ id }) => supabase.rpc('reabrir_missao', { p_id: id }),
+  iniciar_foco: ({ id, quando, min }) => supabase.rpc('iniciar_foco', { p_id: id, p_quando: quando, p_min: min }),
+  concluir_foco: ({ id, quando }) => supabase.rpc('concluir_foco', { p_id: id, p_quando: quando }),
   reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids })
 }
 

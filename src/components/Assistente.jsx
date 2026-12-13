@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Cronometro from './Cronometro.jsx'
 import Rank, { RANKS } from './Rank.jsx'
 import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
+import { formatarRestante } from '../lib/foco.js'
 
 function xpDe(m) {
   return RANKS[m.rank].xp + (m.emergencia ? 10 : 0)
@@ -18,6 +19,8 @@ export default function Assistente({
   aviso,
   acoesAviso,
   aoIniciar,
+  aoFocar,
+  foco = null,
   aoPausar,
   aoConcluir,
   aoAdiar,
@@ -36,6 +39,36 @@ export default function Assistente({
   const [removendo, setRemovendo] = useState(null)
   const proximaDaFila = emergencias[0] ?? proximas[0] ?? null
   const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
+  const emFoco = foco?.fase === 'foco' && foco.sessao?.missao_id === emAndamento?.id
+  const emPausa = !emAndamento && foco?.fase === 'pausa'
+  // Tempo do topo: contagem regressiva no foco, cronômetro da missão fora dele
+  const tempo = emFoco ? (
+    <span className="as-cronometro as-cronometro-foco" role="timer">{formatarRestante(foco.sessao.restante)}</span>
+  ) : (
+    <Cronometro className="as-cronometro" segundosAnteriores={emAndamento?.tempo_gasto_seg ?? 0} inicio={inicio} />
+  )
+  const rotuloAndamento = emFoco ? `FOCO ${foco.numero}/${foco.ciclos}` : 'EM ANDAMENTO'
+  const blocoPausa = emPausa && (
+    <>
+      <div className="as-titulo" title={foco.missaoDaPausa?.titulo}>
+        {foco.missaoDaPausa ? `Próximo: ${foco.missaoDaPausa.titulo}` : 'Respire um pouco'}
+      </div>
+      <div className="as-linha">
+        <span className="as-cronometro" role="timer">{foco.pausa.acabou ? 'ACABOU' : formatarRestante(foco.pausa.restante)}</span>
+        <div className="as-botoes">
+          <button type="button" className="botao botao-contorno as-botao" onClick={foco.fecharPausa}>
+            Encerrar
+          </button>
+          {foco.missaoDaPausa && (
+            <button type="button" className="botao botao-ouro as-botao" onClick={() => aoFocar(foco.missaoDaPausa)}>
+              {foco.pausa.acabou ? 'Focar' : 'Pular'}
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  )
+  const rotuloPausa = emPausa ? (foco.pausa.acabou ? 'PAUSA ACABOU' : foco.pausa.longa ? 'PAUSA LONGA' : 'PAUSA') : ''
 
   // No programa de PC (sem barra), arrastar por qualquer área que não seja botão/campo move a janela
   const propsArrastar = aoArrastar
@@ -101,15 +134,15 @@ export default function Assistente({
         {emAndamento ? (
           <>
             <div className="as-rotulos">
-              <span className="as-rotulo-azul">
-                EM ANDAMENTO
+              <span className={emFoco ? 'as-rotulo' : 'as-rotulo-azul'}>
+                {rotuloAndamento}
                 {emergencias.length > 0 && <span className="as-chip-brasa">{emergencias.length} EMERG.</span>}
               </span>
               {status}
             </div>
             <div className="as-titulo" title={emAndamento.titulo}>{emAndamento.titulo}</div>
             <div className="as-linha">
-              <Cronometro className="as-cronometro" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
+              {tempo}
               <div className="as-botoes">
                 <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
                   <SetaBaixo tamanho={14} />
@@ -119,6 +152,14 @@ export default function Assistente({
                 </button>
               </div>
             </div>
+          </>
+        ) : emPausa ? (
+          <>
+            <div className="as-rotulos">
+              <span className="as-rotulo-azul">{rotuloPausa}</span>
+              {status}
+            </div>
+            {blocoPausa}
           </>
         ) : proximaDaFila ? (
           <>
@@ -135,6 +176,11 @@ export default function Assistente({
                 <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
                   <SetaBaixo tamanho={14} />
                 </button>
+                {aoFocar && (
+                  <button type="button" className="botao botao-contorno as-botao" onClick={() => aoFocar(proximaDaFila)} title="Bloco de foco com pausa no final">
+                    Focar
+                  </button>
+                )}
                 <button type="button" className="botao botao-contorno as-botao" onClick={() => aoIniciar(proximaDaFila)}>
                   Iniciar
                 </button>
@@ -171,20 +217,30 @@ export default function Assistente({
       </div>
 
       {emAndamento ? (
-        <section className="as-bloco as-bloco-azul" aria-label="Em andamento">
-          <span className="as-rotulo-azul">EM ANDAMENTO</span>
+        <section className={`as-bloco ${emFoco ? 'as-bloco-foco' : 'as-bloco-azul'}`} aria-label="Em andamento">
+          <span className={emFoco ? 'as-rotulo' : 'as-rotulo-azul'}>{rotuloAndamento}</span>
           <div className="as-titulo">{emAndamento.titulo}</div>
           <div className="as-linha">
-            <Cronometro className="as-cronometro" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
+            {tempo}
             <div className="as-botoes">
+              {!emFoco && aoFocar && (
+                <button type="button" className="botao botao-contorno as-botao" onClick={() => aoFocar(emAndamento)} title="Transforma em um bloco de foco">
+                  Focar
+                </button>
+              )}
               <button type="button" className="botao botao-azul as-botao" onClick={() => aoPausar(emAndamento)}>
-                <Pausa tamanho={12} /> Pausar
+                <Pausa tamanho={12} /> {emFoco ? 'Encerrar' : 'Pausar'}
               </button>
               <button type="button" className="botao botao-ouro as-botao" onClick={() => aoConcluir(emAndamento)}>
                 Concluir
               </button>
             </div>
           </div>
+        </section>
+      ) : emPausa ? (
+        <section className="as-bloco as-bloco-azul" aria-label="Pausa">
+          <span className="as-rotulo-azul">{rotuloPausa}</span>
+          {blocoPausa}
         </section>
       ) : (
         <section className="as-bloco as-bloco-vazio" aria-label="Em andamento">
@@ -220,6 +276,9 @@ export default function Assistente({
               <Rank rank={m.rank} tamanho="pequeno" />
               <span className="as-item-titulo" title={m.titulo}>{m.titulo}</span>
               <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Iniciar ${m.titulo}`} title="Iniciar" onClick={() => aoIniciar(m)}>▶</button>
+              {aoFocar && (
+                <button type="button" className="botao-icone as-icone-pequeno as-icone-foco" aria-label={`Focar em ${m.titulo}`} title="Focar" onClick={() => aoFocar(m)}>◎</button>
+              )}
               <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Concluir ${m.titulo}`} title="Concluir" onClick={() => aoConcluir(m)}>
                 <Check tamanho={14} />
               </button>

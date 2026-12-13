@@ -6,6 +6,7 @@ import { ATRIBUTOS } from '../lib/rpg.js'
 import { abrirAppPrincipal, arrastarJanela, redimensionarWidget } from '../lib/desktop.js'
 import Assistente from './Assistente.jsx'
 import IconeWidget from './IconeWidget.jsx'
+import { useFoco } from '../lib/useFoco.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
@@ -15,6 +16,21 @@ export default function Widget() {
   const [aviso, setAviso] = useState(null)
   const [aberto, setAberto] = useState(false)
   const timer = useRef(null)
+  const foco = useFoco({
+    missoes,
+    sessaoAberta,
+    acoes,
+    aoTerminarFoco: ({ missao, xp, confirmado, erro }) => {
+      if (erro) return avisar(`Não consegui fechar o foco: ${erro.message}`, 'erro')
+      const atributo = ATRIBUTOS.find((a) => a.contexto === missao?.contexto)
+      if (xp > 0) {
+        if (confirmado) personagem.carregar()
+        else personagem.somarLocal(xp, atributo?.nome)
+      }
+      avisar(`Foco concluído${xp > 0 ? `: +${xp} XP` : ''}. Hora da pausa.`)
+    },
+    aoTerminarPausa: () => avisar('A pausa acabou. Bora voltar?')
+  })
 
   useEffect(() => {
     document.body.classList.add('corpo-widget')
@@ -82,6 +98,13 @@ export default function Widget() {
         emAndamento={emAndamento}
         inicio={inicio}
         emergencias={emergencias.length}
+        foco={
+          foco.fase === 'foco'
+            ? { fase: 'foco', restante: foco.sessao.restante, duracao: foco.sessao.duracao, acabou: false }
+            : foco.fase === 'pausa'
+              ? { fase: 'pausa', restante: foco.pausa.restante, duracao: foco.pausa.duracao, acabou: foco.pausa.acabou }
+              : null
+        }
       />
     )
   }
@@ -104,6 +127,8 @@ export default function Widget() {
           dispensar: () => setAviso(null)
         }}
         aoIniciar={(m) => tentar(() => acoes.iniciar(m.id))}
+        aoFocar={(m) => tentar(() => foco.focar(m))}
+        foco={foco}
         aoPausar={(m) => tentar(() => acoes.pausar(m.id), 'Missão pausada.')}
         aoConcluir={concluir}
         aoAdiar={(m) => tentar(() => acoes.adiarParaAmanha(m.id), `"${m.titulo}" foi para amanhã.`)}

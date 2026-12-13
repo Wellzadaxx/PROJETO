@@ -29,7 +29,8 @@ function montar(ficha) {
       return { ...a, xp, ...nivelPorXp(xp, 50) }
     }),
     sequencia: calcularSequencia(ficha?.dias ?? [], hojeISO()),
-    horasMes: ficha?.horas_mes ?? {}
+    horasMes: ficha?.horas_mes ?? {},
+    focoSemana: ficha?.foco_semana ?? {}
   }
 }
 

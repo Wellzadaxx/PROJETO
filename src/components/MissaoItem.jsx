@@ -23,7 +23,7 @@ function Alca(props) {
 }
 
 const MissaoItem = forwardRef(function MissaoItem(
-  { missao, aoIniciar, aoConcluir, aoEditar, propsAlca, estilo, arrastando = false },
+  { missao, aoIniciar, aoFocar, aoConcluir, aoEditar, propsAlca, estilo, arrastando = false },
   ref
 ) {
   const pausada = missao.status === 'pausada'
@@ -31,7 +31,8 @@ const MissaoItem = forwardRef(function MissaoItem(
   const q = quadrante(missao)
   const detalhes = [
     missao.estimativa_min ? `estimado ${formatarDuracao(missao.estimativa_min * 60)}` : null,
-    missao.tempo_gasto_seg > 0 ? `já feito: ${formatarDuracao(missao.tempo_gasto_seg)}` : null
+    missao.tempo_gasto_seg > 0 ? `já feito: ${formatarDuracao(missao.tempo_gasto_seg)}` : null,
+    missao.focos_feitos > 0 ? `${missao.focos_feitos} ${missao.focos_feitos === 1 ? 'foco' : 'focos'}` : null
   ].filter(Boolean)
 
   return (
@@ -71,6 +72,11 @@ const MissaoItem = forwardRef(function MissaoItem(
         <button type="button" className="botao botao-contorno" onClick={() => aoIniciar(missao)}>
           {pausada ? 'Retomar' : 'Iniciar'}
         </button>
+        {aoFocar && (
+          <button type="button" className="botao botao-contorno botao-focar" onClick={() => aoFocar(missao)} title="Bloco de foco com pausa no final" aria-label={`Focar em ${missao.titulo}`}>
+            Focar
+          </button>
+        )}
         <button type="button" className="botao-icone" aria-label={`Concluir ${missao.titulo}`} title="Concluir" onClick={() => aoConcluir(missao)}>
           <Check tamanho={18} />
         </button>
