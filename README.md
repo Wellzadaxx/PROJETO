@@ -182,6 +182,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Filtro **Grupo** no Hoje e no Quadro (com a opção "Sem grupo"); no Quadro, **Separar por grupo** mostra as missões sem dia em blocos por grupo
 - Na captura rápida, **#grupo** define o grupo (use _ no lugar de espaço: `#Folha_de_pedido`). "#123" não vira grupo
 - Um passo que vira missão herda o grupo da missão de origem
+- **Missão pausada no topo:** a missão pausada sobe para o início da fila e aparece no cartão do topo do Hoje e no assistente/widget com o botão **Retomar** (a última pausada vem primeiro)
 - **Versão** no fim da tela Personagem: data e hora em que o site foi publicado e o commit; no programa do Windows, também a versão do programa
 
 ## Próximas fases (opcionais)

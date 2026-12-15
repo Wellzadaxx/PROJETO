@@ -32,14 +32,14 @@ function aplicar(estado, tipo, args) {
       break
     case 'iniciar':
       missoes = fecharSessao(missoes, args.quando).map((m) =>
-        m.id === args.id ? { ...m, status: 'em_andamento' } : m.status === 'em_andamento' ? { ...m, status: 'pausada' } : m
+        m.id === args.id ? { ...m, status: 'em_andamento' } : m.status === 'em_andamento' ? { ...m, status: 'pausada', pausada_em: new Date().toISOString() } : m
       )
       sessaoAberta = { missao_id: args.id, inicio: args.quando }
       break
     case 'iniciar_foco': {
       // Sessão comum aberta nesta missão vira o começo do foco
       missoes = fecharSessao(missoes, args.quando).map((m) =>
-        m.id === args.id ? { ...m, status: 'em_andamento' } : m.status === 'em_andamento' ? { ...m, status: 'pausada' } : m
+        m.id === args.id ? { ...m, status: 'em_andamento' } : m.status === 'em_andamento' ? { ...m, status: 'pausada', pausada_em: new Date().toISOString() } : m
       )
       const fim = new Date(new Date(args.quando).getTime() + args.min * 60_000).toISOString()
       sessaoAberta = { id: args.sessaoLocal, missao_id: args.id, inicio: args.quando, foco: true, foco_fim: fim }
@@ -52,7 +52,7 @@ function aplicar(estado, tipo, args) {
       const completa = new Date(quando).getTime() >= fimFoco - 5000
       missoes = fecharSessao(missoes, quando).map((m) =>
         m.id === args.id
-          ? { ...m, status: m.status === 'em_andamento' ? 'pausada' : m.status, focos_feitos: (m.focos_feitos ?? 0) + (completa ? 1 : 0) }
+          ? { ...m, status: m.status === 'em_andamento' ? 'pausada' : m.status, pausada_em: m.status === 'em_andamento' ? new Date().toISOString() : m.pausada_em, focos_feitos: (m.focos_feitos ?? 0) + (completa ? 1 : 0) }
           : m
       )
       sessaoAberta = null
@@ -63,7 +63,7 @@ function aplicar(estado, tipo, args) {
         missoes = fecharSessao(missoes, args.quando)
         sessaoAberta = null
       }
-      missoes = missoes.map((m) => (m.id === args.id && m.status === 'em_andamento' ? { ...m, status: 'pausada' } : m))
+      missoes = missoes.map((m) => (m.id === args.id && m.status === 'em_andamento' ? { ...m, status: 'pausada', pausada_em: new Date().toISOString() } : m))
       break
     case 'concluir':
       if (sessaoAberta?.missao_id === args.id) {
@@ -259,7 +259,15 @@ export function useMissoes() {
   const { missoes, sessaoAberta } = estado
   const grupos = useMemo(() => {
     const emAndamento = missoes.find((m) => m.status === 'em_andamento') ?? null
-    const abertas = missoes.filter((m) => m.status === 'pendente' || m.status === 'pausada')
+    // Pausadas sobem para o topo (para continuar de onde parou); o resto segue a ordem da fila
+    const abertas = missoes
+      .filter((m) => m.status === 'pendente' || m.status === 'pausada')
+      .sort((a, b) => {
+        const pa = a.status === 'pausada', pb = b.status === 'pausada'
+        if (pa !== pb) return pa ? -1 : 1
+        // Entre as pausadas, a última pausada vem primeiro
+        return pa ? new Date(b.pausada_em ?? 0) - new Date(a.pausada_em ?? 0) : 0
+      })
     return {
       emAndamento,
       emergencias: abertas.filter((m) => m.emergencia),

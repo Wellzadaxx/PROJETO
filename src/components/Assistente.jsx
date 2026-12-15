@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Cronometro from './Cronometro.jsx'
 import Rank, { RANKS } from './Rank.jsx'
 import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
+import { formatarDuracao } from '../lib/tempo.js'
 import { formatarRestante } from '../lib/foco.js'
 
 function xpDe(m) {
@@ -43,6 +44,7 @@ export default function Assistente({
   const [texto, setTexto] = useState('')
   const [removendo, setRemovendo] = useState(null)
   const proximaDaFila = emergencias[0] ?? proximas[0] ?? null
+  const pausadaNaFila = proximaDaFila?.status === 'pausada'
   const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
   const emFoco = foco?.fase === 'foco' && foco.sessao?.missao_id === emAndamento?.id
   const emPausa = !emAndamento && foco?.fase === 'pausa'
@@ -169,14 +171,17 @@ export default function Assistente({
         ) : proximaDaFila ? (
           <>
             <div className="as-rotulos">
-              <span className={proximaDaFila.emergencia ? 'as-rotulo-brasa' : 'as-rotulo'}>
-                {proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA'} <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>
+              <span className={proximaDaFila.emergencia ? 'as-rotulo-brasa' : pausadaNaFila ? 'as-rotulo-azul' : 'as-rotulo'}>
+                {pausadaNaFila ? 'PAUSADA · CONTINUE DE ONDE PAROU' : proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA'}{' '}
+                {!pausadaNaFila && <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>}
               </span>
               {status}
             </div>
             <div className="as-titulo" title={proximaDaFila.titulo}>{proximaDaFila.titulo}</div>
             <div className="as-linha">
-              <span className="as-dica">Nenhuma missão em andamento</span>
+              <span className="as-dica">
+                {pausadaNaFila && proximaDaFila.tempo_gasto_seg > 0 ? `${formatarDuracao(proximaDaFila.tempo_gasto_seg)} feitos até agora` : 'Nenhuma missão em andamento'}
+              </span>
               <div className="as-botoes">
                 <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
                   <SetaBaixo tamanho={14} />
@@ -186,8 +191,8 @@ export default function Assistente({
                     Focar
                   </button>
                 )}
-                <button type="button" className="botao botao-contorno as-botao" onClick={() => aoIniciar(proximaDaFila)}>
-                  Iniciar
+                <button type="button" className={`botao ${pausadaNaFila ? 'botao-azul' : 'botao-contorno'} as-botao`} onClick={() => aoIniciar(proximaDaFila)}>
+                  {pausadaNaFila ? 'Retomar' : 'Iniciar'}
                 </button>
               </div>
             </div>
@@ -279,8 +284,19 @@ export default function Assistente({
                 <button type="button" className="as-seta" aria-label={`Descer ${m.titulo}`} disabled={i === proximas.length - 1} onClick={() => aoMover(m, 1)}>▼</button>
               </span>
               <Rank rank={m.rank} tamanho="pequeno" />
-              <span className="as-item-titulo" title={m.titulo}>{m.titulo}</span>
-              <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Iniciar ${m.titulo}`} title="Iniciar" onClick={() => aoIniciar(m)}>▶</button>
+              <span className="as-item-titulo" title={m.titulo}>
+                {m.status === 'pausada' && <span className="as-pausada" title="Pausada">❚❚ </span>}
+                {m.titulo}
+              </span>
+              <button
+                type="button"
+                className={`botao-icone as-icone-pequeno ${m.status === 'pausada' ? 'as-icone-retomar' : ''}`}
+                aria-label={`${m.status === 'pausada' ? 'Retomar' : 'Iniciar'} ${m.titulo}`}
+                title={m.status === 'pausada' ? 'Retomar' : 'Iniciar'}
+                onClick={() => aoIniciar(m)}
+              >
+                ▶
+              </button>
               {aoFocar && (
                 <button type="button" className="botao-icone as-icone-pequeno as-icone-foco" aria-label={`Focar em ${m.titulo}`} title="Focar" onClick={() => aoFocar(m)}>◎</button>
               )}

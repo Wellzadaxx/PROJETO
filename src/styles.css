@@ -960,3 +960,8 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .filtro-grupo + .filtro-pedido { margin-left: 0; }
 .linha-versao { margin: 4px 0 0; text-align: center; font-size: 0.85rem; color: var(--texto-fraco, #8a7f6a); }
 .linha-versao .rotulo { margin-right: 6px; }
+
+/* Missão pausada no topo */
+.em-andamento-pausada { border-style: solid; }
+.as-pausada { color: var(--azul-texto); font-size: 0.8em; }
+.as-icone-retomar { color: var(--azul-texto); border-color: var(--azul-texto); }

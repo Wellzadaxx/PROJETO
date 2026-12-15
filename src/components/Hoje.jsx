@@ -595,6 +595,8 @@ export default function Hoje({ usuario }) {
                 aoFocar={handlers.aoFocar}
                 aoAbrirFoco={() => setTelaFoco(true)}
                 avisar={avisar}
+                pausada={proximas.find((m) => m.status === 'pausada') ?? null}
+                aoRetomar={handlers.aoIniciar}
               />
 
               <section aria-label="Próximas missões" className="lista-secao">

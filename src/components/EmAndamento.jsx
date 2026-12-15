@@ -7,7 +7,7 @@ import { CicloFoco } from './TelaFoco.jsx'
 import ListaSubtarefas from './ListaSubtarefas.jsx'
 
 // Cartão do topo da tela Hoje: missão em andamento (com ou sem foco) ou a pausa entre focos.
-export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir, aoFocar, aoAbrirFoco, avisar }) {
+export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir, aoFocar, aoAbrirFoco, avisar, pausada, aoRetomar }) {
   const emFoco = foco?.fase === 'foco' && foco.sessao?.missao_id === missao?.id
 
   if (!missao && foco?.fase === 'pausa') {
@@ -31,6 +31,30 @@ export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir
               {p.acabou ? 'Voltar ao foco' : 'Pular pausa'}
             </button>
           )}
+        </div>
+      </section>
+    )
+  }
+
+  if (!missao && pausada) {
+    return (
+      <section className="em-andamento em-andamento-pausada" aria-label="Missão pausada">
+        <div className="em-andamento-texto">
+          <span className="rotulo rotulo-azul">PAUSADA · CONTINUE DE ONDE PAROU</span>
+          <div className="em-andamento-titulo">{pausada.titulo}</div>
+          <div className="em-andamento-meta">
+            {[`Rank ${pausada.rank}`, pausada.grupo, pausada.tempo_gasto_seg > 0 ? `${formatarDuracao(pausada.tempo_gasto_seg)} feitos` : null].filter(Boolean).join(' · ')}
+          </div>
+        </div>
+        <div className="em-andamento-botoes">
+          {aoFocar && (
+            <button type="button" className="botao botao-contorno" onClick={() => aoFocar(pausada)}>
+              Focar
+            </button>
+          )}
+          <button type="button" className="botao botao-azul" onClick={() => aoRetomar(pausada)}>
+            Retomar
+          </button>
         </div>
       </section>
     )
