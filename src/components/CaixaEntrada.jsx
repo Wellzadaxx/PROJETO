@@ -18,7 +18,7 @@ export default function CaixaEntrada({ caixa, avisar, aoOrganizar }) {
         )}
       </div>
       <p className="texto-suave secao-ajuda">
-        Anote na hora do pedido e organize depois. Itens da caixa não contam no limite 1-3-5. No Windows: Ctrl+Shift+Espaço de qualquer programa.
+        Anote na hora do pedido e organize depois. Itens da caixa não contam no limite do dia. No Windows: Ctrl+Shift+Espaço de qualquer programa.
       </p>
       <CapturaRapida autoFocus={false} rotulo="ANOTAR NA CAIXA" aoAnotar={(item) => avisar(item.enviado ? 'Anotado na caixa.' : 'Anotado na caixa (sem internet: sobe quando a conexão voltar).')} />
       {!carregando && itens.length > 0 && (

@@ -1,12 +1,25 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 
 // O app é publicado em https://wellzadaxx.github.io/PROJETO/
 const base = '/PROJETO/'
 
+// Versão do site: momento da publicação + commit (mostrado no fim do Personagem)
+function commitAtual() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'local'
+  }
+}
+const VERSAO_SITE = { publicado: new Date().toISOString(), commit: commitAtual() }
+
 export default defineConfig({
   base,
+  define: { __VERSAO_SITE__: JSON.stringify(VERSAO_SITE) },
   plugins: [
     react(),
     VitePWA({

@@ -319,7 +319,7 @@ export default function Assistente({
           <button
             type="button"
             className="botao botao-contorno as-botao as-caixa"
-            title="Anotar na Caixa de entrada para organizar depois (@nome, !hoje, !amanhã)"
+            title="Anotar na Caixa de entrada para organizar depois (@nome, #grupo, !hoje, !amanhã)"
             disabled={!texto.trim()}
             onClick={async () => {
               if (await aoAnotar(texto)) setTexto('')

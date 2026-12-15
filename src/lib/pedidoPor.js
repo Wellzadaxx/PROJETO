@@ -5,47 +5,49 @@ import { progressoPassos } from './subtarefas.js'
 
 const CHAVE = 'dm-nomes-pedido-v1'
 
-function guardados() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) || '[]')
-  } catch {
-    return []
-  }
-}
-
 // Nomes distintos (mais usados primeiro), para o campo e o filtro do Quadro
-export function contarNomes(missoes) {
+export function contarNomes(missoes, coluna = 'pedido_por') {
   const contagem = {}
   for (const m of missoes) {
-    const n = m.pedido_por?.trim()
+    const n = m[coluna]?.trim()
     if (n) contagem[n] = (contagem[n] ?? 0) + 1
   }
   return Object.keys(contagem).sort((a, b) => contagem[b] - contagem[a] || a.localeCompare(b, 'pt-BR'))
 }
 
-export function useNomesPedidoPor() {
-  const [nomes, setNomes] = useState(guardados)
+// Valores já usados numa coluna de texto das missões (pedido_por, grupo), mais usados primeiro
+function useValoresUsados(coluna, chave) {
+  const [nomes, setNomes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(chave) || '[]')
+    } catch {
+      return []
+    }
+  })
   useEffect(() => {
     if (!navigator.onLine) return
     supabase
       .from('missoes')
-      .select('pedido_por')
-      .not('pedido_por', 'is', null)
+      .select(coluna)
+      .not(coluna, 'is', null)
       .order('criada_em', { ascending: false })
       .limit(500)
       .then(({ data }) => {
         if (!data) return
-        const lista = contarNomes(data)
+        const lista = contarNomes(data, coluna)
         setNomes(lista)
         try {
-          localStorage.setItem(CHAVE, JSON.stringify(lista.slice(0, 50)))
+          localStorage.setItem(chave, JSON.stringify(lista.slice(0, 50)))
         } catch {
           // sem armazenamento: só nesta sessão
         }
       })
-  }, [])
+  }, [coluna, chave])
   return nomes
 }
+
+export const useNomesPedidoPor = () => useValoresUsados('pedido_por', CHAVE)
+export const useGruposUsados = () => useValoresUsados('grupo', 'dm-grupos-v1')
 
 // Mensagem pronta para avisar quem pediu
 export function textoAvisoEntrega(missao) {

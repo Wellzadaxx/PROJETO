@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ListaSubtarefas from './ListaSubtarefas.jsx'
-import { useNomesPedidoPor } from '../lib/pedidoPor.js'
+import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
 import { isoParaCampoDataHora, juntarDataHora } from '../lib/tempo.js'
 
@@ -20,6 +20,8 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir, ao
   const [notas, setNotas] = useState(missao.notas ?? '')
   const [pedidoPor, setPedidoPor] = useState(missao.pedido_por ?? '')
   const nomes = useNomesPedidoPor()
+  const [grupo, setGrupo] = useState(missao.grupo ?? '')
+  const grupos = useGruposUsados()
   const [avisoPassos, setAvisoPassos] = useState('')
   const [lembrarEm, setLembrarEm] = useState(isoParaCampoDataHora(missao.lembrar_em))
   // Se o lembrete era "no horário da missão" (ou não existia), ele acompanha o dia e a hora
@@ -60,6 +62,7 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir, ao
       prazo: prazo || null,
       notas: notas.trim() || null,
       pedido_por: pedidoPor.trim().slice(0, 60) || null,
+      grupo: grupo.trim().slice(0, 40) || null,
       lembrar_em: lembrarEm ? new Date(lembrarEm).toISOString() : null
     })
     setSalvando(false)
@@ -145,15 +148,26 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir, ao
             EMERGÊNCIA
           </label>
         </div>
-        <label className="campo">
-          <span className="rotulo">PEDIDO POR (OPCIONAL)</span>
-          <input type="text" maxLength={60} list="nomes-pedido-por" value={pedidoPor} placeholder="Quem pediu? Ex.: Carlos, setor de vendas" onChange={(e) => setPedidoPor(e.target.value)} />
-          <datalist id="nomes-pedido-por">
-            {nomes.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-        </label>
+        <div className="linha-campos">
+          <label className="campo">
+            <span className="rotulo">GRUPO (OPCIONAL)</span>
+            <input type="text" maxLength={40} list="grupos-editar" value={grupo} placeholder="Ex.: Atendimento, Gestão, Folha de pedido" onChange={(e) => setGrupo(e.target.value)} />
+            <datalist id="grupos-editar">
+              {grupos.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </label>
+          <label className="campo">
+            <span className="rotulo">PEDIDO POR (OPCIONAL)</span>
+            <input type="text" maxLength={60} list="nomes-pedido-por" value={pedidoPor} placeholder="Quem pediu? Ex.: Carlos" onChange={(e) => setPedidoPor(e.target.value)} />
+            <datalist id="nomes-pedido-por">
+              {nomes.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </label>
+        </div>
         <label className="campo">
           <span className="rotulo">LEMBRAR EM (OPCIONAL)</span>
           <span className="campo-com-botao">

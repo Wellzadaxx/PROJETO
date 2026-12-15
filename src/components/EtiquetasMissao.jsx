@@ -22,3 +22,12 @@ export function EtiquetaPedido({ missao }) {
     </span>
   )
 }
+
+export function EtiquetaGrupo({ missao }) {
+  if (!missao.grupo) return null
+  return (
+    <span className="etiqueta etiqueta-grupo" title={`Grupo: ${missao.grupo}`}>
+      ◆ {missao.grupo}
+    </span>
+  )
+}

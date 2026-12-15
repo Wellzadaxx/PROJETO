@@ -51,7 +51,7 @@ export function useQuadro() {
     avisarMudanca('missoes')
   }
 
-  // Agendadas de um dia (para conferir o limite 1-3-5 daquele dia)
+  // Agendadas de um dia (para conferir o limite do dia daquele dia)
   const usoDaData = useCallback(
     (data, ignorarId = null) => usoDoDia(agendadas.filter((m) => m.data_planejada === data), ignorarId),
     [agendadas]
@@ -68,7 +68,7 @@ export function useQuadro() {
   }, [agendadas])
 
   const acoes = {
-    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo, pedido_por }) =>
+    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo, pedido_por, grupo }) =>
       executar(
         supabase.from('missoes').insert({
           titulo,
@@ -79,6 +79,7 @@ export function useQuadro() {
           emergencia: false,
           prazo: prazo || null,
           pedido_por: pedido_por?.trim().slice(0, 60) || null,
+          grupo: grupo?.trim().slice(0, 40) || null,
           data_planejada: null,
           ordem: 0
         })

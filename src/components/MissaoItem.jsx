@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { EtiquetaPassos, EtiquetaPedido } from './EtiquetasMissao.jsx'
+import { EtiquetaGrupo, EtiquetaPassos, EtiquetaPedido } from './EtiquetasMissao.jsx'
 import Rank, { RANKS } from './Rank.jsx'
 import { Check, Lapis } from './Icones.jsx'
 import { dataHoraCurta, formatarDuracao, hojeISO, juntarDataHora } from '../lib/tempo.js'
@@ -45,6 +45,7 @@ const MissaoItem = forwardRef(function MissaoItem(
         <div className="missao-meta">
           <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>
           {missao.contexto && <span className="contexto">{missao.contexto}</span>}
+          <EtiquetaGrupo missao={missao} />
           <EtiquetaPedido missao={missao} />
           <EtiquetaPassos missao={missao} />
           {missao.recorrencia_id && (

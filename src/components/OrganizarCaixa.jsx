@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { hojeISO, nomeDoDiaFrase } from '../lib/tempo.js'
 import { SelectContexto, SelectPixel, SelectRank } from './SelectPixel.jsx'
-import { useNomesPedidoPor } from '../lib/pedidoPor.js'
+import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 
 // Organiza a Caixa de entrada um item por vez: define rank, contexto e prioridade,
 // e escolhe o destino (Hoje, um dia, Quadro, passo de outra missão, ou apagar).
@@ -56,13 +56,15 @@ export default function OrganizarCaixa({ itens, inicialId, caixa, conferirDia, a
 // Um item por vez: o estado do formulário nasce com o item (key = id), sem sobras do anterior
 function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudarHoje, proximo, fechar }) {
   const nomes = useNomesPedidoPor()
+  const grupos = useGruposUsados()
   const [campos, setCampos] = useState(() => ({
     titulo: item.titulo,
     rank: item.rank ?? 'C',
     contexto: item.contexto ?? '',
     importante: item.importante ?? true,
     urgente: item.urgente ?? false,
-    pedido_por: item.pedido_por ?? ''
+    pedido_por: item.pedido_por ?? '',
+    grupo: item.grupo ?? ''
   }))
   const [modo, setModo] = useState(null) // 'dia' | 'passo' | 'apagar'
   const [data, setData] = useState(item.dia_sugerido && item.dia_sugerido > hojeISO() ? item.dia_sugerido : '')
@@ -80,7 +82,8 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
     contexto: campos.contexto || null,
     importante: campos.importante,
     urgente: campos.urgente,
-    pedido_por: campos.pedido_por.trim().slice(0, 60) || null
+    pedido_por: campos.pedido_por.trim().slice(0, 60) || null,
+    grupo: campos.grupo.trim().slice(0, 40) || null
   })
 
   async function rodar(fn, mensagem) {
@@ -145,6 +148,15 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
             <input type="text" maxLength={60} list="nomes-pedido-caixa" value={campos.pedido_por} onChange={(e) => mudar('pedido_por', e.target.value)} />
             <datalist id="nomes-pedido-caixa">
               {nomes.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </label>
+          <label className="campo">
+            <span className="rotulo">GRUPO</span>
+            <input type="text" maxLength={40} list="grupos-caixa" value={campos.grupo} placeholder="Opcional" onChange={(e) => mudar('grupo', e.target.value)} />
+            <datalist id="grupos-caixa">
+              {grupos.map((n) => (
                 <option key={n} value={n} />
               ))}
             </datalist>

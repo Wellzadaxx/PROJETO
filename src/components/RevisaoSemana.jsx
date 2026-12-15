@@ -397,7 +397,7 @@ export default function RevisaoSemana({ revisoes, caixa, avisar, aoFechar, aoCon
                 <div className="revisao-dia-topo">
                   <span className="rotulo">{dataCurta(d).toUpperCase()}</span>
                   <span className="revisao-uso">
-                    {['A', 'B', 'C'].map((r) => (
+                    {['S', 'A', 'B', 'C'].map((r) => (
                       <span key={r} className={uso[r] >= LIMITES[r] ? 'uso-cheio' : ''}>
                         {r} {uso[r]}/{LIMITES[r]}
                       </span>

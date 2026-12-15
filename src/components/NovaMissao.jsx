@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
-import { useNomesPedidoPor } from '../lib/pedidoPor.js'
+import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 
-const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '', pedido_por: '' }
+const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '', pedido_por: '', grupo: '' }
 
 // `comPrazo` mostra o campo de prazo; `semEmergencia` esconde a opção Emergência (ex.: no Quadro).
 export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar', comPrazo = false, comPedido = false, semEmergencia = false, idTitulo }) {
   const [dados, setDados] = useState(INICIAL)
   const [enviando, setEnviando] = useState(false)
   const nomes = useNomesPedidoPor()
+  const grupos = useGruposUsados()
   const mudar = (campo, valor) => setDados((d) => ({ ...d, [campo]: valor }))
 
   function marcarEmergencia(valor) {
@@ -21,7 +22,8 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
     const titulo = dados.titulo.trim()
     if (!titulo) return
     setEnviando(true)
-    const limpar = () => setDados((d) => ({ ...INICIAL, rank: d.rank, contexto: d.contexto }))
+    // Rank, contexto e grupo ficam para a próxima (várias tarefas do mesmo grupo seguidas)
+    const limpar = () => setDados((d) => ({ ...INICIAL, rank: d.rank, contexto: d.contexto, grupo: d.grupo }))
     const ok = await aoAdicionar({ ...dados, titulo }, limpar)
     setEnviando(false)
     if (ok !== false) limpar()
@@ -62,6 +64,15 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
           </label>
         </div>
       </div>
+      <label className="campo">
+        <span className="rotulo">GRUPO</span>
+        <input type="text" maxLength={40} list="grupos-novo" placeholder="Opcional" value={dados.grupo} onChange={(e) => mudar('grupo', e.target.value)} />
+        <datalist id="grupos-novo">
+          {grupos.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      </label>
       {comPrazo && (
         <label className="campo">
           <span className="rotulo">PRAZO (OPCIONAL)</span>

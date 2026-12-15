@@ -60,7 +60,7 @@ async function confirmar(promessa) {
   return data
 }
 
-// Salva a edição de uma missão aberta pelo Mural, respeitando o limite 1-3-5 do dia escolhido.
+// Salva a edição de uma missão aberta pelo Mural, respeitando o limite do dia do dia escolhido.
 // Devolve true ou uma mensagem de erro (como as outras telas).
 export async function salvarMissaoDoMural(original, campos) {
   try {

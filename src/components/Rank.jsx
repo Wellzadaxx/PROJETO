@@ -1,4 +1,5 @@
 export const RANKS = {
+  S: { nome: 'Extrema', xp: 100 },
   A: { nome: 'Grande', xp: 50 },
   B: { nome: 'Média', xp: 25 },
   C: { nome: 'Pequena', xp: 10 }

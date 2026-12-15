@@ -39,6 +39,8 @@ import RecadoAmanha from './RecadoAmanha.jsx'
 import RevisaoSemana from './RevisaoSemana.jsx'
 import CartaoRevisao from './CartaoRevisao.jsx'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
+import FiltroGrupo from './FiltroGrupo.jsx'
+import { SEM_GRUPO, gruposDaLista, passaGrupo } from '../lib/grupos.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -55,6 +57,7 @@ export default function Hoje({ usuario }) {
     setMenuMural(false)
   }
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
+  const [filtroGrupo, setFiltroGrupo] = useState('') // grupo ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
   const personagem = usePersonagem()
   const flutuante = useJanelaFlutuante()
@@ -192,7 +195,7 @@ export default function Hoje({ usuario }) {
     return () => window.removeEventListener('keydown', tecla)
   }, [])
 
-  // Focar numa missão do Quadro ou do Mural: traz para hoje (respeitando o 1-3-5) e começa o foco
+  // Focar numa missão do Quadro ou do Mural: traz para hoje (respeitando o limite do dia) e começa o foco
   useEffect(() => {
     async function ouvir(e) {
       const id = e.detail?.missaoId
@@ -253,13 +256,16 @@ export default function Hoje({ usuario }) {
   const total = abertas.length + concluidas.length
   const tempoHoje = concluidas.reduce((s, m) => s + m.tempo_gasto_seg, 0)
   const progresso = total ? Math.round((concluidas.length / total) * 100) : 0
-  const filtrar = (lista) => (filtro ? lista.filter((m) => m.contexto === filtro) : lista)
+  const gruposHoje = gruposDaLista(abertas)
+  const grupoAtivo = filtroGrupo === SEM_GRUPO || gruposHoje.includes(filtroGrupo) ? filtroGrupo : ''
+  const filtrando = Boolean(filtro || grupoAtivo)
+  const filtrar = (lista) => (filtrando ? lista.filter((m) => (!filtro || m.contexto === filtro) && passaGrupo(m, grupoAtivo)) : lista)
   const emergenciasVisiveis = filtrar(emergencias)
   const proximasVisiveis = filtrar(proximas)
   const contagemQuadrantes = Object.fromEntries(Object.keys(QUADRANTES).map((q) => [q, 0]))
   for (const m of abertas) contagemQuadrantes[quadrante(m)] += 1
 
-  // Adiciona respeitando o limite 1-3-5. `limpar` esvazia o formulário.
+  // Adiciona respeitando o limite do dia. `limpar` esvazia o formulário.
   async function adicionar(dados, limpar) {
     if (!cabeNoDia(dados.rank, dados.emergencia, uso)) {
       avisar(
@@ -276,7 +282,7 @@ export default function Hoje({ usuario }) {
       return false
     }
     const ok = await tentar(() => acoes.adicionar(dados), dados.emergencia ? 'Missão de Emergência registrada.' : 'Nova missão registrada.')
-    if (ok && dados.emergencia && dados.rank === 'A') {
+    if (ok && dados.emergencia && (dados.rank === 'A' || dados.rank === 'S')) {
       const pequena = proximas.find((m) => m.rank === 'C' && m.status === 'pendente')
       if (pequena) {
         avisar(`Emergência grande no dia. Quer adiar "${pequena.titulo}" para amanhã?`, 'sistema', {
@@ -552,6 +558,7 @@ export default function Hoje({ usuario }) {
                     {c || 'Todos'}
                   </button>
                 ))}
+                <FiltroGrupo grupos={gruposHoje} valor={grupoAtivo} aoMudar={setFiltroGrupo} />
               </div>
 
               {emergenciasVisiveis.map((m) => (
@@ -593,7 +600,7 @@ export default function Hoje({ usuario }) {
               <section aria-label="Próximas missões" className="lista-secao">
                 <div className="lista-cabecalho">
                   <h2 className="rotulo">PRÓXIMAS · ARRASTE PELA ALÇA PARA REORDENAR</h2>
-                  {proximas.length > 1 && !filtro && (
+                  {proximas.length > 1 && !filtrando && (
                     <button
                       type="button"
                       className="botao botao-contorno botao-pequeno"
@@ -606,8 +613,8 @@ export default function Hoje({ usuario }) {
                 {carregando ? (
                   <p className="texto-suave">Carregando missões…</p>
                 ) : proximasVisiveis.length === 0 ? (
-                  <p className="vazio">{filtro ? `Nenhuma missão de ${filtro} na fila.` : 'Nenhuma missão na fila. Adicione a primeira abaixo.'}</p>
-                ) : filtro ? (
+                  <p className="vazio">{grupoAtivo ? 'Nenhuma missão deste grupo na fila.' : filtro ? `Nenhuma missão de ${filtro} na fila.` : 'Nenhuma missão na fila. Adicione a primeira abaixo.'}</p>
+                ) : filtrando ? (
                   <ul className="lista">
                     {proximasVisiveis.map((m) => (
                       <MissaoItem key={m.id} missao={m} {...handlers} />

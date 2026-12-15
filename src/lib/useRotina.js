@@ -49,7 +49,7 @@ export function useRotina() {
     return recorrencias.filter((r) => r.ativa && r.dias_semana.includes(dia))
   }, [recorrencias])
 
-  // Uso do limite 1-3-5 amanhã (as Diárias têm limite próprio e não entram aqui)
+  // Uso do limite do dia amanhã (as Diárias têm limite próprio e não entram aqui)
   const usoAmanha = useMemo(() => usoDoDia(missoesAmanha), [missoesAmanha])
 
   const acoes = {

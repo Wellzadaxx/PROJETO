@@ -1,9 +1,11 @@
-// Regras de priorização: limite 1-3-5 e Matriz de Eisenhower.
+// Regras de priorização: limite do dia por rank e Matriz de Eisenhower.
 
 // Quantas missões de cada rank cabem num dia (Emergências e Diárias ficam fora).
-export const LIMITES = { A: 1, B: 3, C: 5 }
+// S = esforço extremo (só uma por dia).
+export const LIMITES = { S: 1, A: 3, B: 6, C: 10 }
+export const TEXTO_LIMITES = 'S 1 · A 3 · B 6 · C 10'
 
-// As Missões Diárias têm um limite próprio por dia da semana, separado do 1-3-5.
+// As Missões Diárias têm um limite próprio por dia da semana, separado do limite por rank.
 export const LIMITE_DIARIAS = 3
 
 export const QUADRANTES = {
@@ -23,7 +25,7 @@ export function quadrante(m) {
 // Conta quantas missões de cada rank já ocupam o dia (Emergências e Diárias não contam).
 // `ignorarId` serve para a edição: a própria missão não conta contra ela mesma.
 export function usoDoDia(missoesDoDia, ignorarId = null) {
-  const uso = { A: 0, B: 0, C: 0 }
+  const uso = { S: 0, A: 0, B: 0, C: 0 }
   for (const m of missoesDoDia) {
     if (m.emergencia || m.recorrencia_id || m.id === ignorarId) continue
     uso[m.rank] += 1
@@ -35,7 +37,7 @@ export function cabeNoDia(rank, emergencia, uso) {
   return emergencia || uso[rank] < LIMITES[rank]
 }
 
-const PESO_RANK = { A: 0, B: 1, C: 2 }
+const PESO_RANK = { S: -1, A: 0, B: 1, C: 2 }
 
 // Ordem sugerida: quadrante (Fazer agora primeiro), depois rank (A, B, C),
 // depois quem foi criada antes.

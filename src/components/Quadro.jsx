@@ -12,7 +12,9 @@ import EditarMissao from './EditarMissao.jsx'
 import Rank from './Rank.jsx'
 import { Lapis } from './Icones.jsx'
 import EtiquetaPrazo from './EtiquetaPrazo.jsx'
-import { EtiquetaPassos, EtiquetaPedido } from './EtiquetasMissao.jsx'
+import { EtiquetaGrupo, EtiquetaPassos, EtiquetaPedido } from './EtiquetasMissao.jsx'
+import FiltroGrupo from './FiltroGrupo.jsx'
+import { SEM_GRUPO, gruposDaLista, passaGrupo, separarPorGrupo, usePreferenciaLocal } from '../lib/grupos.js'
 import { SelectPixel } from './SelectPixel.jsx'
 import { contarNomes } from '../lib/pedidoPor.js'
 
@@ -24,6 +26,7 @@ function Meta({ m }) {
     <div className="missao-meta">
       {q !== 'agendar' && <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>}
       {m.contexto && <span className="contexto">{m.contexto}</span>}
+      <EtiquetaGrupo missao={m} />
       <EtiquetaPedido missao={m} />
       <EtiquetaPassos missao={m} />
       {m.hora_planejada && <span className="etiqueta etiqueta-azul">ÀS {horaCurta(m.hora_planejada)}</span>}
@@ -34,13 +37,15 @@ function Meta({ m }) {
 }
 
 // Quadro de Missões: lista de tudo o que precisa ser feito uma vez, sem dia marcado.
-// Daqui você escolhe o dia (e a hora) de cada missão, respeitando o limite 1-3-5.
+// Daqui você escolhe o dia (e a hora) de cada missão, respeitando o limite do dia.
 const focarNaMissao = (m) => window.dispatchEvent(new CustomEvent(EVENTO_FOCAR, { detail: { missaoId: m.id } }))
 
 export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) {
   const { semData, porDia, usoDaData, carregando, erro, acoes } = useQuadro()
   const [filtro, setFiltro] = useState('')
   const [pedido, setPedido] = useState('')
+  const [grupo, setGrupo] = useState('')
+  const [separar, setSeparar] = usePreferenciaLocal('dm-quadro-separar-grupo', true)
   const [agendando, setAgendando] = useState(null)
   const [editando, setEditando] = useState(null)
   const [organizando, setOrganizando] = useState(null) // id do item da caixa
@@ -51,7 +56,9 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) 
   const nomes = contarNomes(todas)
   // "Pedidos de…": um nome que sumiu (todas concluídas) deixa de filtrar
   const pedidoAtivo = nomes.includes(pedido) ? pedido : ''
-  const passa = (m) => (!filtro || m.contexto === filtro) && (!pedidoAtivo || m.pedido_por?.trim() === pedidoAtivo)
+  const grupos = gruposDaLista(todas)
+  const grupoAtivo = grupo === SEM_GRUPO || grupos.includes(grupo) ? grupo : ''
+  const passa = (m) => (!filtro || m.contexto === filtro) && (!pedidoAtivo || m.pedido_por?.trim() === pedidoAtivo) && passaGrupo(m, grupoAtivo)
   const visiveis = semData.filter(passa)
   const diasVisiveis = porDia.map((g) => ({ ...g, missoes: g.missoes.filter(passa) })).filter((g) => g.missoes.length > 0)
 
@@ -131,6 +138,7 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) 
             {c || 'Todos'}
           </button>
         ))}
+        <FiltroGrupo grupos={grupos} valor={grupoAtivo} aoMudar={setGrupo} />
         {nomes.length > 0 && (
           <label className="filtro-pedido">
             <span className="rotulo">PEDIDOS DE</span>
@@ -149,19 +157,34 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) 
       {erro && <p className="msg msg-erro" role="alert">Não consegui carregar o Quadro: {erro}</p>}
 
       <section className="painel-secao" aria-labelledby="titulo-sem-dia">
-        <h2 id="titulo-sem-dia" className="secao-titulo secao-titulo-menor">
-          Sem dia marcado <span className="contador">{visiveis.length}</span>
-        </h2>
+        <div className="secao-titulo-linha">
+          <h2 id="titulo-sem-dia" className="secao-titulo secao-titulo-menor">
+            Sem dia marcado <span className="contador">{visiveis.length}</span>
+          </h2>
+          {grupos.length > 0 && !grupoAtivo && (
+            <label className="alternar-grupo">
+              <input type="checkbox" checked={separar} onChange={(e) => setSeparar(e.target.checked)} />
+              <span>Separar por grupo</span>
+            </label>
+          )}
+        </div>
         <p className="texto-suave secao-ajuda">
           Prazo mais perto aparece primeiro. Quando decidir quando fazer, toque em Agendar.
         </p>
         {carregando ? (
           <p className="texto-suave">Carregando…</p>
         ) : visiveis.length === 0 ? (
-          <p className="vazio">{pedidoAtivo ? `Nada pedido por ${pedidoAtivo} sem dia marcado.` : filtro ? `Nada de ${filtro} no Quadro.` : 'O Quadro está vazio. Guarde aqui tudo o que precisa fazer.'}</p>
+          <p className="vazio">{pedidoAtivo ? `Nada pedido por ${pedidoAtivo} sem dia marcado.` : grupoAtivo ? 'Nada deste grupo sem dia marcado.' : filtro ? `Nada de ${filtro} no Quadro.` : 'O Quadro está vazio. Guarde aqui tudo o que precisa fazer.'}</p>
         ) : (
+          (separar && grupos.length > 0 && !grupoAtivo ? separarPorGrupo(visiveis) : [{ grupo: null, missoes: visiveis }]).map((bloco) => (
+          <div key={bloco.grupo ?? 'todas'} className={bloco.grupo === null ? undefined : 'bloco-grupo'}>
+          {bloco.grupo !== null && (
+            <h3 className="rotulo bloco-grupo-titulo">
+              {bloco.grupo ? `◆ ${bloco.grupo.toUpperCase()}` : 'SEM GRUPO'} <span className="contador">{bloco.missoes.length}</span>
+            </h3>
+          )}
           <ul className="lista">
-            {visiveis.map((m) => (
+            {bloco.missoes.map((m) => (
               <li key={m.id} className={`missao ${situacaoDoPrazo(m.prazo)?.tipo === 'vencido' ? 'missao-vencida' : ''}`}>
                 <Rank rank={m.rank} />
                 <div className="missao-texto">
@@ -182,6 +205,8 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) 
               </li>
             ))}
           </ul>
+          </div>
+          ))
         )}
       </section>
 

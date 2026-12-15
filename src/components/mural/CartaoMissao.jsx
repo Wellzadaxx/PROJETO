@@ -1,5 +1,5 @@
 import Rank from '../Rank.jsx'
-import { EtiquetaPassos, EtiquetaPedido } from '../EtiquetasMissao.jsx'
+import { EtiquetaGrupo, EtiquetaPassos, EtiquetaPedido } from '../EtiquetasMissao.jsx'
 import EtiquetaPrazo from '../EtiquetaPrazo.jsx'
 import { horaCurta } from '../../lib/contextos.js'
 import { dataCurta, hojeISO, nomeDoDia } from '../../lib/tempo.js'
@@ -50,6 +50,7 @@ export default function CartaoMissao({ missao, modo = 'icone', carregando }) {
         {missao.status !== 'concluida' && <span className="etiqueta">{quandoDaMissao(missao)}</span>}
         {missao.status !== 'concluida' && <EtiquetaPrazo prazo={missao.prazo} />}
         {missao.contexto && <span className="contexto">{missao.contexto}</span>}
+        <EtiquetaGrupo missao={missao} />
         <EtiquetaPedido missao={missao} />
         <EtiquetaPassos missao={missao} />
       </div>

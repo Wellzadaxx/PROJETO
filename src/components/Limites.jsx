@@ -1,6 +1,6 @@
 import { LIMITES } from '../lib/prioridade.js'
 
-// Chips "A · 0/1  B · 2/3  C · 1/5" do limite 1-3-5 de um dia.
+// Chips "S · 0/1  A · 0/3  B · 2/6  C · 1/10" do limite do dia de um dia.
 // `extra` acrescenta chips no fim (ex.: o contador de Diárias).
 export default function Limites({ uso, rotulo, destaque = null, extra = null }) {
   return (

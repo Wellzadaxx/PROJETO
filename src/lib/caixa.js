@@ -13,10 +13,16 @@ export const DIAS_PARADO = 2
 // @nome aceita letras, números, ponto e hífen; "_" vira espaço (@Ana_Paula → Ana Paula).
 export function interpretarCaptura(texto) {
   let pedido_por = null
+  let grupo = null
   let dia = null
   const titulo = (texto ?? '')
     .replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, (_, espaco, nome) => {
       pedido_por = nome.replace(/_/g, ' ').slice(0, 60)
+      return espaco
+    })
+    // #Grupo (começa com letra, para não pegar "#123"); _ vira espaço: #Folha_de_pedido
+    .replace(/(^|\s)#(\p{L}[\p{L}\p{N}._-]*)/gu, (_, espaco, nome) => {
+      grupo = nome.replace(/_/g, ' ').slice(0, 40)
       return espaco
     })
     .replace(/(^|\s)!(hoje|amanh[ãa])(?=\s|$)/giu, (_, espaco, palavra) => {
@@ -26,17 +32,18 @@ export function interpretarCaptura(texto) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 200)
-  return { titulo, pedido_por, dia_sugerido: dia === 'hoje' ? hojeISO() : dia === 'amanha' ? amanhaISO() : null, dia }
+  return { titulo, pedido_por, grupo, dia_sugerido: dia === 'hoje' ? hojeISO() : dia === 'amanha' ? amanhaISO() : null, dia }
 }
 
 // Anota na caixa. Devolve o item criado (na hora, mesmo sem internet).
 export async function anotarNaCaixa(texto) {
-  const { titulo, pedido_por, dia_sugerido } = interpretarCaptura(texto)
+  const { titulo, pedido_por, grupo, dia_sugerido } = interpretarCaptura(texto)
   if (!titulo) throw new Error('Escreva o que precisa ser feito.')
   const linha = {
     id: crypto.randomUUID(),
     titulo,
     pedido_por,
+    grupo,
     dia_sugerido,
     na_caixa: true,
     data_planejada: null,
@@ -66,7 +73,7 @@ export function useCaixa() {
     }
     const { data, error } = await supabase
       .from('missoes')
-      .select('id, titulo, pedido_por, dia_sugerido, criada_em, rank, contexto, importante, urgente, notas')
+      .select('id, titulo, pedido_por, grupo, dia_sugerido, criada_em, rank, contexto, importante, urgente, notas')
       .eq('na_caixa', true)
       .order('criada_em', { ascending: true })
     if (!error) {

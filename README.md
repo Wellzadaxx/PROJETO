@@ -17,7 +17,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 ## Fase 2: priorização
 
-- **Limite 1-3-5 por dia:** 1 missão grande (A), 3 médias (B) e 5 pequenas (C)
+- **Limite por dia:** 1 missão extrema (S), 3 grandes (A), 6 médias (B) e 10 pequenas (C)
 - Ao passar do limite, o app oferece **planejar para amanhã**
 - **Missões de Emergência** entram por fora do limite; uma emergência grande sugere adiar uma pequena
 - **Matriz de Eisenhower:** cada missão é marcada como importante e/ou urgente (Fazer agora, Agendar, Delegar, Eliminar)
@@ -25,7 +25,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 ## Fase 3: rotina
 
-- **Acampamento:** planejar o dia seguinte com o limite 1-3-5 de amanhã, levar pendentes para amanhã ou trazer de volta para hoje
+- **Acampamento:** planejar o dia seguinte com o limite do dia de amanhã, levar pendentes para amanhã ou trazer de volta para hoje
 - **Missões Diárias:** rotinas que aparecem sozinhas nos dias escolhidos, com horário limite opcional (ex.: até 09:00)
 - **Virada do dia:** o que não terminou passa sozinho para o dia seguinte, com a marca "ADIADA Nx"
 - **Contextos:** Faculdade, Trabalho, Freelance e Pessoal, com filtro na tela Hoje
@@ -33,7 +33,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 ## Fase 4: sistema RPG
 
-- **XP por missão:** rank A = 50, B = 25, C = 10; Emergência +10; Missão Diária feita até o horário limite +5
+- **XP por missão:** rank S = 100, A = 50, B = 25, C = 10; Emergência +10; Missão Diária feita até o horário limite +5
 - O XP não premia velocidade, e desfazer uma conclusão devolve o XP
 - **Níveis** (do nível N para o N+1 custa 100 × N XP), **ranks** do personagem (E até S) e **títulos** a cada 5 níveis
 - **Atributos:** Inteligência (Faculdade), Disciplina (Trabalho), Ofício (Freelance) e Espírito (Pessoal)
@@ -75,10 +75,10 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 ## Fase 9: Quadro de Missões
 
 - Aba **Quadro**: lista de tudo o que precisa ser feito uma vez, sem dia e sem limite, com contexto, rank e **prazo de entrega** (prazo mais perto primeiro; vencidas em vermelho)
-- **Agendar**: escolhe o dia (Hoje, Amanhã ou outra data) e, se quiser, a **hora**, com aviso no horário. O app confere as vagas do limite 1-3-5 daquele dia
+- **Agendar**: escolhe o dia (Hoje, Amanhã ou outra data) e, se quiser, a **hora**, com aviso no horário. O app confere as vagas do limite do dia daquele dia
 - Agendadas dos próximos dias agrupadas por dia; dá para mudar o dia ou **voltar ao Quadro**
 - Na edição de qualquer missão: dia (vazio = Quadro), hora e prazo
-- **Diárias** saem do limite 1-3-5 e ganham limite próprio de 3 por dia da semana (conferido também no banco)
+- **Diárias** saem do limite do dia e ganham limite próprio de 3 por dia da semana (conferido também no banco)
 - Resumo da manhã avisa prazos vencidos, de hoje e de amanhã
 
 ## Mural de Investigação · Fase 1
@@ -109,7 +109,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 - **Painel de missões** (tecla M, ou "Ligar missão" no celular): missões abertas de Hoje, Agendadas e do Quadro, com busca; arraste para o mural ou clique para pôr no centro
 - A missão entra como **ícone** (rank, título, quando/status) e pode virar **cartão** (status, dia, prazo, contexto, selo de concluída); os dados são sempre os da missão real e atualizam na hora quando ela muda em outra tela ou aba
-- Dois cliques abrem a missão para editar (com o limite 1-3-5 do dia); apagar a missão deixa o cartão como "Missão apagada"
+- Dois cliques abrem a missão para editar (com o limite do dia do dia); apagar a missão deixa o cartão como "Missão apagada"
 - **Virar missão:** uma nota, texto ou forma vira missão no Quadro (primeira linha = título, resto = notas) e o elemento vira o cartão, com as setas ainda ligadas
 
 ## Mural · Fase 5 (Mural completo)
@@ -125,7 +125,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 ## Modo foco
 
-- Botão **Focar** nas missões (Hoje, Quadro, cartão de missão no Mural e assistente): começa um bloco de foco com contagem regressiva. Do Quadro e do Mural, a missão vem para hoje se couber no 1-3-5
+- Botão **Focar** nas missões (Hoje, Quadro, cartão de missão no Mural e assistente): começa um bloco de foco com contagem regressiva. Do Quadro e do Mural, a missão vem para hoje se couber no limite do dia
 - Ciclo padrão **25 min de foco, 5 de pausa, 15 de pausa longa a cada 4 focos**, ajustável em Personagem → Foco na semana
 - **Tela de foco** em tela cheia (Esc minimiza), contagem no título da aba e no topo do app, e **anel no ícone flutuante** do Windows
 - Na pausa, o tempo da missão para; no fim do foco e da pausa, aviso na tela, som curto (opcional) e notificação do navegador
@@ -137,7 +137,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 
 - **Passos (subtarefas)** dentro da missão, no Editar: adicionar com Enter, marcar, renomear (✎ ou dois cliques), arrastar para reordenar, apagar. Até 30 por missão, salvam na hora (também sem internet)
 - Progresso "PASSOS 4/6" na lista de Hoje, no Quadro e no cartão de missão do Mural; o cartão Em andamento e a tela de foco mostram o próximo passo para marcar
-- Passos não contam no limite 1-3-5 e não dão XP sozinhos: o XP continua na conclusão da missão
+- Passos não contam no limite do dia e não dão XP sozinhos: o XP continua na conclusão da missão
 - Todos os passos feitos: aparece "Concluir missão". Concluir com passos abertos pede confirmação
 - **Virar missão (↗):** um passo grande vira missão própria no Quadro, com o mesmo contexto e "pedido por", ligada à original
 - **Pedido por:** campo no Editar e no formulário do Quadro, com sugestões dos nomes já usados; etiqueta "↳ Nome" nas missões; filtro **Pedidos de** no Quadro
@@ -148,8 +148,8 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Anotar rápido:** Ctrl+Shift+Espaço abre a barrinha de anotar — de qualquer programa no Windows (programa v1.2.0) ou dentro do app no navegador. Também pelo botão **Caixa** do assistente, pelo **+** do celular e no topo do Quadro
 - Atalhos no texto: `@Carlos` preenche "pedido por" (`@Ana_Paula` vira "Ana Paula"); `!hoje` ou `!amanhã` sugere o dia
 - Funciona sem internet: o item aparece na caixa e sobe quando a conexão voltar
-- **Caixa de entrada** no topo do Quadro, com o número de itens no botão Quadro. Itens da caixa não contam no limite 1-3-5 e não aparecem no Quadro nem no Mural até serem organizados
-- **Organizar um por vez:** define rank, contexto, prioridade e "pedido por", e escolhe o destino: Hoje (respeitando o 1-3-5), Escolher dia, Quadro, Virar passo de outra missão ou Apagar. "Pular" deixa para depois
+- **Caixa de entrada** no topo do Quadro, com o número de itens no botão Quadro. Itens da caixa não contam no limite do dia e não aparecem no Quadro nem no Mural até serem organizados
+- **Organizar um por vez:** define rank, contexto, prioridade e "pedido por", e escolhe o destino: Hoje (respeitando o limite do dia), Escolher dia, Quadro, Virar passo de outra missão ou Apagar. "Pular" deixa para depois
 - Item parado há 2 dias ou mais ganha a etiqueta "HÁ N DIAS"
 
 ## Diário de bordo
@@ -170,10 +170,19 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
   3. **Pedidos em aberto**, agrupados por quem pediu, o mais antigo primeiro
   4. **Caixa de entrada:** organizar até zerar
   5. **Diário da semana:** os "onde travei" juntos
-  6. **Planejar a próxima semana:** arrastar missões do Quadro para os dias (ou escolher o dia), vendo a ocupação 1-3-5 de cada dia
+  6. **Planejar a próxima semana:** arrastar missões do Quadro para os dias (ou escolher o dia), vendo a ocupação limite do dia de cada dia
   7. **Foco da semana:** uma frase que fica no topo da tela Hoje até a próxima revisão
 - Lembrete no domingo às 18h (dia e hora mudam em Personagem); na segunda, a revisão olha a semana que passou
 - Cada revisão fica salva com histórico; **Copiar resumo** em texto simples; a primeira de cada semana dá +15 XP
+
+## Rank S, grupos e versão
+
+- **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10
+- **Grupos de missões:** campo **Grupo** livre (ex.: Atendimento, Gestão, Folha de pedido), com sugestão dos grupos já usados, na criação, na edição e ao organizar a caixa. A nova missão mantém o último grupo usado, para lançar várias tarefas do mesmo grupo em sequência
+- Filtro **Grupo** no Hoje e no Quadro (com a opção "Sem grupo"); no Quadro, **Separar por grupo** mostra as missões sem dia em blocos por grupo
+- Na captura rápida, **#grupo** define o grupo (use _ no lugar de espaço: `#Folha_de_pedido`). "#123" não vira grupo
+- Um passo que vira missão herda o grupo da missão de origem
+- **Versão** no fim da tela Personagem: data e hora em que o site foi publicado e o commit; no programa do Windows, também a versão do programa
 
 ## Próximas fases (opcionais)
 

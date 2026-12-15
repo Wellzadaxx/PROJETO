@@ -189,7 +189,7 @@ export function useMissoes() {
   }
 
   const acoes = {
-    adicionar: async ({ titulo, rank, emergencia, importante, urgente, contexto, data_planejada }) => {
+    adicionar: async ({ titulo, rank, emergencia, importante, urgente, contexto, data_planejada, grupo }) => {
       const maiorOrdem = estadoRef.current.missoes.reduce((max, m) => Math.max(max, m.ordem), 0)
       const linha = {
         id: crypto.randomUUID(),
@@ -199,6 +199,7 @@ export function useMissoes() {
         importante,
         urgente,
         contexto: contexto || null,
+        grupo: grupo?.trim().slice(0, 40) || null,
         data_planejada: data_planejada || hojeISO(),
         ordem: maiorOrdem + 1
       }

@@ -5,7 +5,7 @@ import Limites from './Limites.jsx'
 import Rank from './Rank.jsx'
 
 // Janela para tirar uma missão do Quadro e marcar dia (e, se quiser, hora).
-// `usoDe(data)` devolve o uso do limite 1-3-5 daquele dia, sem contar a própria missão.
+// `usoDe(data)` devolve o uso do limite do dia daquele dia, sem contar a própria missão.
 export default function AgendarMissao({ missao, usoDe, aoAgendar, aoFechar }) {
   const dialogo = useRef(null)
   const [data, setData] = useState(missao.data_planejada ?? '')

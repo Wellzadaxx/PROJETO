@@ -44,7 +44,7 @@ export default function CapturaRapida({ aoAnotar, aoCancelar, autoFocus = true, 
           autoFocus={autoFocus}
           maxLength={260}
           value={texto}
-          placeholder="O que pediram? Ex.: Ajustar relatório @Carlos !amanhã"
+          placeholder="O que pediram? Ex.: Ajustar relatório @Carlos #Gestão !amanhã"
           aria-label="Anotar na caixa de entrada"
           aria-describedby="captura-dica"
           onChange={(e) => setTexto(e.target.value)}
@@ -59,9 +59,10 @@ export default function CapturaRapida({ aoAnotar, aoCancelar, autoFocus = true, 
       </label>
       <div className="captura-rodape">
         <span id="captura-dica" className="captura-previa">
+          {previa.grupo && <span className="etiqueta etiqueta-grupo">◆ {previa.grupo}</span>}
           {previa.pedido_por && <span className="etiqueta etiqueta-pedido">↳ {previa.pedido_por}</span>}
           {previa.dia && <span className="etiqueta etiqueta-azul">SUGERIDO: {previa.dia === 'hoje' ? 'HOJE' : 'AMANHÃ'}</span>}
-          {!previa.pedido_por && !previa.dia && <span className="texto-fraco">@nome = quem pediu · !hoje ou !amanhã = dia sugerido · Enter salva</span>}
+          {!previa.pedido_por && !previa.dia && !previa.grupo && <span className="texto-fraco">@nome = quem pediu · #grupo · !hoje ou !amanhã = dia sugerido · Enter salva</span>}
         </span>
         <button type="submit" className="botao botao-ouro" disabled={salvando || !previa.titulo}>
           {salvando ? 'Anotando…' : 'Anotar'}

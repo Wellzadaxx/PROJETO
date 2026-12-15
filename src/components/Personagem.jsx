@@ -7,6 +7,7 @@ import { Chama } from './Icones.jsx'
 import PainelNotificacoes from './PainelNotificacoes.jsx'
 import PainelFoco from './PainelFoco.jsx'
 import PainelDiario from './PainelDiario.jsx'
+import LinhaVersao from './LinhaVersao.jsx'
 import PainelRevisao from './PainelRevisao.jsx'
 
 export function nomeDoUsuario(usuario) {
@@ -182,6 +183,7 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         </section>
 
         <PainelNotificacoes avisar={avisar} />
+        <LinhaVersao />
       </div>
     </div>
   )

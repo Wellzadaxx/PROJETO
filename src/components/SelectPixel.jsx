@@ -19,6 +19,7 @@ export function SelectRank({ value, onChange }) {
       <option value="C">C · Pequena</option>
       <option value="B">B · Média</option>
       <option value="A">A · Grande</option>
+      <option value="S">S · Extrema</option>
     </SelectPixel>
   )
 }
