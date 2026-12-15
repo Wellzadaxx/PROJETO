@@ -9,6 +9,8 @@ import IconeWidget from './IconeWidget.jsx'
 import { useFoco } from '../lib/useFoco.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 import { anotarNaCaixa } from '../lib/caixa.js'
+import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
+import { avisarTodos } from '../lib/canal.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
@@ -18,6 +20,19 @@ export default function Widget() {
   const [aviso, setAviso] = useState(null)
   const [aberto, setAberto] = useState(false)
   const timer = useRef(null)
+  const diario = useDiario()
+  const [, setRelogio] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setRelogio((v) => v + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  const agora = new Date()
+  const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
+  const diarioPendente = !diario.carregando && diario.prefs.diario_ativo && !diario.escritoHoje && horaAgora >= diario.prefs.diario_hora
+  const escreverDiario = async () => {
+    avisarTodos(ABRIR_DIARIO)
+    await abrirAppPrincipal()
+  }
   const foco = useFoco({
     missoes,
     sessaoAberta,
@@ -101,6 +116,7 @@ export default function Widget() {
         emAndamento={emAndamento}
         inicio={inicio}
         emergencias={emergencias.length}
+        lembrete={diarioPendente ? 'diário de bordo de hoje ainda não escrito' : ''}
         foco={
           foco.fase === 'foco'
             ? { fase: 'foco', restante: foco.sessao.restante, duracao: foco.sessao.duracao, acabou: false }
@@ -156,6 +172,8 @@ export default function Widget() {
         }}
         aoAdicionar={adicionar}
         aoAbrirApp={abrirAppPrincipal}
+        diarioPendente={diarioPendente}
+        aoEscreverDiario={escreverDiario}
         aoFechar={recolher}
         rotuloFechar="Recolher para o ícone"
         simboloFechar="–"

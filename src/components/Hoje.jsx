@@ -30,6 +30,12 @@ import { EVENTO_FOCAR, formatarRestante } from '../lib/foco.js'
 import TelaFoco from './TelaFoco.jsx'
 import CapturaRapida from './CapturaRapida.jsx'
 import { anotarNaCaixa, useCaixa } from '../lib/caixa.js'
+import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
+import { ouvirMudancas as ouvirCanal } from '../lib/canal.js'
+import { notificar } from '../lib/foco.js'
+import DialogoDiario from './DialogoDiario.jsx'
+import CartaoDiario from './CartaoDiario.jsx'
+import RecadoAmanha from './RecadoAmanha.jsx'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -59,6 +65,8 @@ export default function Hoje({ usuario }) {
   const [captura, setCaptura] = useState(false)
   const caixa = useCaixa()
   const naCaixa = caixa.itens.length
+  const diario = useDiario()
+  const [diaDiario, setDiaDiario] = useState(null) // dia aberto no diálogo do diário
   const timerAviso = useRef(null)
   const foco = useFoco({
     missoes,
@@ -82,6 +90,8 @@ export default function Hoje({ usuario }) {
   })
   // Valores mais recentes para o ouvinte de "focar" vindo do Quadro/Mural
   const recentes = useRef({})
+  const recentesDiario = useRef({})
+  recentesDiario.current = diario
   recentes.current = { missoes, foco, uso: usoDoDia(missoes) }
 
   function avisar(texto, tipo = 'sistema', acao = null) {
@@ -100,6 +110,53 @@ export default function Hoje({ usuario }) {
   useEffect(() => {
     if (!foco.fase) setTelaFoco(false)
   }, [foco.fase])
+
+  // Diário de bordo: abrir pela notificação (?diario=1) ou pelo assistente do Windows
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('diario')) {
+      setDiaDiario(hojeISO())
+      url.searchParams.delete('diario')
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+    return ouvirCanal((tipo) => {
+      if (tipo !== ABRIR_DIARIO) return
+      setAba('hoje')
+      setDiaDiario(hojeISO())
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Lembrete do diário no horário escolhido (uma vez por dia, com o app aberto)
+  useEffect(() => {
+    function conferir() {
+      const { prefs, escritoHoje, carregando } = recentesDiario.current
+      if (carregando || !prefs.diario_ativo || escritoHoje) return
+      const agora = new Date()
+      const hora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
+      if (hora < prefs.diario_hora || localStorage.getItem('dm-diario-avisado') === hojeISO()) return
+      localStorage.setItem('dm-diario-avisado', hojeISO())
+      avisar('Hora do diário de bordo: 2 ou 3 linhas sobre o dia.', 'sistema', { rotulo: 'Escrever', fn: () => setDiaDiario(hojeISO()) })
+      if (document.hidden) notificar('Diário de bordo', 'Como foi o dia? Escreva 2 ou 3 linhas.', 'dm-diario')
+    }
+    const id = setInterval(conferir, 60_000)
+    const primeiro = setTimeout(conferir, 3000)
+    return () => {
+      clearInterval(id)
+      clearTimeout(primeiro)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function salvarDiario(dia, campos) {
+    const { xp, confirmado } = await diario.salvar(dia, campos)
+    if (xp > 0) personagem.carregar()
+    avisar(
+      `Diário de ${dia === hojeISO() ? 'hoje' : 'bordo'} salvo.` +
+        (xp > 0 ? ` +${xp} XP.` : '') +
+        (confirmado ? '' : ' (sem internet: sobe quando a conexão voltar)')
+    )
+  }
 
   // Ctrl+Shift+Espaço dentro do app: anotar rápido na caixa
   useEffect(() => {
@@ -291,6 +348,11 @@ export default function Hoje({ usuario }) {
     },
     aoIniciar: handlers.aoIniciar,
     aoFocar: (m) => tentar(() => foco.focar(m)),
+    diarioPendente:
+      diario.prefs.diario_ativo &&
+      !diario.escritoHoje &&
+      `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}` >= diario.prefs.diario_hora,
+    aoEscreverDiario: () => setDiaDiario(hojeISO()),
     aoAnotar: async (texto) => {
       try {
         const item = await anotarNaCaixa(texto)
@@ -442,7 +504,7 @@ export default function Hoje({ usuario }) {
           {aba === 'mural' ? (
             <Murais tentar={tentar} avisar={avisar} />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -487,6 +549,7 @@ export default function Hoje({ usuario }) {
                 </section>
               ))}
 
+              <RecadoAmanha recado={diario.recado} />
               <EmAndamento
                 missao={emAndamento}
                 sessao={sessaoAberta}
@@ -574,6 +637,7 @@ export default function Hoje({ usuario }) {
               <span>{formatarDuracao(tempoHoje)}</span>
             </div>
           </section>
+          <CartaoDiario diario={diario} aoAbrir={() => setDiaDiario(hojeISO())} />
           <section className="painel">
             <h2 className="painel-titulo">MATRIZ</h2>
             <div className="mini-matriz">
@@ -712,6 +776,16 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {diaDiario && (
+        <DialogoDiario
+          key={diaDiario}
+          dia={diaDiario}
+          entrada={diario.porDia[diaDiario]}
+          missoesLocais={concluidas}
+          aoSalvar={salvarDiario}
+          aoFechar={() => setDiaDiario(null)}
+        />
+      )}
       {captura && (
         <div className="captura-fundo" role="dialog" aria-modal="true" aria-label="Anotar na caixa de entrada" onClick={(e) => e.target === e.currentTarget && setCaptura(false)}>
           <div className="captura-caixa moldura">

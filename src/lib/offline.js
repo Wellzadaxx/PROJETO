@@ -70,6 +70,7 @@ const EXECUTORES = {
   sub_ordenar: ({ ordem }) => supabase.rpc('ordenar_subtarefas', { p_ids: ordem }),
   virar_missao: ({ id }) => supabase.rpc('virar_missao', { p_subtarefa: id }),
   caixa_anotar: ({ linha }) => supabase.from('missoes').insert(linha),
+  salvar_diario: ({ dia, fiz, travei, amanha }) => supabase.rpc('salvar_diario', { p_dia: dia, p_fiz: fiz, p_travei: travei, p_amanha: amanha }),
   caixa_virar_passo: ({ id, missaoId }) => supabase.rpc('caixa_virar_passo', { p_item: id, p_missao: missaoId }),
   reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids })
 }

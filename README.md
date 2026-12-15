@@ -150,6 +150,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Organizar um por vez:** define rank, contexto, prioridade e "pedido por", e escolhe o destino: Hoje (respeitando o 1-3-5), Escolher dia, Quadro, Virar passo de outra missão ou Apagar. "Pular" deixa para depois
 - Item parado há 2 dias ou mais ganha a etiqueta "HÁ N DIAS"
 
+## Diário de bordo
+
+- Três campos curtos por dia, todos opcionais: **O que fiz**, **Onde travei** e **Amanhã começo por**
+- "O que fiz" já vem preenchido com as missões concluídas no dia (com o tempo) e o tempo de foco; você completa ou corrige
+- **Lembrete** no horário escolhido (padrão 18h, muda em Personagem → Diário de bordo): aviso no app, notificação (também com o app fechado, se ativadas) e marca azul no ícone flutuante
+- "Amanhã começo por" aparece no topo da tela Hoje no dia seguinte (✕ esconde)
+- Histórico com busca em Personagem; dá para editar os últimos 7 dias
+- **Copiar resumo** do dia e **Copiar semana** em texto simples, para mandar ao chefe ou colar num relatório
+- A primeira entrada de cada dia dá +5 XP (sem atributo). A chama continua contando só missões concluídas
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

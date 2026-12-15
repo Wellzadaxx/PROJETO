@@ -6,6 +6,7 @@ import { formatarDuracao } from '../lib/tempo.js'
 import { Chama } from './Icones.jsx'
 import PainelNotificacoes from './PainelNotificacoes.jsx'
 import PainelFoco from './PainelFoco.jsx'
+import PainelDiario from './PainelDiario.jsx'
 
 export function nomeDoUsuario(usuario) {
   const nome = usuario?.user_metadata?.nome
@@ -42,7 +43,7 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario }) {
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -163,6 +164,7 @@ export default function Personagem({ usuario, personagem, avisar, foco }) {
           <p className="texto-fraco painel-nota">Tempo medido pelo cronômetro nas missões concluídas.</p>
         </section>
 
+        {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
 
         <section className="painel">

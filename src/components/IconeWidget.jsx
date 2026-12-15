@@ -45,7 +45,7 @@ function EspadaDiagonal({ tamanho }) {
 // O assistente recolhido: só um ícone flutuante.
 // Clique abre o painel; segurar e arrastar move o ícone pela tela.
 // `foco`: { fase: 'foco' | 'pausa', restante, duracao, acabou } para o anel e a contagem
-export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, emergencias = 0, foco = null, rotulo = 'Abrir assistente' }) {
+export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, emergencias = 0, foco = null, lembrete = '', rotulo = 'Abrir assistente' }) {
   const toque = useRef(null)
 
   function aoPressionar(e) {
@@ -74,14 +74,15 @@ export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, 
     : emAndamento
       ? `${rotulo} · em andamento: ${emAndamento.titulo}`
       : rotulo
+  const tituloCompleto = lembrete ? `${titulo} · ${lembrete}` : titulo
   const resta = foco && foco.duracao > 0 ? Math.max(0, Math.min(1, foco.restante / foco.duracao)) : 0
 
   return (
     <button
       type="button"
       className={`widget-icone ${emAndamento ? 'widget-icone-ativo' : ''} ${foco ? `widget-icone-${foco.fase}` : ''} ${foco?.acabou ? 'widget-icone-alerta' : ''}`}
-      aria-label={titulo}
-      title={titulo}
+      aria-label={tituloCompleto}
+      title={tituloCompleto}
       onMouseDown={aoPressionar}
       onMouseMove={aoMover}
       onMouseUp={aoSoltar}
@@ -98,6 +99,7 @@ export default function IconeWidget({ aoAbrir, aoArrastar, emAndamento, inicio, 
       ) : (
         emAndamento && <Cronometro className="wi-tempo" segundosAnteriores={emAndamento.tempo_gasto_seg} inicio={inicio} />
       )}
+      {lembrete && !emergencias && <span className="wi-lembrete" aria-hidden="true" />}
       {emergencias > 0 && (
         <span className="wi-alerta" aria-label={`${emergencias} emergência(s)`}>
           {emergencias}

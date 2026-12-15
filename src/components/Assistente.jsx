@@ -28,6 +28,8 @@ export default function Assistente({
   aoMover,
   aoAdicionar,
   aoAnotar,
+  diarioPendente = false,
+  aoEscreverDiario,
   aoAbrirApp,
   aoFechar,
   rotuloFechar = 'Fechar assistente',
@@ -325,6 +327,15 @@ export default function Assistente({
           </button>
         )}
       </form>
+
+      {diarioPendente && aoEscreverDiario && (
+        <div className="as-diario">
+          <span>Diário de hoje ainda não escrito.</span>
+          <button type="button" className="botao botao-ouro as-botao" onClick={aoEscreverDiario}>
+            Escrever
+          </button>
+        </div>
+      )}
 
       <div className="as-xp-linha">
         <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
