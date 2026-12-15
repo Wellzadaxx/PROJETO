@@ -624,6 +624,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .seta-selecionada .seta-linha { stroke-width: 3px; }
 .seta-temporaria { stroke-dasharray: 6 5; }
 .seta-alca { r: calc(7px * var(--inv, 1)); fill: #0f0e0c; stroke: var(--azul); stroke-width: calc(2.5px * var(--inv, 1)); pointer-events: all; cursor: crosshair; }
+.seta-alca-meio { fill: var(--azul); stroke: #0f0e0c; cursor: move; r: calc(6px * var(--inv, 1)); }
 .seta-rotulo { position: absolute; z-index: 900001; transform: translate(-50%, -50%); padding: 1px 6px; background: #0f0e0c; border: 1px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 18px; line-height: 1.1; color: var(--ouro-claro); white-space: nowrap; cursor: pointer; }
 .seta-rotulo-selecionado { border-color: var(--azul); }
 .seta-rotulo-edicao { font: inherit; color: var(--texto); background: transparent; border: none; outline: none; padding: 0; user-select: text; -webkit-user-select: text; }

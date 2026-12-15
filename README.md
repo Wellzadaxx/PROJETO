@@ -121,6 +121,8 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Modelos** ao criar um mural: Em branco, Fluxograma (início, etapas, decisão Sim/Não, fim) e Plano de estudo (colunas A estudar, Estudando, Revisar)
 - **Atalhos** (tecla ?): lista de todos os atalhos do teclado
 
+- **Linhas livres:** com a seta selecionada, a bolinha azul do meio curva a seta reta (arraste para qualquer lado) ou, na seta em cotovelo, empurra o trecho do meio para o lado ou faz a linha dar a volta por cima/por baixo. Soltar a ponta perto de uma borda prende a seta naquele lado. "Endireitar" volta ao caminho automático
+
 ## Modo foco
 
 - Botão **Focar** nas missões (Hoje, Quadro, cartão de missão no Mural e assistente): começa um bloco de foco com contagem regressiva. Do Quadro e do Mural, a missão vem para hoje se couber no 1-3-5

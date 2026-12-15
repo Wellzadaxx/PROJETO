@@ -7,7 +7,7 @@ import CamadaSetas from './CamadaSetas.jsx'
 import PainelMissoes, { TIPO_ARRASTE_MISSAO } from './PainelMissoes.jsx'
 import EditarMissao from '../EditarMissao.jsx'
 import { apagarMissaoDoMural, criarMissaoDoTexto, salvarMissaoDoMural, useMissoesMural } from '../../lib/useMissoesMural.js'
-import { geometriaSeta, pontoDoLado } from './setas.js'
+import { geometriaSeta, ladoPeloPonto, pontoDoLado } from './setas.js'
 import { caminhoSuave, tracoParaElemento } from './caneta.js'
 import Minimapa from './Minimapa.jsx'
 import { exportarMuralPng } from '../../lib/exportarMural.js'
@@ -32,6 +32,9 @@ const STATUS = {
 export const EVENTO_CRIAR = 'mural:criar'
 
 // Editor de um mural: tela infinita com zoom, notas e textos.
+// Gestos que guardam um passo no desfazer (fechados se um segundo dedo começa uma pinça)
+const GESTOS_COM_HISTORICO = ['mover', 'redim', 'curva', 'ponta']
+
 export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const m = useMural(muralId)
   const { mural, itens, itensRef, mudar, iniciarGesto, moverGesto, terminarGesto, desfazer, refazer, salvarVista } = m
@@ -502,7 +505,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     // Mouse (ou o primeiro dedo) sempre começa do zero: um ponteiro "preso" de antes
     // faria o arraste virar pinça de zoom
     if (e.pointerType === 'mouse' || e.isPrimary) {
-      if (gestoRef.current && (gestoRef.current.tipo === 'mover' || gestoRef.current.tipo === 'redim')) terminarGesto()
+      if (gestoRef.current && GESTOS_COM_HISTORICO.includes(gestoRef.current.tipo)) terminarGesto()
       ponteiros.current.clear()
       gestoRef.current = null
     }
@@ -516,7 +519,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     // Dois dedos: zoom de pinça
     if (ponteiros.current.size === 2) {
       const g = gestoRef.current
-      if (g && (g.tipo === 'mover' || g.tipo === 'redim')) terminarGesto()
+      if (g && GESTOS_COM_HISTORICO.includes(g.tipo)) terminarGesto()
       const [a, b] = [...ponteiros.current.values()]
       const c = meio(a, b)
       gestoRef.current = { tipo: 'pinca', dist0: distancia(a, b), zoom0: vistaRef.current.zoom, mundo0: paraMundo(c.x, c.y) }
@@ -549,6 +552,13 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
     const pontoLigar = e.target.closest('[data-ponto]')
     if (pontoLigar) {
       gestoRef.current = { tipo: 'ligar', de: pontoLigar.dataset.item, pontoDe: null, x0: e.clientX, y0: e.clientY }
+      return
+    }
+    // Alça do meio de uma seta selecionada: curva a linha (reta) ou move o trecho do meio (cotovelo)
+    const curvaSeta = e.target.closest('[data-curva]')
+    if (curvaSeta) {
+      iniciarGesto()
+      gestoRef.current = { tipo: 'curva', id: curvaSeta.dataset.item, x0: e.clientX, y0: e.clientY, inicio: paraMundo(e.clientX, e.clientY) }
       return
     }
     // Ponta de uma seta selecionada: arrastar solta ou liga em outro elemento
@@ -726,6 +736,26 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         g.alvo ? retDoItem(mapa[g.alvo]) : null
       )
       setLigacao({ d: geo.d, alvo: g.alvo })
+    } else if (g.tipo === 'curva') {
+      const p = paraMundo(e.clientX, e.clientY)
+      moverGesto((mapa) => {
+        const s = mapa[g.id]
+        if (!s) return mapa
+        const geo = geometriaDe(s, mapa, alturasRef.current)
+        let dados
+        if (s.dados.estilo === 'cotovelo') {
+          // Arrastar mais para o lado move um trecho vertical; mais para cima/baixo, um horizontal
+          const eixo = Math.abs(p.x - g.inicio.x) >= Math.abs(p.y - g.inicio.y) ? 'x' : 'y'
+          const valor = Math.round(eixo === 'x' ? p.x - geo.base.x : p.y - geo.base.y)
+          dados = { ...s.dados, desvio: { eixo, valor } }
+        } else {
+          const dx = Math.round(p.x - geo.base.x)
+          const dy = Math.round(p.y - geo.base.y)
+          // Perto da linha reta, volta a ser reta
+          dados = { ...s.dados, curva: Math.hypot(dx, dy) < 8 ? null : { dx, dy } }
+        }
+        return { ...mapa, [g.id]: { ...s, dados } }
+      })
     } else if (g.tipo === 'ponta') {
       const p = arredondarPonto(paraMundo(e.clientX, e.clientY))
       const seta = itensRef.current[g.id]
@@ -795,13 +825,18 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
         if (!curta) criarSeta({ de: g.de, para: g.alvo, pontoDe: arredondarPonto(g.pontoDe), pontoPara: solta ? arredondarPonto(g.ponto) : null })
         if (g.daFerramenta) setFerramenta('selecionar')
       }
+    } else if (g.tipo === 'curva') {
+      terminarGesto()
     } else if (g.tipo === 'ponta') {
       setLigacao(null)
       if (g.alvo && !cancelado) {
+        // Solta perto de uma borda: a seta fica presa naquele lado; no meio, o lado é automático
+        const lado = ladoPeloPonto(retangulo(g.alvo), paraMundo(e.clientX, e.clientY))
+        const ponta = lado ? { id: g.alvo, lado } : { id: g.alvo }
         moverGesto((mapa) => {
           const s = mapa[g.id]
           if (!s) return mapa
-          const dados = g.qual === 'de' ? { ...s.dados, de: { id: g.alvo }, pontoDe: null } : { ...s.dados, para: { id: g.alvo }, pontoPara: null }
+          const dados = g.qual === 'de' ? { ...s.dados, de: ponta, pontoDe: null } : { ...s.dados, para: ponta, pontoPara: null }
           return { ...mapa, [g.id]: { ...s, dados } }
         })
       }
@@ -1400,11 +1435,31 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                     className={selecionados.every((i) => (i.dados.estilo ?? 'reta') === valor) ? 'tamanho-atual' : ''}
                     title={titulo}
                     aria-label={titulo}
-                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, estilo: valor } }))}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, estilo: valor, curva: null, desvio: null } }))}
                   >
                     {rotulo}
                   </button>
                 ))}
+                {selecionados.some((i) => i.dados.curva || i.dados.desvio || i.dados.de?.lado || i.dados.para?.lado) && (
+                  <button
+                    type="button"
+                    title="Volta a linha ao caminho automático (tira curva, desvio e lados presos)"
+                    onClick={() =>
+                      alterarSelecao((i) => ({
+                        ...i,
+                        dados: {
+                          ...i.dados,
+                          curva: null,
+                          desvio: null,
+                          de: i.dados.de ? { id: i.dados.de.id } : i.dados.de,
+                          para: i.dados.para ? { id: i.dados.para.id } : i.dados.para
+                        }
+                      }))
+                    }
+                  >
+                    Endireitar
+                  </button>
+                )}
                 {PONTAS.map((pt) => (
                   <button
                     key={pt.valor}

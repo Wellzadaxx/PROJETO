@@ -121,6 +121,9 @@ function CamadaSetas({ setas, geometrias, selecao, unica, editando, temporaria, 
                 <>
                   <circle className="seta-alca" data-ponta="de" data-item={s.id} cx={g.A.x} cy={g.A.y} />
                   <circle className="seta-alca" data-ponta="para" data-item={s.id} cx={g.B.x} cy={g.B.y} />
+                  <circle className="seta-alca seta-alca-meio" data-curva="1" data-item={s.id} cx={g.alca.x} cy={g.alca.y}>
+                    <title>{s.dados.estilo === 'cotovelo' ? 'Arraste para mover o trecho do meio' : 'Arraste para curvar a linha'}</title>
+                  </circle>
                 </>
               )}
             </g>
