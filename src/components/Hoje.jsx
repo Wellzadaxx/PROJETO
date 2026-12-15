@@ -28,6 +28,8 @@ import { emTauri, mostrarWidget } from '../lib/desktop.js'
 import { useFoco } from '../lib/useFoco.js'
 import { EVENTO_FOCAR, formatarRestante } from '../lib/foco.js'
 import TelaFoco from './TelaFoco.jsx'
+import CapturaRapida from './CapturaRapida.jsx'
+import { anotarNaCaixa, useCaixa } from '../lib/caixa.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -54,6 +56,9 @@ export default function Hoje({ usuario }) {
   const [novaNoCelular, setNovaNoCelular] = useState(false)
   const [menuMural, setMenuMural] = useState(false)
   const [telaFoco, setTelaFoco] = useState(false)
+  const [captura, setCaptura] = useState(false)
+  const caixa = useCaixa()
+  const naCaixa = caixa.itens.length
   const timerAviso = useRef(null)
   const foco = useFoco({
     missoes,
@@ -95,6 +100,18 @@ export default function Hoje({ usuario }) {
   useEffect(() => {
     if (!foco.fase) setTelaFoco(false)
   }, [foco.fase])
+
+  // Ctrl+Shift+Espaço dentro do app: anotar rápido na caixa
+  useEffect(() => {
+    function tecla(e) {
+      if (e.ctrlKey && e.shiftKey && e.code === 'Space') {
+        e.preventDefault()
+        setCaptura(true)
+      }
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
 
   // Focar numa missão do Quadro ou do Mural: traz para hoje (respeitando o 1-3-5) e começa o foco
   useEffect(() => {
@@ -274,6 +291,16 @@ export default function Hoje({ usuario }) {
     },
     aoIniciar: handlers.aoIniciar,
     aoFocar: (m) => tentar(() => foco.focar(m)),
+    aoAnotar: async (texto) => {
+      try {
+        const item = await anotarNaCaixa(texto)
+        avisar(item.enviado ? 'Anotado na caixa de entrada.' : 'Anotado na caixa (sem internet).')
+        return true
+      } catch (e) {
+        avisar(e.message, 'erro')
+        return false
+      }
+    },
     foco,
     aoPausar: (m) => tentar(() => acoes.pausar(m.id), foco.fase === 'foco' && foco.sessao?.missao_id === m.id ? 'Foco encerrado.' : 'Missão pausada.'),
     aoConcluir: handlers.aoConcluir,
@@ -349,6 +376,11 @@ export default function Hoje({ usuario }) {
           </button>
           <button type="button" className={`nav-item ${aba === 'quadro' ? 'nav-ativo' : ''}`} aria-current={aba === 'quadro' ? 'page' : undefined} onClick={() => setAba('quadro')}>
             {aba === 'quadro' ? '▸ ' : ''}Quadro
+            {naCaixa > 0 && (
+              <span className="nav-contador" title={`${naCaixa} na caixa de entrada`} aria-label={`${naCaixa} na caixa de entrada`}>
+                {naCaixa}
+              </span>
+            )}
           </button>
           <button type="button" className={`nav-item ${aba === 'mural' ? 'nav-ativo' : ''}`} aria-current={aba === 'mural' ? 'page' : undefined} onClick={() => setAba('mural')}>
             {aba === 'mural' ? '▸ ' : ''}Mural
@@ -412,7 +444,7 @@ export default function Hoje({ usuario }) {
           ) : aba === 'personagem' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} />
           ) : aba === 'quadro' ? (
-            <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} />
+            <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
             <Acampamento
               pendentesHoje={[...emergencias, ...proximas]}
@@ -570,7 +602,14 @@ export default function Hoje({ usuario }) {
 
       <nav className="barra-celular" aria-label="Navegação">
         <button type="button" className={`barra-celular-item ${aba === 'hoje' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('hoje')}>Hoje</button>
-        <button type="button" className={`barra-celular-item ${aba === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('quadro')}>Quadro</button>
+        <button type="button" className={`barra-celular-item ${aba === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('quadro')}>
+          Quadro
+          {naCaixa > 0 && (
+            <span className="nav-contador" aria-label={`${naCaixa} na caixa de entrada`}>
+              {naCaixa}
+            </span>
+          )}
+        </button>
         <button type="button" className={`barra-celular-item ${aba === 'mural' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('mural')}>Mural</button>
         <button
           type="button"
@@ -623,6 +662,15 @@ export default function Hoje({ usuario }) {
 
       {novaNoCelular && (
         <div className="folha-celular" role="dialog" aria-modal="true" aria-label="Nova missão">
+          <CapturaRapida
+            autoFocus={false}
+            rotulo="ANOTAR NA CAIXA (ORGANIZA DEPOIS)"
+            aoAnotar={(item) => {
+              setNovaNoCelular(false)
+              avisar(item.enviado ? 'Anotado na caixa. Organize pelo Quadro.' : 'Anotado na caixa (sem internet).')
+            }}
+          />
+          <p className="rotulo folha-ou">OU CRIE A MISSÃO PARA HOJE</p>
           <NovaMissao
             autoFocus
             aoAdicionar={async (dados, limpar) => {
@@ -664,6 +712,22 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {captura && (
+        <div className="captura-fundo" role="dialog" aria-modal="true" aria-label="Anotar na caixa de entrada" onClick={(e) => e.target === e.currentTarget && setCaptura(false)}>
+          <div className="captura-caixa moldura">
+            <CapturaRapida
+              aoCancelar={() => setCaptura(false)}
+              aoAnotar={(item) => {
+                setCaptura(false)
+                avisar(item.enviado ? 'Anotado na caixa de entrada.' : 'Anotado na caixa (sem internet: sobe quando a conexão voltar).', 'sistema', {
+                  rotulo: 'Ver caixa',
+                  fn: () => setAba('quadro')
+                })
+              }}
+            />
+          </div>
+        </div>
+      )}
       {telaFoco && foco.fase && (
         <TelaFoco
           foco={foco}

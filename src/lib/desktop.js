@@ -4,6 +4,10 @@ export const emTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in
 export const modoWidget =
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('modo') === 'widget'
 
+// Janela de anotar rápido (Ctrl+Shift+Espaço no programa de Windows)
+export const modoCaptura =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('modo') === 'captura'
+
 export const TAMANHOS_WIDGET = {
   icone: { largura: 64, altura: 64 },
   compacto: { largura: 340, altura: 150 },

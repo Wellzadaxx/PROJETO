@@ -3,8 +3,9 @@ import { supabase } from './lib/supabase.js'
 import Login from './components/Login.jsx'
 import Hoje from './components/Hoje.jsx'
 import Widget from './components/Widget.jsx'
-import { abrirAppPrincipal, arrastarJanela, modoWidget, redimensionarWidget } from './lib/desktop.js'
+import { abrirAppPrincipal, arrastarJanela, modoCaptura, modoWidget, redimensionarWidget } from './lib/desktop.js'
 import IconeWidget from './components/IconeWidget.jsx'
+import JanelaCaptura from './components/JanelaCaptura.jsx'
 
 // Lê a última conta conectada salva pelo Supabase neste aparelho
 function sessaoSalva() {
@@ -47,6 +48,9 @@ export default function App() {
   if (sessao === undefined) {
     return <div className="tela-carregando">Carregando…</div>
   }
+
+  // Janela de anotar rápido no programa de PC
+  if (modoCaptura) return <JanelaCaptura conectado={Boolean(sessao)} />
 
   // Janela do assistente no programa de PC
   if (modoWidget) {

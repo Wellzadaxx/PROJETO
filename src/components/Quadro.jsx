@@ -5,6 +5,8 @@ import { LIMITES, QUADRANTES, cabeNoDia, quadrante } from '../lib/prioridade.js'
 import { CONTEXTOS, horaCurta } from '../lib/contextos.js'
 import { dataCurta, hojeISO, nomeDoDia, nomeDoDiaFrase, situacaoDoPrazo } from '../lib/tempo.js'
 import NovaMissao from './NovaMissao.jsx'
+import CaixaEntrada from './CaixaEntrada.jsx'
+import OrganizarCaixa from './OrganizarCaixa.jsx'
 import AgendarMissao from './AgendarMissao.jsx'
 import EditarMissao from './EditarMissao.jsx'
 import Rank from './Rank.jsx'
@@ -35,12 +37,13 @@ function Meta({ m }) {
 // Daqui você escolhe o dia (e a hora) de cada missão, respeitando o limite 1-3-5.
 const focarNaMissao = (m) => window.dispatchEvent(new CustomEvent(EVENTO_FOCAR, { detail: { missaoId: m.id } }))
 
-export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
+export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje, caixa }) {
   const { semData, porDia, usoDaData, carregando, erro, acoes } = useQuadro()
   const [filtro, setFiltro] = useState('')
   const [pedido, setPedido] = useState('')
   const [agendando, setAgendando] = useState(null)
   const [editando, setEditando] = useState(null)
+  const [organizando, setOrganizando] = useState(null) // id do item da caixa
 
   const hoje = hojeISO()
   const usoDe = (data, ignorarId) => (data === hoje ? usoHoje : usoDaData(data, ignorarId))
@@ -97,6 +100,21 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
 
   return (
     <div className="quadro">
+      {caixa && <CaixaEntrada caixa={caixa} avisar={avisar} aoOrganizar={setOrganizando} />}
+      {organizando && caixa?.itens.length > 0 && (
+        <OrganizarCaixa
+          itens={caixa.itens}
+          inicialId={organizando}
+          caixa={caixa}
+          avisar={avisar}
+          aoMudarHoje={aoMudarHoje}
+          conferirDia={(dia, rank) => {
+            const uso = usoDe(dia)
+            return cabeNoDia(rank, false, uso) ? null : `${dia === hoje ? 'Hoje' : nomeDoDiaFrase(dia)} já está cheio no rank ${rank} (${uso[rank]}/${LIMITES[rank]}). Escolha outro dia ou mande para o Quadro.`
+          }}
+          aoFechar={() => setOrganizando(null)}
+        />
+      )}
       <NovaMissao
         rotulo="GUARDAR NO QUADRO"
         textoBotao="Guardar"

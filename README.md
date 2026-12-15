@@ -141,6 +141,15 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Pedido por:** campo no Editar e no formulário do Quadro, com sugestões dos nomes já usados; etiqueta "↳ Nome" nas missões; filtro **Pedidos de** no Quadro
 - Ao concluir uma missão pedida por alguém: botão **Copiar aviso** com a mensagem pronta para o WhatsApp
 
+## Caixa de entrada e captura rápida
+
+- **Anotar rápido:** Ctrl+Shift+Espaço abre a barrinha de anotar — de qualquer programa no Windows (programa v1.2.0) ou dentro do app no navegador. Também pelo botão **Caixa** do assistente, pelo **+** do celular e no topo do Quadro
+- Atalhos no texto: `@Carlos` preenche "pedido por" (`@Ana_Paula` vira "Ana Paula"); `!hoje` ou `!amanhã` sugere o dia
+- Funciona sem internet: o item aparece na caixa e sobe quando a conexão voltar
+- **Caixa de entrada** no topo do Quadro, com o número de itens no botão Quadro. Itens da caixa não contam no limite 1-3-5 e não aparecem no Quadro nem no Mural até serem organizados
+- **Organizar um por vez:** define rank, contexto, prioridade e "pedido por", e escolhe o destino: Hoje (respeitando o 1-3-5), Escolher dia, Quadro, Virar passo de outra missão ou Apagar. "Pular" deixa para depois
+- Item parado há 2 dias ou mais ganha a etiqueta "HÁ N DIAS"
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

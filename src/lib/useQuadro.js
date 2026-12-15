@@ -17,7 +17,7 @@ export function useQuadro() {
   const carregar = useCallback(async () => {
     const hoje = hojeISO()
     const [resSemData, resAgendadas] = await Promise.all([
-      supabase.from('missoes').select('*, subtarefas(id, feita)').is('data_planejada', null).neq('status', 'concluida').order('criada_em', { ascending: true }),
+      supabase.from('missoes').select('*, subtarefas(id, feita)').is('data_planejada', null).eq('na_caixa', false).neq('status', 'concluida').order('criada_em', { ascending: true }),
       supabase
         .from('missoes')
         .select('*, subtarefas(id, feita)')

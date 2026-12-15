@@ -8,6 +8,7 @@ import Assistente from './Assistente.jsx'
 import IconeWidget from './IconeWidget.jsx'
 import { useFoco } from '../lib/useFoco.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
+import { anotarNaCaixa } from '../lib/caixa.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
@@ -130,6 +131,16 @@ export default function Widget() {
         }}
         aoIniciar={(m) => tentar(() => acoes.iniciar(m.id))}
         aoFocar={(m) => tentar(() => foco.focar(m))}
+        aoAnotar={async (texto) => {
+          try {
+            const item = await anotarNaCaixa(texto)
+            avisar(item.enviado ? 'Anotado na caixa de entrada.' : 'Anotado na caixa (sem internet).')
+            return true
+          } catch (e) {
+            avisar(e.message, 'erro')
+            return false
+          }
+        }}
         foco={foco}
         aoPausar={(m) => tentar(() => acoes.pausar(m.id), 'Missão pausada.')}
         aoConcluir={concluir}

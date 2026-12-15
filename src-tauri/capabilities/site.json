@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "site-publicado",
   "description": "O site publicado (GitHub Pages) pode mexer nas próprias janelas: arrastar, redimensionar, mostrar e esconder.",
-  "windows": ["principal", "widget"],
+  "windows": ["principal", "widget", "captura"],
   "remote": {
     "urls": ["https://wellzadaxx.github.io/*"]
   },

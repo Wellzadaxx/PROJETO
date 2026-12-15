@@ -829,3 +829,36 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .passo-acoes { opacity: 1; }
 }
 .barra > .barra-preenchida { display: block; }
+
+/* ---------- Caixa de entrada e captura rápida ---------- */
+.nav-contador { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 5px; background: var(--brasa); color: #fff3e8; font-family: var(--fonte-pixel); font-size: 15px; line-height: 20px; text-align: center; vertical-align: middle; }
+.barra-celular-item .nav-contador { margin-left: 3px; min-width: 16px; font-size: 13px; line-height: 16px; padding: 0 3px; }
+.caixa-entrada { padding: 14px 16px; margin-bottom: 16px; border-color: var(--brasa-escura, #7a3424); }
+.caixa-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.caixa-lista { margin-top: 10px; }
+.caixa-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--borda); background: rgba(15, 14, 12, 0.6); }
+.caixa-item + .caixa-item { margin-top: 6px; }
+.caixa-item .missao-texto { flex: 1; min-width: 0; }
+.captura { display: flex; flex-direction: column; gap: 6px; }
+.captura-campo { display: flex; flex-direction: column; gap: 4px; }
+.captura-campo input { width: 100%; min-height: 44px; padding: 0 12px; border: 2px solid var(--borda-forte); border-radius: 0; background: var(--fundo); color: var(--texto); font-size: 16px; }
+.captura-campo input:focus { border-color: var(--ouro); outline: none; }
+.captura-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.captura-previa { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.captura-fundo { position: fixed; inset: 0; z-index: 65; display: flex; align-items: flex-start; justify-content: center; padding: 18vh 16px 16px; background: rgba(5, 5, 4, 0.7); }
+.captura-caixa { width: min(600px, 100%); padding: 16px; background: var(--painel); }
+.folha-ou { margin: 14px 0 4px; }
+.dialogo-caixa .contador { margin-left: 8px; }
+.caixa-destinos { display: flex; flex-wrap: wrap; gap: 8px; }
+.caixa-escolha { align-items: flex-end; }
+.as-caixa { flex: 0 0 auto; padding: 0 10px; }
+
+/* janela de anotar do programa de Windows */
+body.corpo-captura { overflow: hidden; background: var(--fundo); }
+.janela-captura { box-sizing: border-box; height: 100vh; padding: 14px 16px; border: 2px solid var(--ouro); background: var(--painel); display: flex; flex-direction: column; justify-content: center; }
+.captura-feito { margin: 0; text-align: center; font-family: var(--fonte-pixel); font-size: 26px; color: var(--ouro-texto); }
+@media (max-width: 860px) {
+  .caixa-item { flex-wrap: wrap; }
+  .caixa-item .botao { width: 100%; }
+  .caixa-destinos .botao { flex: 1 1 40%; }
+}

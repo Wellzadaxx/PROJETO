@@ -4,6 +4,8 @@
 // - "principal": o app completo, numa janela normal
 // - "widget": só o assistente, sem barra, sempre por cima dos outros programas
 //
+// - "captura": barrinha de anotar rápido na Caixa de entrada (Ctrl+Shift+Espaço)
+//
 // Extras: ícone na bandeja, atalho Ctrl+Shift+M para mostrar/esconder o assistente
 // e opção de iniciar junto com o Windows.
 
@@ -20,6 +22,19 @@ fn alternar_widget(app: &AppHandle) {
         if janela.is_visible().unwrap_or(false) {
             let _ = janela.hide();
         } else {
+            let _ = janela.show();
+            let _ = janela.set_focus();
+        }
+    }
+}
+
+// Barrinha de anotar: aparece no centro da tela, por cima de tudo, já com o cursor no campo
+fn mostrar_captura(app: &AppHandle) {
+    if let Some(janela) = app.get_webview_window("captura") {
+        if janela.is_visible().unwrap_or(false) {
+            let _ = janela.hide();
+        } else {
+            let _ = janela.center();
             let _ = janela.show();
             let _ = janela.set_focus();
         }
@@ -50,6 +65,7 @@ fn posicionar_widget(app: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let atalho = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyM);
+    let atalho_captura = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
     tauri::Builder::default()
         // Abrir o programa de novo só traz a janela existente para a frente
@@ -63,19 +79,26 @@ pub fn run() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, atalho_apertado, evento| {
-                    if atalho_apertado == &atalho && evento.state() == ShortcutState::Pressed {
+                    if evento.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    if atalho_apertado == &atalho {
                         alternar_widget(app);
+                    } else if atalho_apertado == &atalho_captura {
+                        mostrar_captura(app);
                     }
                 })
                 .build(),
         )
         .setup(move |app| {
             let _ = app.global_shortcut().register(atalho);
+            let _ = app.global_shortcut().register(atalho_captura);
 
             posicionar_widget(app.handle());
 
             // Menu da bandeja
             let item_assistente = MenuItem::with_id(app, "assistente", "Mostrar/esconder assistente (Ctrl+Shift+M)", true, None::<&str>)?;
+            let item_captura = MenuItem::with_id(app, "captura", "Anotar na caixa (Ctrl+Shift+Espaço)", true, None::<&str>)?;
             let item_abrir = MenuItem::with_id(app, "abrir", "Abrir app completo", true, None::<&str>)?;
             let inicia_com_windows = app.autolaunch().is_enabled().unwrap_or(false);
             let item_autostart = CheckMenuItem::with_id(app, "autostart", "Iniciar com o Windows", true, inicia_com_windows, None::<&str>)?;
@@ -84,6 +107,7 @@ pub fn run() {
                 app,
                 &[
                     &item_assistente,
+                    &item_captura,
                     &item_abrir,
                     &PredefinedMenuItem::separator(app)?,
                     &item_autostart,
@@ -99,6 +123,7 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, evento| match evento.id().as_ref() {
                     "assistente" => alternar_widget(app),
+                    "captura" => mostrar_captura(app),
                     "abrir" => mostrar_principal(app),
                     "autostart" => {
                         let auto = app.autolaunch();

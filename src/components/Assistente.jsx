@@ -27,6 +27,7 @@ export default function Assistente({
   aoRemover,
   aoMover,
   aoAdicionar,
+  aoAnotar,
   aoAbrirApp,
   aoFechar,
   rotuloFechar = 'Fechar assistente',
@@ -307,9 +308,22 @@ export default function Assistente({
           <span className="visualmente-oculto">Missão rápida</span>
           <input type="text" placeholder="Missão rápida (rank C)…" maxLength={200} value={texto} onChange={(e) => setTexto(e.target.value)} />
         </label>
-        <button type="submit" className="botao botao-ouro as-icone" aria-label="Adicionar missão rápida" disabled={!texto.trim()}>
+        <button type="submit" className="botao botao-ouro as-icone" aria-label="Adicionar missão rápida" title="Missão rápida para hoje" disabled={!texto.trim()}>
           <Mais tamanho={14} />
         </button>
+        {aoAnotar && (
+          <button
+            type="button"
+            className="botao botao-contorno as-botao as-caixa"
+            title="Anotar na Caixa de entrada para organizar depois (@nome, !hoje, !amanhã)"
+            disabled={!texto.trim()}
+            onClick={async () => {
+              if (await aoAnotar(texto)) setTexto('')
+            }}
+          >
+            Caixa
+          </button>
+        )}
       </form>
 
       <div className="as-xp-linha">

@@ -69,6 +69,8 @@ const EXECUTORES = {
   sub_apagar: ({ id }) => supabase.from('subtarefas').delete().eq('id', id),
   sub_ordenar: ({ ordem }) => supabase.rpc('ordenar_subtarefas', { p_ids: ordem }),
   virar_missao: ({ id }) => supabase.rpc('virar_missao', { p_subtarefa: id }),
+  caixa_anotar: ({ linha }) => supabase.from('missoes').insert(linha),
+  caixa_virar_passo: ({ id, missaoId }) => supabase.rpc('caixa_virar_passo', { p_item: id, p_missao: missaoId }),
   reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids })
 }
 

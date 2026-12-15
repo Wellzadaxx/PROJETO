@@ -49,6 +49,6 @@ jobs:
             2. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo** (o programa não tem assinatura digital paga).
             3. Pronto: o assistente aparece no canto da tela e o ícone fica na bandeja, perto do relógio.
 
-            Atalho: **Ctrl+Shift+M** mostra ou esconde o assistente.
+            Atalhos: **Ctrl+Shift+M** mostra ou esconde o assistente. **Ctrl+Shift+Espaço** abre a barrinha de anotar na Caixa de entrada, de qualquer programa.
           releaseDraft: false
           prerelease: false
