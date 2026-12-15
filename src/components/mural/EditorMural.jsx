@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMural } from '../../lib/useMural.js'
 import { CONTEXTOS } from '../../lib/contextos.js'
-import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, ESPESSURAS, FORMAS, GRADE, LARGURA_CARTAO_MISSAO, MINIMO, NOVO, PONTAS, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, corDaForma, formaPorValor } from './constantes.js'
+import { CAMPO_TEXTO, CORES_FORMA, CORES_NOTA, ESPESSURAS, FORMAS, GRADE, LARGURA_CARTAO_MISSAO, MINIMO, NOVO, PONTAS, TAMANHOS_FONTE, TAMANHOS_TEXTO, ZOOM_MAX, ZOOM_MIN, corDaForma, formaPorValor } from './constantes.js'
 import ElementoMural from './ElementoMural.jsx'
 import CamadaSetas from './CamadaSetas.jsx'
 import PainelMissoes, { TIPO_ARRASTE_MISSAO } from './PainelMissoes.jsx'
@@ -1142,6 +1142,7 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
   const todosNotas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'nota')
   const todosTextos = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'texto')
   const todasFormas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'forma')
+  const todosComFonte = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'nota' || i.tipo === 'forma')
   const todasImagens = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'imagem')
   const todasSetas = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'seta')
   const todasMolduras = selecionados.length > 0 && selecionados.every((i) => i.tipo === 'moldura')
@@ -1328,6 +1329,23 @@ export default function EditorMural({ muralId, aoVoltar, avisar }) {
                   onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, cor: c.valor } }))}
                 />
               ))}
+            {todosComFonte && (
+              <span className="barra-fontes" role="group" aria-label="Tamanho da letra">
+                <span className="barra-fontes-rotulo" aria-hidden="true">Aa</span>
+                {TAMANHOS_FONTE.map((t) => (
+                  <button
+                    key={t.valor}
+                    type="button"
+                    className={`tamanho ${selecionados.every((i) => (i.dados.fonte ?? 'm') === t.valor) ? 'tamanho-atual' : ''}`}
+                    title={t.rotulo}
+                    aria-label={t.rotulo}
+                    onClick={() => alterarSelecao((i) => ({ ...i, dados: { ...i.dados, fonte: t.valor } }))}
+                  >
+                    {t.nome}
+                  </button>
+                ))}
+              </span>
+            )}
             {todosTextos &&
               TAMANHOS_TEXTO.map((t) => (
                 <button

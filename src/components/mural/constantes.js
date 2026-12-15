@@ -15,6 +15,14 @@ export const TAMANHOS_TEXTO = [
   { valor: 'titulo', nome: 'T', rotulo: 'Título' }
 ]
 
+// Tamanho da letra das notas e formas
+export const TAMANHOS_FONTE = [
+  { valor: 'p', nome: 'P', rotulo: 'Letra pequena' },
+  { valor: 'm', nome: 'M', rotulo: 'Letra média' },
+  { valor: 'g', nome: 'G', rotulo: 'Letra grande' },
+  { valor: 'gg', nome: 'GG', rotulo: 'Letra enorme' }
+]
+
 // Formas de fluxograma
 export const FORMAS = [
   { valor: 'retangulo', nome: 'Etapa', largura: 180, altura: 72 },

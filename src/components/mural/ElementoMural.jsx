@@ -87,6 +87,7 @@ function ElementoMural({ item, selecionado, comAlcas, comPontos, alvoLigacao, ed
     estilo.height = altura
   }
   if (tipo === 'texto') classes.push(`texto-${dados.tamanho ?? 'm'}`)
+  if (tipo === 'nota' || tipo === 'forma') classes.push(`fonte-${dados.fonte ?? 'm'}`)
   if (tipo === 'forma') {
     classes.push(`forma-${dados.forma ?? 'retangulo'}`)
     if (dados.preenchida) classes.push('forma-preenchida')

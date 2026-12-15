@@ -210,3 +210,5 @@ Abra o endereço que aparecer no terminal (algo como `http://localhost:5173/PROJ
 
 Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 (veja `.github/workflows/deploy.yml`).
+
+- **Tamanho da letra** em notas e formas: selecione e escolha P, M, G ou GG na barra (vale para várias de uma vez)

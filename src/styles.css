@@ -515,9 +515,9 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .mural-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-bottom: 12px; }
 .mural-voltar { font-family: var(--fonte-pixel); font-size: 19px; color: var(--texto-suave); background: none; border: 2px solid var(--borda); padding: 2px 10px; }
 .mural-voltar:hover { border-color: var(--borda-forte); color: var(--texto); }
-.mural-nome { padding: 0 4px; border: 2px solid transparent; background: none; font-family: var(--fonte-titulo); font-size: 38px; line-height: 1.1; color: var(--ouro); text-align: left; }
+.mural-nome { padding: 0 4px; border: 2px solid transparent; background: none; font-family: var(--fonte-pixel); font-size: 36px; letter-spacing: 2px; line-height: 1.1; color: var(--ouro); text-align: left; }
 .mural-nome:hover { border-color: var(--borda); }
-.mural-renomear input { font-family: var(--fonte-titulo); font-size: 32px; color: var(--ouro); background: #0f0e0c; border: 2px solid var(--ouro); padding: 0 6px; width: min(520px, 60vw); }
+.mural-renomear input { font-family: var(--fonte-pixel); font-size: 32px; letter-spacing: 2px; color: var(--ouro); background: #0f0e0c; border: 2px solid var(--ouro); padding: 0 6px; width: min(520px, 60vw); }
 .mural-contexto { font-family: var(--fonte-pixel); font-size: 17px; letter-spacing: 1px; color: #cdbf9f; background: var(--painel); border: 1px solid var(--borda-forte); padding: 2px 6px; }
 .mural-salvo { margin-left: auto; font-family: var(--fonte-pixel); font-size: 18px; color: var(--texto-fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .mural-acoes { margin-left: auto; display: flex; gap: 6px; }
@@ -965,3 +965,10 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .em-andamento-pausada { border-style: solid; }
 .as-pausada { color: var(--azul-texto); font-size: 0.8em; }
 .as-icone-retomar { color: var(--azul-texto); border-color: var(--azul-texto); }
+
+/* Tamanho da letra nas notas e formas do Mural */
+.el-nota.fonte-p, .el-forma.fonte-p { font-size: 13px; }
+.el-nota.fonte-g, .el-forma.fonte-g { font-size: 20px; line-height: 1.2; }
+.el-nota.fonte-gg, .el-forma.fonte-gg { font-size: 26px; line-height: 1.15; }
+.barra-fontes { display: inline-flex; align-items: center; gap: 4px; }
+.barra-fontes-rotulo { font-family: var(--fonte-pixel); font-size: 17px; color: var(--texto-fraco); padding: 0 2px 0 4px; }
