@@ -211,7 +211,7 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .filtro { min-height: 36px; padding: 0 12px; border: 2px solid var(--borda); background: none; color: var(--texto-suave); font-family: var(--fonte-pixel); font-size: 19px; }
 .filtro:hover { border-color: var(--borda-forte); }
 .filtro-ativo { border-color: var(--ouro); color: var(--ouro-texto); background: #241f17; }
-.contexto { color: #cdbf9f; }
+.contexto { color: #cdbf9f; font-family: var(--fonte-pixel); font-size: 16px; letter-spacing: 1px; }
 .etiqueta-ouro { color: var(--ouro-claro); }
 .missao-prevista { border-style: dashed; background: transparent; }
 .missao-inativa { opacity: 0.6; }
