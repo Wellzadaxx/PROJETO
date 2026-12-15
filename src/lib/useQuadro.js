@@ -17,10 +17,10 @@ export function useQuadro() {
   const carregar = useCallback(async () => {
     const hoje = hojeISO()
     const [resSemData, resAgendadas] = await Promise.all([
-      supabase.from('missoes').select('*').is('data_planejada', null).neq('status', 'concluida').order('criada_em', { ascending: true }),
+      supabase.from('missoes').select('*, subtarefas(id, feita)').is('data_planejada', null).neq('status', 'concluida').order('criada_em', { ascending: true }),
       supabase
         .from('missoes')
-        .select('*')
+        .select('*, subtarefas(id, feita)')
         .gt('data_planejada', hoje)
         .neq('status', 'concluida')
         .order('data_planejada', { ascending: true })
@@ -68,7 +68,7 @@ export function useQuadro() {
   }, [agendadas])
 
   const acoes = {
-    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo }) =>
+    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo, pedido_por }) =>
       executar(
         supabase.from('missoes').insert({
           titulo,
@@ -78,6 +78,7 @@ export function useQuadro() {
           urgente,
           emergencia: false,
           prazo: prazo || null,
+          pedido_por: pedido_por?.trim().slice(0, 60) || null,
           data_planejada: null,
           ordem: 0
         })

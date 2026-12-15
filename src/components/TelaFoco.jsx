@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { formatarRestante } from '../lib/foco.js'
 import { formatarDuracao } from '../lib/tempo.js'
 import Rank from './Rank.jsx'
+import ListaSubtarefas from './ListaSubtarefas.jsx'
 
 // Quadradinhos do ciclo: os focos já feitos ficam acesos; o atual pisca
 export function CicloFoco({ feitos, ciclos, emFoco = false }) {
@@ -16,7 +17,7 @@ export function CicloFoco({ feitos, ciclos, emFoco = false }) {
 }
 
 // Tela cheia do foco: tempo grande, a missão e os botões. Esc minimiza.
-export default function TelaFoco({ foco, aoFechar, aoConcluir, aoEncerrarFoco }) {
+export default function TelaFoco({ foco, aoFechar, aoConcluir, aoEncerrarFoco, avisar }) {
   const { fase, sessao, missao, pausa, missaoDaPausa, numero, ciclos, feitos } = foco
 
   useEffect(() => {
@@ -69,6 +70,11 @@ export default function TelaFoco({ foco, aoFechar, aoConcluir, aoEncerrarFoco })
           </div>
         ) : (
           !emFoco && <p className="texto-suave">Respire, beba água, estique as pernas.</p>
+        )}
+        {emFoco && missao && (
+          <div className="tela-foco-passos">
+            <ListaSubtarefas key={missao.id} missao={missao} avisar={avisar} aoConcluir={aoConcluir} compacta />
+          </div>
         )}
         <div className="tela-foco-botoes">
           {emFoco ? (

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
+import { useNomesPedidoPor } from '../lib/pedidoPor.js'
 
-const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '' }
+const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '', pedido_por: '' }
 
 // `comPrazo` mostra o campo de prazo; `semEmergencia` esconde a opção Emergência (ex.: no Quadro).
-export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar', comPrazo = false, semEmergencia = false, idTitulo }) {
+export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar', comPrazo = false, comPedido = false, semEmergencia = false, idTitulo }) {
   const [dados, setDados] = useState(INICIAL)
   const [enviando, setEnviando] = useState(false)
+  const nomes = useNomesPedidoPor()
   const mudar = (campo, valor) => setDados((d) => ({ ...d, [campo]: valor }))
 
   function marcarEmergencia(valor) {
@@ -64,6 +66,17 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
         <label className="campo">
           <span className="rotulo">PRAZO (OPCIONAL)</span>
           <input type="date" value={dados.prazo} onChange={(e) => mudar('prazo', e.target.value)} />
+        </label>
+      )}
+      {comPedido && (
+        <label className="campo">
+          <span className="rotulo">PEDIDO POR (OPCIONAL)</span>
+          <input type="text" maxLength={60} list="nomes-pedido-novo" placeholder="Quem pediu?" value={dados.pedido_por} onChange={(e) => mudar('pedido_por', e.target.value)} />
+          <datalist id="nomes-pedido-novo">
+            {nomes.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
         </label>
       )}
       {!semEmergencia && (

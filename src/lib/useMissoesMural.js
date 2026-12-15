@@ -20,8 +20,8 @@ export function useMissoesMural(idsLigados) {
   const carregar = useCallback(async () => {
     const ids = chaveIds ? chaveIds.split(',') : []
     const [abertas, ligadas] = await Promise.all([
-      supabase.from('missoes').select('*').neq('status', 'concluida'),
-      ids.length ? supabase.from('missoes').select('*').in('id', ids) : Promise.resolve({ data: [], error: null })
+      supabase.from('missoes').select('*, subtarefas(id, feita)').neq('status', 'concluida'),
+      ids.length ? supabase.from('missoes').select('*, subtarefas(id, feita)').in('id', ids) : Promise.resolve({ data: [], error: null })
     ])
     if (!abertas.error && !ligadas.error) {
       const porId = new Map()

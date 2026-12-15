@@ -4,9 +4,10 @@ import { Pausa } from './Icones.jsx'
 import { formatarDuracao } from '../lib/tempo.js'
 import { formatarRestante } from '../lib/foco.js'
 import { CicloFoco } from './TelaFoco.jsx'
+import ListaSubtarefas from './ListaSubtarefas.jsx'
 
 // Cartão do topo da tela Hoje: missão em andamento (com ou sem foco) ou a pausa entre focos.
-export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir, aoFocar, aoAbrirFoco }) {
+export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir, aoFocar, aoAbrirFoco, avisar }) {
   const emFoco = foco?.fase === 'foco' && foco.sessao?.missao_id === missao?.id
 
   if (!missao && foco?.fase === 'pausa') {
@@ -49,6 +50,7 @@ export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir
     `Rank ${missao.rank}`,
     missao.estimativa_min ? `estimado ${formatarDuracao(missao.estimativa_min * 60)}` : null,
     missao.focos_feitos > 0 ? `${missao.focos_feitos} ${missao.focos_feitos === 1 ? 'foco' : 'focos'}` : null,
+    missao.pedido_por ? `pedido por ${missao.pedido_por}` : null,
     `+${RANKS[missao.rank].xp + (missao.emergencia ? 10 : 0)} XP`
   ].filter(Boolean)
 
@@ -68,6 +70,7 @@ export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir
           <div className="barra barra-fina barra-foco" aria-hidden="true">
             <span className="barra-preenchida" style={{ width: `${Math.round(fracao * 100)}%` }} />
           </div>
+          <ListaSubtarefas key={missao.id} missao={missao} avisar={avisar} aoConcluir={aoConcluir} compacta />
         </div>
         <button type="button" className="cronometro cronometro-foco" onClick={aoAbrirFoco} title="Abrir a tela de foco" role="timer" aria-live="off">
           {formatarRestante(s.restante)}
@@ -90,6 +93,7 @@ export default function EmAndamento({ missao, sessao, foco, aoPausar, aoConcluir
         <span className="rotulo rotulo-azul">EM ANDAMENTO</span>
         <div className="em-andamento-titulo">{missao.titulo}</div>
         <div className="em-andamento-meta">{meta.join(' · ')}</div>
+        <ListaSubtarefas key={missao.id} missao={missao} avisar={avisar} aoConcluir={aoConcluir} compacta />
       </div>
       <Cronometro className="cronometro" segundosAnteriores={missao.tempo_gasto_seg} inicio={inicio} />
       <div className="em-andamento-botoes">

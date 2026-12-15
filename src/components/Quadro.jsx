@@ -10,6 +10,9 @@ import EditarMissao from './EditarMissao.jsx'
 import Rank from './Rank.jsx'
 import { Lapis } from './Icones.jsx'
 import EtiquetaPrazo from './EtiquetaPrazo.jsx'
+import { EtiquetaPassos, EtiquetaPedido } from './EtiquetasMissao.jsx'
+import { SelectPixel } from './SelectPixel.jsx'
+import { contarNomes } from '../lib/pedidoPor.js'
 
 export const ID_TITULO_QUADRO = 'quadro-titulo'
 
@@ -19,6 +22,8 @@ function Meta({ m }) {
     <div className="missao-meta">
       {q !== 'agendar' && <span className={`quadrante quadrante-${q}`}>■ {QUADRANTES[q].nome}</span>}
       {m.contexto && <span className="contexto">{m.contexto}</span>}
+      <EtiquetaPedido missao={m} />
+      <EtiquetaPassos missao={m} />
       {m.hora_planejada && <span className="etiqueta etiqueta-azul">ÀS {horaCurta(m.hora_planejada)}</span>}
       <EtiquetaPrazo prazo={m.prazo} />
       {m.notas && <span title={m.notas}>com notas</span>}
@@ -33,15 +38,19 @@ const focarNaMissao = (m) => window.dispatchEvent(new CustomEvent(EVENTO_FOCAR, 
 export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
   const { semData, porDia, usoDaData, carregando, erro, acoes } = useQuadro()
   const [filtro, setFiltro] = useState('')
+  const [pedido, setPedido] = useState('')
   const [agendando, setAgendando] = useState(null)
   const [editando, setEditando] = useState(null)
 
   const hoje = hojeISO()
   const usoDe = (data, ignorarId) => (data === hoje ? usoHoje : usoDaData(data, ignorarId))
-  const visiveis = filtro ? semData.filter((m) => m.contexto === filtro) : semData
-  const diasVisiveis = porDia
-    .map((g) => ({ ...g, missoes: filtro ? g.missoes.filter((m) => m.contexto === filtro) : g.missoes }))
-    .filter((g) => g.missoes.length > 0)
+  const todas = [...semData, ...porDia.flatMap((g) => g.missoes)]
+  const nomes = contarNomes(todas)
+  // "Pedidos de…": um nome que sumiu (todas concluídas) deixa de filtrar
+  const pedidoAtivo = nomes.includes(pedido) ? pedido : ''
+  const passa = (m) => (!filtro || m.contexto === filtro) && (!pedidoAtivo || m.pedido_por?.trim() === pedidoAtivo)
+  const visiveis = semData.filter(passa)
+  const diasVisiveis = porDia.map((g) => ({ ...g, missoes: g.missoes.filter(passa) })).filter((g) => g.missoes.length > 0)
 
   async function adicionar(dados, limpar) {
     const ok = await tentar(() => acoes.adicionar(dados), 'Missão guardada no Quadro.')
@@ -92,6 +101,7 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
         rotulo="GUARDAR NO QUADRO"
         textoBotao="Guardar"
         comPrazo
+        comPedido
         semEmergencia
         idTitulo={ID_TITULO_QUADRO}
         aoAdicionar={adicionar}
@@ -103,6 +113,19 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
             {c || 'Todos'}
           </button>
         ))}
+        {nomes.length > 0 && (
+          <label className="filtro-pedido">
+            <span className="rotulo">PEDIDOS DE</span>
+            <SelectPixel value={pedidoAtivo} aria-label="Filtrar por quem pediu" onChange={setPedido}>
+              <option value="">Todos</option>
+              {nomes.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </SelectPixel>
+          </label>
+        )}
       </div>
 
       {erro && <p className="msg msg-erro" role="alert">Não consegui carregar o Quadro: {erro}</p>}
@@ -117,7 +140,7 @@ export default function Quadro({ usoHoje, tentar, avisar, aoMudarHoje }) {
         {carregando ? (
           <p className="texto-suave">Carregando…</p>
         ) : visiveis.length === 0 ? (
-          <p className="vazio">{filtro ? `Nada de ${filtro} no Quadro.` : 'O Quadro está vazio. Guarde aqui tudo o que precisa fazer.'}</p>
+          <p className="vazio">{pedidoAtivo ? `Nada pedido por ${pedidoAtivo} sem dia marcado.` : filtro ? `Nada de ${filtro} no Quadro.` : 'O Quadro está vazio. Guarde aqui tudo o que precisa fazer.'}</p>
         ) : (
           <ul className="lista">
             {visiveis.map((m) => (

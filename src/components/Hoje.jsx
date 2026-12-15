@@ -28,6 +28,7 @@ import { emTauri, mostrarWidget } from '../lib/desktop.js'
 import { useFoco } from '../lib/useFoco.js'
 import { EVENTO_FOCAR, formatarRestante } from '../lib/foco.js'
 import TelaFoco from './TelaFoco.jsx'
+import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
@@ -222,7 +223,8 @@ export default function Hoje({ usuario }) {
   const handlers = {
     aoIniciar: (m) =>
       tentar(() => acoes.iniciar(m.id), emAndamento && emAndamento.id !== m.id ? `"${emAndamento.titulo}" foi pausada.` : null),
-    aoConcluir: async (m) => {
+    aoConcluir: async (m, { forcar = false } = {}) => {
+      if (!forcar && !conferirPassos(m, avisar, () => handlers.aoConcluir(m, { forcar: true }))) return false
       try {
         const nivelAntes = personagem.nivel
         const tituloAntes = personagem.titulo
@@ -232,7 +234,10 @@ export default function Hoje({ usuario }) {
         const nova = confirmado ? await personagem.carregar() : personagem.somarLocal(xp, atributo?.nome)
         avisar(
           `Missão concluída: ${m.titulo}. +${xp} XP${atributo ? ` · +${xp} ${atributo.nome}` : ''}` +
-            (confirmado ? '' : ' (sem internet: será confirmado quando a conexão voltar)')
+            (confirmado ? '' : ' (sem internet: será confirmado quando a conexão voltar)') +
+            (m.pedido_por ? ` Pedida por ${m.pedido_por}.` : ''),
+          'sistema',
+          acaoCopiarAviso(m, avisar)
         )
         if (estavaCarregado && nova.nivel > nivelAntes) {
           setSubiu({ nivel: nova.nivel, rank: nova.rank, novoTitulo: nova.titulo !== tituloAntes ? nova.titulo : null })
@@ -458,6 +463,7 @@ export default function Hoje({ usuario }) {
                 aoConcluir={handlers.aoConcluir}
                 aoFocar={handlers.aoFocar}
                 aoAbrirFoco={() => setTelaFoco(true)}
+                avisar={avisar}
               />
 
               <section aria-label="Próximas missões" className="lista-secao">
@@ -636,6 +642,7 @@ export default function Hoje({ usuario }) {
         <EditarMissao
           missao={editando}
           aoFechar={() => setEditando(null)}
+          aoConcluir={(m) => handlers.aoConcluir(m, { forcar: true })}
           aoSalvar={async (id, campos) => {
             const r = await salvar(id, campos)
             if (r === true) setVersaoRotina((v) => v + 1)
@@ -663,6 +670,7 @@ export default function Hoje({ usuario }) {
           aoFechar={() => setTelaFoco(false)}
           aoConcluir={handlers.aoConcluir}
           aoEncerrarFoco={(m) => tentar(() => foco.encerrarFoco(m), 'Foco encerrado.')}
+          avisar={avisar}
         />
       )}
 

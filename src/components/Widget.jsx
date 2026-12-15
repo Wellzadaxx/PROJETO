@@ -7,6 +7,7 @@ import { abrirAppPrincipal, arrastarJanela, redimensionarWidget } from '../lib/d
 import Assistente from './Assistente.jsx'
 import IconeWidget from './IconeWidget.jsx'
 import { useFoco } from '../lib/useFoco.js'
+import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
@@ -77,13 +78,14 @@ export default function Widget() {
     return ok
   }
 
-  async function concluir(m) {
+  async function concluir(m, forcar = false) {
+    if (!forcar && !conferirPassos(m, avisar, () => concluir(m, true))) return
     try {
       const { xp, confirmado } = await acoes.concluir(m.id)
       const atributo = ATRIBUTOS.find((a) => a.contexto === m.contexto)
       if (confirmado) await personagem.carregar()
       else personagem.somarLocal(xp, atributo?.nome)
-      avisar(`Missão concluída: ${m.titulo}. +${xp} XP${confirmado ? '' : ' (sem internet)'}`)
+      avisar(`Missão concluída: ${m.titulo}. +${xp} XP${confirmado ? '' : ' (sem internet)'}`, 'sistema', acaoCopiarAviso(m, avisar))
     } catch (e) {
       avisar(`Algo deu errado: ${e.message}`, 'erro')
     }

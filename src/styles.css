@@ -380,7 +380,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 .espaco { flex: 1 1 auto; }
 
 /* Aviso */
-.aviso { position: fixed; right: 20px; bottom: 20px; z-index: 30; max-width: min(420px, calc(100vw - 40px)); padding: 12px 16px; border: 2px solid var(--azul); background: #0e1620; color: #cfe0f0; box-shadow: 0 0 0 4px var(--fundo); }
+.aviso { position: fixed; right: 20px; bottom: 20px; z-index: 70; max-width: min(420px, calc(100vw - 40px)); padding: 12px 16px; border: 2px solid var(--azul); background: #0e1620; color: #cfe0f0; box-shadow: 0 0 0 4px var(--fundo); }
 .aviso-erro { border-color: var(--brasa); background: var(--brasa-fundo); color: var(--brasa-texto); }
 .aviso-acoes { display: flex; gap: 8px; margin-top: 10px; }
 .aviso-prefixo { font-family: var(--fonte-pixel); font-size: 18px; color: var(--azul-texto); }
@@ -418,7 +418,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .form-diaria-botoes .botao { flex: 1 1 auto; }
   .dia { width: 38px; }
   .missao-acoes { width: 100%; }
-  .missao-acoes .botao { flex: 1 1 auto; }
+  .missao-acoes .botao { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
   .aviso { left: 16px; right: 16px; bottom: 96px; max-width: none; }
 
   .barra-celular { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 76px; padding-bottom: env(safe-area-inset-bottom); align-items: center; justify-content: space-around; background: var(--painel); border-top: 2px solid var(--borda-forte); font-family: var(--fonte-pixel); font-size: 20px; }
@@ -789,3 +789,43 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
   .topo-foco { order: 2; font-size: 16px; padding: 2px 8px; }
   .tela-foco-botoes .botao { flex: 1 1 140px; }
 }
+
+/* ---------- Passos (subtarefas) e "pedido por" ---------- */
+.passos { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.passos-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.passos-conta { font-family: var(--fonte-pixel); font-size: 17px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.passos-barra { display: block; flex: 1 1 80px; max-width: 220px; }
+.passos-ver { margin-left: auto; font-size: 13px; }
+.passos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.passo { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 4px; border: 1px solid var(--borda); background: rgba(15, 14, 12, 0.6); }
+.passo-arrastando { border-color: var(--ouro); background: #1b1711; }
+.passo-alca { touch-action: none; cursor: grab; padding: 4px 2px; border: 0; background: none; color: var(--texto-fraco); font-size: 16px; line-height: 1; }
+.passo-titulo { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.passo-feito .passo-titulo { color: var(--texto-fraco); text-decoration: line-through; text-decoration-thickness: 1px; }
+.passo-editar { flex: 1; min-width: 0; }
+.passo-acoes { display: flex; gap: 2px; opacity: 0.55; }
+.passo:hover .passo-acoes, .passo:focus-within .passo-acoes { opacity: 1; }
+.passo-botao { width: 30px; height: 30px; font-size: 14px; }
+.passo-proximo { cursor: pointer; border-style: dashed; }
+.passos-novo { display: flex; gap: 6px; }
+.passos-novo input, .passo-editar { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 2px solid var(--borda-forte); border-radius: 0; background: var(--fundo); color: var(--texto); }
+.passos-novo input:focus, .passo-editar:focus { border-color: var(--ouro); outline: none; }
+.passo-editar { min-height: 32px; }
+.passos-fim { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 2px solid var(--ouro); background: #19150c; color: var(--ouro-texto); font-family: var(--fonte-pixel); font-size: 18px; }
+.passos-compacta { margin-top: 8px; }
+.tela-foco-passos { width: 100%; text-align: left; }
+.tela-foco-passos .passos-lista { max-height: 34vh; overflow-y: auto; }
+
+.etiqueta-passos { display: inline-flex; align-items: center; gap: 5px; }
+.mini-barra { display: inline-block; width: 28px; height: 5px; border: 1px solid currentColor; box-sizing: border-box; }
+.mini-barra span { display: block; height: 100%; background: currentColor; }
+.etiqueta-pedido { color: #d8c7f0; border-color: #6a5a86; text-transform: none; }
+
+.filtro-pedido { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.filtro-pedido .select-pixel select { min-height: 34px; }
+@media (max-width: 860px) {
+  .filtro-pedido { margin-left: 0; width: 100%; }
+  .filtro-pedido .select-pixel { flex: 1; }
+  .passo-acoes { opacity: 1; }
+}
+.barra > .barra-preenchida { display: block; }

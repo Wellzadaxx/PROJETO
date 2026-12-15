@@ -131,6 +131,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - "Foco na semana" mostra as horas de foco por contexto; cada missão mostra quantos focos teve
 - Se o app estiver fechado quando o foco acabar, o banco fecha o foco sozinho (a cada minuto)
 
+## Passos e "pedido por"
+
+- **Passos (subtarefas)** dentro da missão, no Editar: adicionar com Enter, marcar, renomear (✎ ou dois cliques), arrastar para reordenar, apagar. Até 30 por missão, salvam na hora (também sem internet)
+- Progresso "PASSOS 4/6" na lista de Hoje, no Quadro e no cartão de missão do Mural; o cartão Em andamento e a tela de foco mostram o próximo passo para marcar
+- Passos não contam no limite 1-3-5 e não dão XP sozinhos: o XP continua na conclusão da missão
+- Todos os passos feitos: aparece "Concluir missão". Concluir com passos abertos pede confirmação
+- **Virar missão (↗):** um passo grande vira missão própria no Quadro, com o mesmo contexto e "pedido por", ligada à original
+- **Pedido por:** campo no Editar e no formulário do Quadro, com sugestões dos nomes já usados; etiqueta "↳ Nome" nas missões; filtro **Pedidos de** no Quadro
+- Ao concluir uma missão pedida por alguém: botão **Copiar aviso** com a mensagem pronta para o WhatsApp
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

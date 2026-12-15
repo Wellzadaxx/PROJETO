@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import ListaSubtarefas from './ListaSubtarefas.jsx'
+import { useNomesPedidoPor } from '../lib/pedidoPor.js'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
 import { isoParaCampoDataHora, juntarDataHora } from '../lib/tempo.js'
 
 // Janela para editar ou excluir uma missão.
-export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) {
+export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir, aoConcluir }) {
   const dialogo = useRef(null)
   const [titulo, setTitulo] = useState(missao.titulo)
   const [rank, setRank] = useState(missao.rank)
@@ -16,6 +18,9 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
   const [hora, setHora] = useState(missao.hora_planejada ? missao.hora_planejada.slice(0, 5) : '')
   const [prazo, setPrazo] = useState(missao.prazo ?? '')
   const [notas, setNotas] = useState(missao.notas ?? '')
+  const [pedidoPor, setPedidoPor] = useState(missao.pedido_por ?? '')
+  const nomes = useNomesPedidoPor()
+  const [avisoPassos, setAvisoPassos] = useState('')
   const [lembrarEm, setLembrarEm] = useState(isoParaCampoDataHora(missao.lembrar_em))
   // Se o lembrete era "no horário da missão" (ou não existia), ele acompanha o dia e a hora
   const [lembreteSegueHora, setLembreteSegueHora] = useState(
@@ -54,6 +59,7 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
       hora_planejada: data && hora ? hora : null,
       prazo: prazo || null,
       notas: notas.trim() || null,
+      pedido_por: pedidoPor.trim().slice(0, 60) || null,
       lembrar_em: lembrarEm ? new Date(lembrarEm).toISOString() : null
     })
     setSalvando(false)
@@ -140,6 +146,15 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
           </label>
         </div>
         <label className="campo">
+          <span className="rotulo">PEDIDO POR (OPCIONAL)</span>
+          <input type="text" maxLength={60} list="nomes-pedido-por" value={pedidoPor} placeholder="Quem pediu? Ex.: Carlos, setor de vendas" onChange={(e) => setPedidoPor(e.target.value)} />
+          <datalist id="nomes-pedido-por">
+            {nomes.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+        </label>
+        <label className="campo">
           <span className="rotulo">LEMBRAR EM (OPCIONAL)</span>
           <span className="campo-com-botao">
             <input
@@ -168,6 +183,18 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir }) 
           <span className="rotulo">NOTAS</span>
           <textarea rows={3} maxLength={2000} value={notas} onChange={(e) => setNotas(e.target.value)} />
         </label>
+        <ListaSubtarefas
+          missao={missao}
+          avisar={(t, tipo) => (tipo === 'erro' ? setErro(t) : setAvisoPassos(t))}
+          aoConcluir={
+            aoConcluir &&
+            ((m) => {
+              dialogo.current.close()
+              aoConcluir(m)
+            })
+          }
+        />
+        {avisoPassos && <p className="msg" role="status">{avisoPassos}</p>}
         {erro && <p className="msg msg-erro" role="alert">{erro}</p>}
         <div className="dialogo-botoes">
           <button type="button" className="botao botao-perigo" onClick={excluir}>

@@ -126,7 +126,7 @@ export function useMissoes() {
       const [resMissoes, resSessao] = await Promise.all([
         supabase
           .from('missoes')
-          .select('*, recorrencia:recorrencias(horario_limite, dias_semana)')
+          .select('*, recorrencia:recorrencias(horario_limite, dias_semana), subtarefas(id, titulo, feita, ordem, criada_em)')
           // Hoje + pendentes de dias anteriores + concluídas hoje
           .or(
             `data_planejada.eq.${hoje},` +
