@@ -18,60 +18,77 @@ async function api() {
   return import('@tauri-apps/api/window')
 }
 
-// Lugar do ícone antes de abrir o painel, para ele voltar ao mesmo ponto ao recolher
+// Lugar exato do ícone (em pixels da tela) antes de abrir o painel, para ele voltar
+// ao mesmo ponto ao recolher. Guardado em pixels físicos para não acumular
+// arredondamentos de escala (125%, 150%...), que faziam o ícone "andar" a cada abrir/fechar.
 let lugarDoIcone = null
-let ultimoLugarDoPainel = null
+let painelArrastado = false
+let nivelAtual = 'icone'
 
 // Muda o tamanho da janela abrindo para o lado de dentro da tela: no canto inferior
 // direito o painel cresce para cima e para a esquerda; no superior esquerdo, para baixo
 // e para a direita. Nenhuma parte sai da tela.
 export async function redimensionarWidget(nivel) {
   if (!emTauri) return
-  const { getCurrentWindow, currentMonitor, LogicalSize, LogicalPosition } = await api()
-  const { largura, altura } = TAMANHOS_WIDGET[nivel]
+  const { getCurrentWindow, currentMonitor, PhysicalSize, PhysicalPosition } = await api()
   const janela = getCurrentWindow()
-  const [posicao, tamanho, escala, monitor] = await Promise.all([
+  const [posicao, externo, internoLido, escala, monitor] = await Promise.all([
     janela.outerPosition(),
     janela.outerSize(),
+    janela.innerSize().catch(() => null), // se não puder ler, considera sem borda
     janela.scaleFactor(),
     currentMonitor().catch(() => null)
   ])
-  const atual = { x: posicao.x / escala, y: posicao.y / escala, l: tamanho.width / escala, a: tamanho.height / escala }
-  const eraIcone = Math.round(atual.l) <= TAMANHOS_WIDGET.icone.largura + 2
+  const interno = internoLido ?? externo
+  // Tudo em pixels físicos (inteiros)
+  const largura = Math.round(TAMANHOS_WIDGET[nivel].largura * escala)
+  const altura = Math.round(TAMANHOS_WIDGET[nivel].altura * escala)
+  // Borda invisível que o Windows pode somar em volta da janela (sombra)
+  const bordaL = Math.max(0, externo.width - interno.width)
+  const bordaA = Math.max(0, externo.height - interno.height)
+  const atual = { x: posicao.x, y: posicao.y, l: externo.width, a: externo.height }
+  const novoL = largura + bordaL
+  const novoA = altura + bordaA
+  const eraIcone = nivelAtual === 'icone' || interno.width <= Math.round((TAMANHOS_WIDGET.icone.largura + 2) * escala)
 
   const area = monitor?.workArea ?? (monitor ? { position: monitor.position, size: monitor.size } : null)
-  const tela = area
-    ? { x: area.position.x / escala, y: area.position.y / escala, l: area.size.width / escala, a: area.size.height / escala }
-    : null
+  const tela = area ? { x: area.position.x, y: area.position.y, l: area.size.width, a: area.size.height } : null
 
-  // De que lado da tela a janela está (pelo centro dela)
-  const naDireita = tela ? atual.x + atual.l / 2 > tela.x + tela.l / 2 : true
-  const embaixo = tela ? atual.y + atual.a / 2 > tela.y + tela.a / 2 : true
-  let x = naDireita ? atual.x + atual.l - largura : atual.x
-  let y = embaixo ? atual.y + atual.a - altura : atual.y
-
-  if (nivel === 'icone' && lugarDoIcone && ultimoLugarDoPainel &&
-      Math.abs(ultimoLugarDoPainel.x - atual.x) < 2 && Math.abs(ultimoLugarDoPainel.y - atual.y) < 2) {
+  let x
+  let y
+  if (nivel === 'icone' && lugarDoIcone && !painelArrastado) {
     // O painel não foi arrastado: o ícone volta exatamente para onde estava
     x = lugarDoIcone.x
     y = lugarDoIcone.y
+  } else {
+    // De que lado da tela a janela está (pelo centro dela)
+    const naDireita = tela ? atual.x + atual.l / 2 > tela.x + tela.l / 2 : true
+    const embaixo = tela ? atual.y + atual.a / 2 > tela.y + tela.a / 2 : true
+    x = naDireita ? atual.x + atual.l - novoL : atual.x
+    y = embaixo ? atual.y + atual.a - novoA : atual.y
   }
 
   if (tela) {
-    x = Math.min(Math.max(x, tela.x), tela.x + tela.l - largura)
-    y = Math.min(Math.max(y, tela.y), tela.y + tela.a - altura)
+    x = Math.min(Math.max(x, tela.x), tela.x + tela.l - novoL)
+    y = Math.min(Math.max(y, tela.y), tela.y + tela.a - novoA)
   }
 
-  if (eraIcone && nivel !== 'icone') lugarDoIcone = { x: atual.x, y: atual.y }
-  ultimoLugarDoPainel = nivel === 'icone' ? null : { x, y }
+  if (eraIcone && nivel !== 'icone') {
+    lugarDoIcone = { x: atual.x, y: atual.y }
+    painelArrastado = false
+  }
+  if (nivel === 'icone') painelArrastado = false
+  nivelAtual = nivel
 
-  await janela.setSize(new LogicalSize(largura, altura))
-  await janela.setPosition(new LogicalPosition(x, y))
+  await janela.setSize(new PhysicalSize(largura, altura))
+  await janela.setPosition(new PhysicalPosition(Math.round(x), Math.round(y)))
 }
 
 export async function arrastarJanela() {
   if (!emTauri) return
   const { getCurrentWindow } = await api()
+  // Arrastar o painel aberto muda o lugar de onde o ícone vai reaparecer
+  if (nivelAtual !== 'icone') painelArrastado = true
   await getCurrentWindow().startDragging()
 }
 
