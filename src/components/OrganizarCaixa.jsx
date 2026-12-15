@@ -97,8 +97,8 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
     }
   }
 
-  function paraDia(dia) {
-    const problema = conferirDia(dia, campos.rank)
+  async function paraDia(dia) {
+    const problema = await conferirDia(dia, campos.rank)
     if (problema) return setErro(problema)
     rodar(
       () => caixa.organizar(item.id, { ...basicos(), data_planejada: dia, hora_planejada: dia && hora ? hora : null, ordem: 999 }),

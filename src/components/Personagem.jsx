@@ -7,6 +7,7 @@ import { Chama } from './Icones.jsx'
 import PainelNotificacoes from './PainelNotificacoes.jsx'
 import PainelFoco from './PainelFoco.jsx'
 import PainelDiario from './PainelDiario.jsx'
+import PainelRevisao from './PainelRevisao.jsx'
 
 export function nomeDoUsuario(usuario) {
   const nome = usuario?.user_metadata?.nome
@@ -43,7 +44,7 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao }) {
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -165,6 +166,7 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         </section>
 
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
+        {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
 
         <section className="painel">

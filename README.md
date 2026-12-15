@@ -162,6 +162,19 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Copiar resumo** do dia e **Copiar semana** em texto simples, para mandar ao chefe ou colar num relatório
 - A primeira entrada de cada dia dá +5 XP (sem atributo). A chama continua contando só missões concluídas
 
+## Revisão da semana
+
+- Passo a passo de uns 10 minutos (lateral da tela Hoje, Personagem, assistente ou notificação):
+  1. **Números da semana:** concluídas, foco e XP por contexto, comparados com a semana anterior
+  2. **Missões empacadas** (adiadas 3 vezes ou mais): dividir em passos, outro dia, Quadro ou apagar
+  3. **Pedidos em aberto**, agrupados por quem pediu, o mais antigo primeiro
+  4. **Caixa de entrada:** organizar até zerar
+  5. **Diário da semana:** os "onde travei" juntos
+  6. **Planejar a próxima semana:** arrastar missões do Quadro para os dias (ou escolher o dia), vendo a ocupação 1-3-5 de cada dia
+  7. **Foco da semana:** uma frase que fica no topo da tela Hoje até a próxima revisão
+- Lembrete no domingo às 18h (dia e hora mudam em Personagem); na segunda, a revisão olha a semana que passou
+- Cada revisão fica salva com histórico; **Copiar resumo** em texto simples; a primeira de cada semana dá +15 XP
+
 ## Próximas fases (opcionais)
 
 Aba Academia e APK para Android

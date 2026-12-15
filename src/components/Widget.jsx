@@ -10,6 +10,7 @@ import { useFoco } from '../lib/useFoco.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 import { anotarNaCaixa } from '../lib/caixa.js'
 import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
+import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import { avisarTodos } from '../lib/canal.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
@@ -21,6 +22,7 @@ export default function Widget() {
   const [aberto, setAberto] = useState(false)
   const timer = useRef(null)
   const diario = useDiario()
+  const revisoes = useRevisoes()
   const [, setRelogio] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setRelogio((v) => v + 1), 60_000)
@@ -116,7 +118,13 @@ export default function Widget() {
         emAndamento={emAndamento}
         inicio={inicio}
         emergencias={emergencias.length}
-        lembrete={diarioPendente ? 'diário de bordo de hoje ainda não escrito' : ''}
+        lembrete={
+          !revisoes.carregando && revisoes.naHora
+            ? 'revisão da semana pendente'
+            : diarioPendente
+              ? 'diário de bordo de hoje ainda não escrito'
+              : ''
+        }
         foco={
           foco.fase === 'foco'
             ? { fase: 'foco', restante: foco.sessao.restante, duracao: foco.sessao.duracao, acabou: false }
@@ -174,6 +182,11 @@ export default function Widget() {
         aoAbrirApp={abrirAppPrincipal}
         diarioPendente={diarioPendente}
         aoEscreverDiario={escreverDiario}
+        revisaoPendente={!revisoes.carregando && revisoes.naHora}
+        aoRevisar={async () => {
+          avisarTodos(ABRIR_REVISAO)
+          await abrirAppPrincipal()
+        }}
         aoFechar={recolher}
         rotuloFechar="Recolher para o ícone"
         simboloFechar="–"

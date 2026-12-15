@@ -36,6 +36,9 @@ import { notificar } from '../lib/foco.js'
 import DialogoDiario from './DialogoDiario.jsx'
 import CartaoDiario from './CartaoDiario.jsx'
 import RecadoAmanha from './RecadoAmanha.jsx'
+import RevisaoSemana from './RevisaoSemana.jsx'
+import CartaoRevisao from './CartaoRevisao.jsx'
+import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
@@ -67,6 +70,8 @@ export default function Hoje({ usuario }) {
   const naCaixa = caixa.itens.length
   const diario = useDiario()
   const [diaDiario, setDiaDiario] = useState(null) // dia aberto no diálogo do diário
+  const revisoes = useRevisoes()
+  const [revisando, setRevisando] = useState(false)
   const timerAviso = useRef(null)
   const foco = useFoco({
     missoes,
@@ -92,6 +97,8 @@ export default function Hoje({ usuario }) {
   const recentes = useRef({})
   const recentesDiario = useRef({})
   recentesDiario.current = diario
+  const recentesRevisao = useRef({})
+  recentesRevisao.current = revisoes
   recentes.current = { missoes, foco, uso: usoDoDia(missoes) }
 
   function avisar(texto, tipo = 'sistema', acao = null) {
@@ -114,12 +121,15 @@ export default function Hoje({ usuario }) {
   // Diário de bordo: abrir pela notificação (?diario=1) ou pelo assistente do Windows
   useEffect(() => {
     const url = new URL(window.location.href)
-    if (url.searchParams.get('diario')) {
-      setDiaDiario(hojeISO())
+    if (url.searchParams.get('diario') || url.searchParams.get('revisao')) {
+      if (url.searchParams.get('diario')) setDiaDiario(hojeISO())
+      if (url.searchParams.get('revisao')) setRevisando(true)
       url.searchParams.delete('diario')
+      url.searchParams.delete('revisao')
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
     return ouvirCanal((tipo) => {
+      if (tipo === ABRIR_REVISAO) return setRevisando(true)
       if (tipo !== ABRIR_DIARIO) return
       setAba('hoje')
       setDiaDiario(hojeISO())
@@ -139,11 +149,23 @@ export default function Hoje({ usuario }) {
       avisar('Hora do diário de bordo: 2 ou 3 linhas sobre o dia.', 'sistema', { rotulo: 'Escrever', fn: () => setDiaDiario(hojeISO()) })
       if (document.hidden) notificar('Diário de bordo', 'Como foi o dia? Escreva 2 ou 3 linhas.', 'dm-diario')
     }
+    // Revisão da semana: uma vez no dia marcado, depois da hora
+    function conferirRevisao() {
+      const r = recentesRevisao.current
+      if (r.carregando || !r.naHora || localStorage.getItem('dm-revisao-avisada') === hojeISO()) return
+      localStorage.setItem('dm-revisao-avisada', hojeISO())
+      avisar('Hora da revisão da semana: uns 10 minutos para fechar a semana.', 'sistema', { rotulo: 'Começar', fn: () => setRevisando(true) })
+      if (document.hidden) notificar('Revisão da semana', '10 minutos para olhar a semana e deixar a próxima organizada.', 'dm-revisao')
+    }
+    const idRevisao = setInterval(conferirRevisao, 60_000)
+    const primeiraRevisao = setTimeout(conferirRevisao, 6000)
     const id = setInterval(conferir, 60_000)
     const primeiro = setTimeout(conferir, 3000)
     return () => {
       clearInterval(id)
       clearTimeout(primeiro)
+      clearInterval(idRevisao)
+      clearTimeout(primeiraRevisao)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -353,6 +375,8 @@ export default function Hoje({ usuario }) {
       !diario.escritoHoje &&
       `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}` >= diario.prefs.diario_hora,
     aoEscreverDiario: () => setDiaDiario(hojeISO()),
+    revisaoPendente: revisoes.naHora,
+    aoRevisar: () => setRevisando(true),
     aoAnotar: async (texto) => {
       try {
         const item = await anotarNaCaixa(texto)
@@ -504,7 +528,7 @@ export default function Hoje({ usuario }) {
           {aba === 'mural' ? (
             <Murais tentar={tentar} avisar={avisar} />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -549,6 +573,11 @@ export default function Hoje({ usuario }) {
                 </section>
               ))}
 
+              {revisoes.focoDaSemana && (
+                <p className="foco-semana-faixa">
+                  <span className="rotulo">FOCO DA SEMANA</span> {revisoes.focoDaSemana}
+                </p>
+              )}
               <RecadoAmanha recado={diario.recado} />
               <EmAndamento
                 missao={emAndamento}
@@ -638,6 +667,7 @@ export default function Hoje({ usuario }) {
             </div>
           </section>
           <CartaoDiario diario={diario} aoAbrir={() => setDiaDiario(hojeISO())} />
+          <CartaoRevisao revisoes={revisoes} aoAbrir={() => setRevisando(true)} />
           <section className="painel">
             <h2 className="painel-titulo">MATRIZ</h2>
             <div className="mini-matriz">
@@ -776,6 +806,19 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {revisando && (
+        <RevisaoSemana
+          revisoes={revisoes}
+          caixa={caixa}
+          avisar={avisar}
+          aoMudarHoje={carregar}
+          aoFechar={() => setRevisando(false)}
+          aoConcluida={({ xp, confirmado }) => {
+            if (xp > 0) personagem.carregar()
+            avisar(`Revisão da semana concluída.${xp > 0 ? ` +${xp} XP.` : ''}${confirmado ? '' : ' (sem internet: sobe quando a conexão voltar)'}`)
+          }}
+        />
+      )}
       {diaDiario && (
         <DialogoDiario
           key={diaDiario}
