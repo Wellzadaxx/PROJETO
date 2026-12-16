@@ -73,7 +73,8 @@ const EXECUTORES = {
   concluir_revisao: ({ semana, foco, resumo }) => supabase.rpc('concluir_revisao', { p_semana: semana, p_foco: foco, p_resumo: resumo }),
   salvar_diario: ({ dia, fiz, travei, amanha }) => supabase.rpc('salvar_diario', { p_dia: dia, p_fiz: fiz, p_travei: travei, p_amanha: amanha }),
   caixa_virar_passo: ({ id, missaoId }) => supabase.rpc('caixa_virar_passo', { p_item: id, p_missao: missaoId }),
-  reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids })
+  reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids }),
+  concluir_planejamento: ({ dia, resumo }) => supabase.rpc('concluir_planejamento', { p_dia: dia, p_resumo: resumo ?? null })
 }
 
 async function rodar(tipo, args) {

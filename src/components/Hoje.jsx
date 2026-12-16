@@ -44,6 +44,8 @@ import { SEM_GRUPO, gruposDaLista, passaGrupo } from '../lib/grupos.js'
 import Historico from './Historico.jsx'
 import Limites from './Limites.jsx'
 import { minutosDaMissao, minutosDisponiveis, textoDaCarga } from '../lib/estimativa.js'
+import PlanejarDia from './PlanejarDia.jsx'
+import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', personagem: 'Personagem' }
@@ -78,6 +80,8 @@ export default function Hoje({ usuario }) {
   const [diaDiario, setDiaDiario] = useState(null) // dia aberto no diálogo do diário
   const revisoes = useRevisoes()
   const [revisando, setRevisando] = useState(false)
+  const [planejando, setPlanejando] = useState(false)
+  const planejamento = usePlanejamento()
   const timerAviso = useRef(null)
   const foco = useFoco({
     missoes,
@@ -127,15 +131,24 @@ export default function Hoje({ usuario }) {
   // Diário de bordo: abrir pela notificação (?diario=1) ou pelo assistente do Windows
   useEffect(() => {
     const url = new URL(window.location.href)
-    if (url.searchParams.get('diario') || url.searchParams.get('revisao')) {
+    if (url.searchParams.get('diario') || url.searchParams.get('revisao') || url.searchParams.get('planejar')) {
       if (url.searchParams.get('diario')) setDiaDiario(hojeISO())
       if (url.searchParams.get('revisao')) setRevisando(true)
+      if (url.searchParams.get('planejar')) {
+        setAba('hoje')
+        setPlanejando(true)
+      }
       url.searchParams.delete('diario')
       url.searchParams.delete('revisao')
+      url.searchParams.delete('planejar')
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
     return ouvirCanal((tipo) => {
       if (tipo === ABRIR_REVISAO) return setRevisando(true)
+      if (tipo === ABRIR_PLANEJAR) {
+        setAba('hoje')
+        return setPlanejando(true)
+      }
       if (tipo !== ABRIR_DIARIO) return
       setAba('hoje')
       setDiaDiario(hojeISO())
@@ -392,6 +405,8 @@ export default function Hoje({ usuario }) {
     aoEscreverDiario: () => setDiaDiario(hojeISO()),
     revisaoPendente: revisoes.naHora,
     aoRevisar: () => setRevisando(true),
+    planejarPendente: planejamento.naHora,
+    aoPlanejar: () => setPlanejando(true),
     aoAnotar: async (texto) => {
       try {
         const item = await anotarNaCaixa(texto)
@@ -538,7 +553,7 @@ export default function Hoje({ usuario }) {
           ) : aba === 'historico' ? (
             <Historico avisar={avisar} />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} planejamento={planejamento} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -584,6 +599,17 @@ export default function Hoje({ usuario }) {
                 </section>
               ))}
 
+              {planejamento.pendente && !planejamento.carregando && (
+                <section className="faixa-planejar" aria-label="Planejar o dia">
+                  <div>
+                    <span className="rotulo">PLANEJAR O DIA</span>
+                    <span className="texto-suave"> 3 minutos para escolher o que cabe hoje e por onde começar · +5 XP</span>
+                  </div>
+                  <button type="button" className="botao botao-ouro" onClick={() => setPlanejando(true)}>
+                    Planejar
+                  </button>
+                </section>
+              )}
               {revisoes.focoDaSemana && (
                 <p className="foco-semana-faixa">
                   <span className="rotulo">FOCO DA SEMANA</span> {revisoes.focoDaSemana}
@@ -822,6 +848,20 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {planejando && (
+        <PlanejarDia
+          missoes={missoes}
+          acoes={acoes}
+          planejamento={planejamento}
+          avisar={avisar}
+          aoMudarHoje={carregar}
+          aoFechar={() => {
+            setPlanejando(false)
+            personagem.carregar()
+          }}
+          aoComecar={(m) => handlers.aoIniciar(m)}
+        />
+      )}
       {revisando && (
         <RevisaoSemana
           revisoes={revisoes}
@@ -841,6 +881,17 @@ export default function Hoje({ usuario }) {
           dia={diaDiario}
           entrada={diario.porDia[diaDiario]}
           missoesLocais={concluidas}
+          fechamento={{
+            total: abertas.length + concluidas.length,
+            concluidas: concluidas.length,
+            sobraram: abertas.filter((m) => !m.recorrencia_id && m.status !== 'em_andamento'),
+            aoMoverSobra: async () => {
+              const lista = abertas.filter((m) => !m.recorrencia_id && m.status !== 'em_andamento')
+              for (const m of lista) await acoes.adiarParaAmanha(m.id)
+              avisar(`${lista.length} ${lista.length === 1 ? 'missão foi' : 'missões foram'} para amanhã.`)
+              return true
+            }
+          }}
           aoSalvar={salvarDiario}
           aoFechar={() => setDiaDiario(null)}
         />

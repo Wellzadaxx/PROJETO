@@ -11,12 +11,14 @@ import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 import { anotarNaCaixa } from '../lib/caixa.js'
 import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
+import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import { avisarTodos } from '../lib/canal.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
 export default function Widget() {
   const { missoes, emAndamento, emergencias, proximas, sessaoAberta, acoes } = useMissoes()
+  const planejamento = usePlanejamento()
   const personagem = usePersonagem()
   const [aviso, setAviso] = useState(null)
   const [aberto, setAberto] = useState(false)
@@ -183,6 +185,11 @@ export default function Widget() {
         aoAbrirApp={abrirAppPrincipal}
         diarioPendente={diarioPendente}
         aoEscreverDiario={escreverDiario}
+        planejarPendente={!planejamento.carregando && planejamento.naHora}
+        aoPlanejar={async () => {
+          avisarTodos(ABRIR_PLANEJAR)
+          await abrirAppPrincipal()
+        }}
         revisaoPendente={!revisoes.carregando && revisoes.naHora}
         aoRevisar={async () => {
           avisarTodos(ABRIR_REVISAO)

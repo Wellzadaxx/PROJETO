@@ -35,6 +35,8 @@ export default function Assistente({
   diarioPendente = false,
   aoEscreverDiario,
   revisaoPendente = false,
+  planejarPendente = false,
+  aoPlanejar = null,
   aoRevisar,
   aoAbrirApp,
   aoFechar,
@@ -349,6 +351,14 @@ export default function Assistente({
         )}
       </form>
 
+      {planejarPendente && aoPlanejar && (
+        <div className="as-diario">
+          <span>Dia ainda não planejado.</span>
+          <button type="button" className="botao botao-ouro as-botao" onClick={aoPlanejar}>
+            Planejar
+          </button>
+        </div>
+      )}
       {revisaoPendente && aoRevisar && (
         <div className="as-diario">
           <span>Revisão da semana pendente.</span>

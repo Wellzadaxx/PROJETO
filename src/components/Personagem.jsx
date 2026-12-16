@@ -46,7 +46,7 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, planejamento }) {
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -181,7 +181,7 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
         {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
-        <PainelHoras avisar={avisar} />
+        <PainelHoras avisar={avisar} planejamento={planejamento} />
 
         <section className="painel">
           <h2 className="painel-titulo">TÍTULOS</h2>

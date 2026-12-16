@@ -14,7 +14,7 @@ const DIAS = [
 const OPCOES = Array.from({ length: 25 }, (_, i) => i * 30) // 0 a 12h, de 30 em 30 min
 
 // Horas de trabalho por dia da semana (para o aviso de dia cheio) + tempo típico por rank
-export default function PainelHoras({ avisar }) {
+export default function PainelHoras({ avisar, planejamento = null }) {
   useEstimativas()
   const horas = horasDaSemana()
   const [salvando, setSalvando] = useState(false)
@@ -26,6 +26,18 @@ export default function PainelHoras({ avisar }) {
     const erro = await salvarHorasDia(novas)
     setSalvando(false)
     avisar(erro ? (navigator.onLine ? erro : 'Sem internet: as horas precisam de conexão para salvar.') : 'Horas do dia atualizadas.', erro ? 'erro' : 'sucesso')
+  }
+
+  async function mudarPlanejar(campos) {
+    setSalvando(true)
+    try {
+      await planejamento.salvarPrefs(campos)
+      avisar('Lembrete de planejar o dia atualizado.')
+    } catch (e) {
+      avisar(e.message, 'erro')
+    } finally {
+      setSalvando(false)
+    }
   }
 
   const total = horas.reduce((s, v) => s + v, 0)
@@ -49,6 +61,28 @@ export default function PainelHoras({ avisar }) {
           </label>
         ))}
       </div>
+      {planejamento && (
+        <div className="diario-lembrete">
+          <label className="toggle toggle-azul pref-toggle">
+            <input
+              type="checkbox"
+              className="check-pixel"
+              checked={planejamento.prefs.planejar_ativo}
+              disabled={salvando}
+              onChange={(e) => mudarPlanejar({ planejar_ativo: e.target.checked })}
+            />
+            Lembrar de planejar o dia às
+          </label>
+          <input
+            type="time"
+            className="diario-hora"
+            aria-label="Horário do lembrete de planejar o dia"
+            value={planejamento.prefs.planejar_hora}
+            disabled={salvando || !planejamento.prefs.planejar_ativo}
+            onChange={(e) => e.target.value && mudarPlanejar({ planejar_hora: e.target.value })}
+          />
+        </div>
+      )}
       <p className="texto-fraco painel-nota">
         Sem estimativa, a missão conta pelo tempo típico do rank (a mediana das suas últimas missões): S {formatarMin(tempoTipico('S'))} · A{' '}
         {formatarMin(tempoTipico('A'))} · B {formatarMin(tempoTipico('B'))} · C {formatarMin(tempoTipico('C'))}.

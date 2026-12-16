@@ -184,6 +184,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - **Horas de trabalho** por dia da semana no Personagem (padrão: 8h de segunda a sexta, folga no fim de semana)
 - No Histórico, o tempo real aparece junto da estimativa (ex.: 45 min de 30 min estimado)
 
+## Planejar o dia
+
+- Passo a passo de uns 3 minutos: **o que ficou de antes** (fica hoje, amanhã ou volta ao Quadro), **prazos chegando**, **escolher do Quadro** (com filtro de grupo e a carga do dia subindo), **ordem do dia** (setas ou "Sugerir ordem": emergências, prazos, Matriz, rank) e **pronto**
+- Abre pela faixa "Planejar o dia" no Hoje, pelo assistente, pelo link `?planejar=1` e pela notificação no horário escolhido (só em dia com horas de trabalho)
+- +5 XP uma vez por dia (não conta para a chama); "Concluir e começar" já inicia a primeira missão
+- O diário de bordo mostra quantas missões do dia foram concluídas e manda o que sobrou para amanhã
+- Lembrete e horário no Personagem, em Horas de trabalho
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

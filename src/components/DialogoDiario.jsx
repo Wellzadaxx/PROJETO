@@ -5,7 +5,8 @@ import { hojeISO } from '../lib/tempo.js'
 
 // Escrever (ou editar) o diário de bordo de um dia. "O que fiz" vem preenchido
 // com as missões concluídas e o tempo de foco do dia, para você completar.
-export default function DialogoDiario({ dia = hojeISO(), entrada, missoesLocais, aoSalvar, aoFechar }) {
+export default function DialogoDiario({ dia = hojeISO(), entrada, missoesLocais, aoSalvar, aoFechar, fechamento = null }) {
+  const [movidas, setMovidas] = useState(false)
   const dialogo = useRef(null)
   const [fiz, setFiz] = useState(entrada?.fiz ?? '')
   const [travei, setTravei] = useState(entrada?.travei ?? '')
@@ -62,6 +63,30 @@ export default function DialogoDiario({ dia = hojeISO(), entrada, missoesLocais,
           Diário de bordo <span className="contador">{dia === hojeISO() ? 'hoje' : rotuloDia(dia)}</span>
         </h2>
         <p className="texto-suave">Menos de um minuto: tudo é opcional. {entrada ? '' : 'A primeira entrada do dia dá +5 XP.'}</p>
+        {fechamento && dia === hojeISO() && fechamento.total > 0 && (
+          <div className="diario-fechamento">
+            <span>
+              <strong>
+                {fechamento.concluidas} de {fechamento.total}
+              </strong>{' '}
+              missões do dia concluídas
+              {fechamento.sobraram.length > 0 && !movidas && ` · ${fechamento.sobraram.length} ${fechamento.sobraram.length === 1 ? 'sobrou' : 'sobraram'}`}
+            </span>
+            {fechamento.sobraram.length > 0 && !movidas && (
+              <button
+                type="button"
+                className="botao botao-contorno botao-pequeno"
+                title={fechamento.sobraram.map((m) => m.titulo).join('\n')}
+                onClick={async () => {
+                  if (await fechamento.aoMoverSobra()) setMovidas(true)
+                }}
+              >
+                Mandar {fechamento.sobraram.length === 1 ? 'a que sobrou' : `as ${fechamento.sobraram.length}`} para amanhã
+              </button>
+            )}
+            {movidas && <span className="texto-fraco">Movidas para amanhã.</span>}
+          </div>
+        )}
         <label className="campo">
           <span className="rotulo">O QUE FIZ</span>
           <textarea rows={5} maxLength={4000} value={fiz} onChange={(e) => setFiz(e.target.value)} placeholder="O que andou hoje?" />

@@ -1018,3 +1018,28 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .campo-hora-dia .select-pixel select { min-width: 0; width: 100%; padding-left: 10px; padding-right: 28px; font-size: 18px; }
 .campo-hora-dia .select-pixel svg { right: 8px; }
 @media (max-width: 720px) { .horas-semana { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Fase 2: Planejar o dia */
+.faixa-planejar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 14px; border: 2px solid var(--ouro); background: rgba(224, 194, 122, 0.08); }
+.faixa-planejar .rotulo { color: var(--ouro); }
+.planejar-limites { padding: 0 0 6px; }
+.planejar-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.planejar-cabecalho p { margin: 0; flex: 1 1 260px; }
+.planejar-item { align-items: center; }
+.planejar-item-feito { opacity: 0.45; }
+.planejar-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.planejar-onde { font-size: 0.9rem; }
+.planejar-ordem { padding-left: 0; list-style: none; }
+.planejar-numero { font-family: var(--fonte-pixel); font-size: 20px; color: var(--ouro); min-width: 20px; text-align: right; }
+.planejar-pronto p { margin: 0 0 10px; }
+.planejar-botoes-final { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.msg-aviso { border: 2px solid var(--ouro); background: rgba(224, 194, 122, 0.08); color: var(--ouro); }
+@media (max-width: 720px) {
+  .planejar-item { flex-wrap: wrap; }
+  .planejar-acoes { width: 100%; justify-content: flex-start; }
+}
+.diario-fechamento { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--borda-forte); background: rgba(224, 194, 122, 0.05); }
+.diario-fechamento strong { color: var(--ouro); font-weight: normal; font-family: var(--fonte-pixel); font-size: 19px; }
+.planejar-limites .limites { flex-wrap: wrap; gap: 6px; }
+.planejar-limites .limite { white-space: nowrap; }
+@media (max-width: 720px) { .planejar-limites .limite { padding: 2px 7px; font-size: 15px; } }
