@@ -183,6 +183,7 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Na captura rápida, **#grupo** define o grupo (use _ no lugar de espaço: `#Folha_de_pedido`). "#123" não vira grupo
 - Um passo que vira missão herda o grupo da missão de origem
 - **Missão pausada no topo:** a missão pausada sobe para o início da fila e aparece no cartão do topo do Hoje e no assistente/widget com o botão **Retomar** (a última pausada vem primeiro)
+- **Histórico:** aba com todas as missões concluídas, separadas por dia, com filtro por período (hoje, ontem, semana, mês, últimos 30 dias ou datas escolhidas), grupo, contexto e busca; mostra XP, tempo, passos e notas, e o botão **Copiar lista** gera um texto pronto para colar. No celular fica no Herói e no atalho "Ver histórico" do Hoje
 - **Versão** no fim da tela Personagem: data e hora em que o site foi publicado e o commit; no programa do Windows, também a versão do programa
 
 ## Próximas fases (opcionais)

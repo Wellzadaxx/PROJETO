@@ -45,7 +45,7 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico }) {
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -166,6 +166,17 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
           <p className="texto-fraco painel-nota">Tempo medido pelo cronômetro nas missões concluídas.</p>
         </section>
 
+        {aoAbrirHistorico && (
+          <section className="painel-secao historico-atalho" aria-label="Histórico">
+            <div>
+              <h2 className="secao-titulo secao-titulo-menor">Histórico</h2>
+              <p className="texto-fraco painel-nota">Todas as missões concluídas, com filtro por data, grupo e busca.</p>
+            </div>
+            <button type="button" className="botao botao-contorno" onClick={aoAbrirHistorico}>
+              Ver histórico
+            </button>
+          </section>
+        )}
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
         {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}

@@ -972,3 +972,32 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .el-nota.fonte-gg, .el-forma.fonte-gg { font-size: 26px; line-height: 1.15; }
 .barra-fontes { display: inline-flex; align-items: center; gap: 4px; }
 .barra-fontes-rotulo { font-family: var(--fonte-pixel); font-size: 17px; color: var(--texto-fraco); padding: 0 2px 0 4px; }
+
+/* Histórico de missões concluídas */
+.historico-filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 10px 0; }
+.historico-filtros .campo { margin: 0; min-width: 150px; }
+.historico-filtros input[type=date] { min-height: 44px; }
+.historico-busca { flex: 1 1 220px; }
+.historico-filtros-2 { margin-top: 0; }
+.historico-filtros-2:empty { display: none; }
+.historico-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 12px; margin: 6px 0 14px; border: 2px solid var(--borda-forte); background: rgba(224, 194, 122, 0.05); font-family: var(--fonte-pixel); font-size: 19px; }
+.historico-resumo strong { color: var(--ouro-texto, var(--ouro)); font-weight: normal; }
+.historico-periodo { font-size: 16px; }
+.historico-copiar { margin-left: auto; }
+.historico-erro { margin: 0 0 10px; }
+.historico-dia + .historico-dia { margin-top: 16px; }
+.historico-dia-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px dashed rgba(224, 194, 122, 0.25); }
+.historico-dia-xp { margin-left: auto; color: var(--ouro); }
+.historico-item { opacity: 1; }
+.historico-item .missao-titulo { text-decoration: none; }
+.historico-detalhes { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--borda-forte); background: rgba(0, 0, 0, 0.15); }
+.historico-passos { list-style: none; margin: 0 0 6px; padding: 0; }
+.historico-passos li { padding: 2px 0; }
+.historico-notas { margin: 0; white-space: pre-wrap; color: var(--texto-suave); }
+.concluidas-historico { margin-left: 10px; background: none; border: none; color: var(--azul-texto); font-family: var(--fonte-pixel); font-size: 17px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.historico-atalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .historico-filtros .campo { flex: 1 1 140px; min-width: 0; }
+  .historico-copiar { margin-left: 0; width: 100%; }
+}
+.historico-intro { margin: 0 0 4px; }

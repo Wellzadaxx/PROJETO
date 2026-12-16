@@ -41,9 +41,10 @@ import CartaoRevisao from './CartaoRevisao.jsx'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
 import { SEM_GRUPO, gruposDaLista, passaGrupo } from '../lib/grupos.js'
+import Historico from './Historico.jsx'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
-const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', personagem: 'Personagem' }
+const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
@@ -483,6 +484,9 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'acampamento' ? 'nav-ativo' : ''}`} aria-current={aba === 'acampamento' ? 'page' : undefined} onClick={() => setAba('acampamento')}>
             {aba === 'acampamento' ? '▸ ' : ''}Acampamento
           </button>
+          <button type="button" className={`nav-item ${aba === 'historico' ? 'nav-ativo' : ''}`} aria-current={aba === 'historico' ? 'page' : undefined} onClick={() => setAba('historico')}>
+            {aba === 'historico' ? '▸ ' : ''}Histórico
+          </button>
           <button type="button" className={`nav-item ${aba === 'personagem' ? 'nav-ativo' : ''}`} aria-current={aba === 'personagem' ? 'page' : undefined} onClick={() => setAba('personagem')}>
             {aba === 'personagem' ? '▸ ' : ''}Personagem
           </button>
@@ -533,8 +537,10 @@ export default function Hoje({ usuario }) {
 
           {aba === 'mural' ? (
             <Murais tentar={tentar} avisar={avisar} />
+          ) : aba === 'historico' ? (
+            <Historico avisar={avisar} />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -634,6 +640,9 @@ export default function Hoje({ usuario }) {
                   <div className="concluidas">
                     <button type="button" className="concluidas-botao" aria-expanded={mostrarConcluidas} onClick={() => setMostrarConcluidas(!mostrarConcluidas)}>
                       {concluidas.length} {concluidas.length === 1 ? 'concluída' : 'concluídas'} hoje {mostrarConcluidas ? '▴' : '▾'}
+                    </button>
+                    <button type="button" className="concluidas-historico" onClick={() => setAba('historico')}>
+                      Ver histórico ›
                     </button>
                     {mostrarConcluidas && (
                       <ul className="lista">
