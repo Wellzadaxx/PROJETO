@@ -3,6 +3,8 @@ import Cronometro from './Cronometro.jsx'
 import Rank, { RANKS } from './Rank.jsx'
 import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
 import { formatarDuracao } from '../lib/tempo.js'
+import { ChipCarga } from './Limites.jsx'
+import { hojeISO } from '../lib/tempo.js'
 import { formatarRestante } from '../lib/foco.js'
 
 function xpDe(m) {
@@ -12,6 +14,7 @@ function xpDe(m) {
 // Conteúdo do assistente flutuante: nível 1 (compacto) e nível 2 (expandido).
 // O nível 3 é o botão que traz a janela principal do app para a frente.
 export default function Assistente({
+  cargaMin = null,
   emAndamento,
   sessaoAberta,
   emergencias,
@@ -367,6 +370,12 @@ export default function Assistente({
         <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
         <span>{personagem.xpNoNivel}/{personagem.xpParaProximo} XP · hoje +{personagem.xpHoje}</span>
       </div>
+      {cargaMin !== null && (
+        <div className="as-carga">
+          <span className="texto-fraco">Carga de hoje</span>
+          <ChipCarga minutos={cargaMin} dia={hojeISO()} />
+        </div>
+      )}
 
       {avisoLinha}
 

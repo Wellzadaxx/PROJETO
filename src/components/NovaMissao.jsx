@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { SelectContexto, SelectRank } from './SelectPixel.jsx'
+import { SelectContexto, SelectPixel, SelectRank } from './SelectPixel.jsx'
+import { OPCOES_ESTIMATIVA, formatarMin, tempoTipico } from '../lib/estimativa.js'
 import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 
-const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '', pedido_por: '', grupo: '' }
+const INICIAL = { titulo: '', rank: 'C', contexto: '', emergencia: false, importante: true, urgente: false, prazo: '', pedido_por: '', grupo: '', estimativa_min: '' }
 
 // `comPrazo` mostra o campo de prazo; `semEmergencia` esconde a opção Emergência (ex.: no Quadro).
 export default function NovaMissao({ aoAdicionar, autoFocus = false, className = '', rotulo = 'NOVA MISSÃO', textoBotao = 'Adicionar', comPrazo = false, comPedido = false, semEmergencia = false, idTitulo }) {
@@ -50,6 +51,17 @@ export default function NovaMissao({ aoAdicionar, autoFocus = false, className =
       <label className="campo">
         <span className="rotulo">CONTEXTO</span>
         <SelectContexto value={dados.contexto} onChange={(v) => mudar('contexto', v)} />
+      </label>
+      <label className="campo">
+        <span className="rotulo">TEMPO</span>
+        <SelectPixel value={String(dados.estimativa_min)} aria-label="Estimativa de tempo" onChange={(v) => mudar('estimativa_min', v ? Number(v) : '')}>
+          <option value="">Auto (~{formatarMin(tempoTipico(dados.rank))})</option>
+          {OPCOES_ESTIMATIVA.map((m) => (
+            <option key={m} value={m}>
+              {formatarMin(m)}
+            </option>
+          ))}
+        </SelectPixel>
       </label>
       <div className="campo">
         <span className="rotulo">PRIORIDADE</span>

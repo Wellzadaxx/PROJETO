@@ -139,6 +139,7 @@ export default function Widget() {
   return (
     <div className="widget moldura">
       <Assistente
+        cargaMin={usoDoDia(missoes).min}
         emAndamento={emAndamento}
         sessaoAberta={sessaoAberta}
         emergencias={emergencias}

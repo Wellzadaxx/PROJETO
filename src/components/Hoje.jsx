@@ -42,6 +42,8 @@ import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
 import { SEM_GRUPO, gruposDaLista, passaGrupo } from '../lib/grupos.js'
 import Historico from './Historico.jsx'
+import Limites from './Limites.jsx'
+import { minutosDaMissao, minutosDisponiveis, textoDaCarga } from '../lib/estimativa.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', personagem: 'Personagem' }
@@ -283,6 +285,12 @@ export default function Hoje({ usuario }) {
       return false
     }
     const ok = await tentar(() => acoes.adicionar(dados), dados.emergencia ? 'Missão de Emergência registrada.' : 'Nova missão registrada.')
+    // Aviso de dia cheio (só avisa): quando esta missão faz o dia passar das horas disponíveis
+    const disponivel = minutosDisponiveis(hojeISO())
+    const depois = uso.min + minutosDaMissao(dados)
+    if (ok && depois > disponivel && uso.min <= disponivel) {
+      avisar(`Dia cheio: ${textoDaCarga(depois, disponivel)}. Dá para seguir, mas talvez algo precise ir para amanhã.`, 'sistema')
+    }
     if (ok && dados.emergencia && (dados.rank === 'A' || dados.rank === 'S')) {
       const pequena = proximas.find((m) => m.rank === 'C' && m.status === 'pendente')
       if (pequena) {
@@ -512,17 +520,7 @@ export default function Hoje({ usuario }) {
               <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : aba === 'quadro' ? 'Tudo o que precisa fazer uma vez. Agende quando couber.' : aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : hojePorExtenso()}</div>
             </div>
             {ABAS_COM_FORMULARIO.includes(aba) && (
-            <div className="limites" aria-label="Limite de missões por rank hoje">
-              {Object.keys(LIMITES).map((r) => (
-                <span
-                  key={r}
-                  className={`limite ${uso[r] > LIMITES[r] ? 'limite-estourado' : uso[r] === LIMITES[r] ? 'limite-cheio' : ''}`}
-                  title={`Rank ${r}: ${uso[r]} de ${LIMITES[r]} hoje`}
-                >
-                  {r} · {uso[r]}/{LIMITES[r]}
-                </span>
-              ))}
-            </div>
+            <Limites uso={uso} rotulo="Limite de missões por rank e horas planejadas hoje" dia={hojeISO()} />
             )}
           </div>
           )}

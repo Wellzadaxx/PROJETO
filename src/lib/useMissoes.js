@@ -189,7 +189,7 @@ export function useMissoes() {
   }
 
   const acoes = {
-    adicionar: async ({ titulo, rank, emergencia, importante, urgente, contexto, data_planejada, grupo }) => {
+    adicionar: async ({ titulo, rank, emergencia, importante, urgente, contexto, data_planejada, grupo, estimativa_min }) => {
       const maiorOrdem = estadoRef.current.missoes.reduce((max, m) => Math.max(max, m.ordem), 0)
       const linha = {
         id: crypto.randomUUID(),
@@ -200,13 +200,13 @@ export function useMissoes() {
         urgente,
         contexto: contexto || null,
         grupo: grupo?.trim().slice(0, 40) || null,
+        estimativa_min: Number(estimativa_min) > 0 ? Number(estimativa_min) : null,
         data_planejada: data_planejada || hojeISO(),
         ordem: maiorOrdem + 1
       }
       const linhaLocal = {
         ...linha,
         notas: null,
-        estimativa_min: null,
         lembrar_em: null,
         status: 'pendente',
         tempo_gasto_seg: 0,

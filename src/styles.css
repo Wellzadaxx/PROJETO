@@ -1001,3 +1001,20 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
   .historico-copiar { margin-left: 0; width: 100%; }
 }
 .historico-intro { margin: 0 0 4px; }
+
+/* Fase 1: estimativa e carga do dia */
+.seletor-estimativa { margin-bottom: 6px; }
+.estimativa-opcoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filtro-pequeno { min-height: 36px; padding: 4px 10px; font-size: 16px; }
+.estimativa-livre { display: inline-flex; align-items: center; gap: 4px; font-family: var(--fonte-pixel); color: var(--texto-fraco); }
+.estimativa-livre input { width: 76px; min-height: 36px; }
+.estimativa-dica { display: block; margin-top: 4px; font-size: 0.9rem; }
+.limite-carga { font-variant-numeric: tabular-nums; }
+.as-carga { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 2px; font-size: 0.9rem; }
+.as-carga .limite { font-size: 15px; padding: 1px 8px; }
+.horas-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.campo-hora-dia { margin: 0; min-width: 0; }
+@media (max-width: 720px) { .horas-semana { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.campo-hora-dia .select-pixel select { min-width: 0; width: 100%; padding-left: 10px; padding-right: 28px; font-size: 18px; }
+.campo-hora-dia .select-pixel svg { right: 8px; }
+@media (max-width: 720px) { .horas-semana { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

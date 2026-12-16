@@ -8,6 +8,7 @@ import PainelNotificacoes from './PainelNotificacoes.jsx'
 import PainelFoco from './PainelFoco.jsx'
 import PainelDiario from './PainelDiario.jsx'
 import LinhaVersao from './LinhaVersao.jsx'
+import PainelHoras from './PainelHoras.jsx'
 import PainelRevisao from './PainelRevisao.jsx'
 
 export function nomeDoUsuario(usuario) {
@@ -180,6 +181,7 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
         {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
+        <PainelHoras avisar={avisar} />
 
         <section className="painel">
           <h2 className="painel-titulo">TÍTULOS</h2>

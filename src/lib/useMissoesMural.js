@@ -74,7 +74,7 @@ export async function salvarMissaoDoMural(original, campos) {
       if (!navigator.onLine) return SEM_INTERNET
       const { data, error } = await supabase
         .from('missoes')
-        .select('id, rank, emergencia, recorrencia_id')
+        .select('id, rank, emergencia, recorrencia_id, estimativa_min')
         .eq('data_planejada', dia)
         .neq('id', original.id)
       if (error) return error.message

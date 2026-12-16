@@ -73,7 +73,7 @@ export function useCaixa() {
     }
     const { data, error } = await supabase
       .from('missoes')
-      .select('id, titulo, pedido_por, grupo, dia_sugerido, criada_em, rank, contexto, importante, urgente, notas')
+      .select('id, titulo, pedido_por, grupo, dia_sugerido, criada_em, rank, contexto, importante, urgente, notas, estimativa_min')
       .eq('na_caixa', true)
       .order('criada_em', { ascending: true })
     if (!error) {

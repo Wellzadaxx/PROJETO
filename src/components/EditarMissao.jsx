@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ListaSubtarefas from './ListaSubtarefas.jsx'
 import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 import { SelectContexto, SelectRank } from './SelectPixel.jsx'
+import SeletorEstimativa from './SeletorEstimativa.jsx'
 import { isoParaCampoDataHora, juntarDataHora } from '../lib/tempo.js'
 
 // Janela para editar ou excluir uma missão.
@@ -96,11 +97,8 @@ export default function EditarMissao({ missao, aoFechar, aoSalvar, aoExcluir, ao
             <span className="rotulo">CONTEXTO</span>
             <SelectContexto value={contexto} onChange={setContexto} />
           </label>
-          <label className="campo">
-            <span className="rotulo">ESTIMATIVA (MIN)</span>
-            <input type="number" min="1" max="1440" inputMode="numeric" value={estimativa} onChange={(e) => setEstimativa(e.target.value)} />
-          </label>
         </div>
+        <SeletorEstimativa valor={estimativa} aoMudar={setEstimativa} rank={rank} />
         <div className="linha-campos">
           <label className="campo">
             <span className="rotulo">DIA</span>

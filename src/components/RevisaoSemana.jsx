@@ -13,6 +13,7 @@ import EditarMissao from './EditarMissao.jsx'
 import OrganizarCaixa from './OrganizarCaixa.jsx'
 import { EtiquetaPassos } from './EtiquetasMissao.jsx'
 import EtiquetaPrazo from './EtiquetaPrazo.jsx'
+import { formatarMin, minutosDisponiveis, nivelDaCarga, textoDaCarga } from '../lib/estimativa.js'
 import { SelectPixel } from './SelectPixel.jsx'
 
 const PASSOS = [
@@ -402,6 +403,9 @@ export default function RevisaoSemana({ revisoes, caixa, avisar, aoFechar, aoCon
                         {r} {uso[r]}/{LIMITES[r]}
                       </span>
                     ))}
+                    <span className={nivelDaCarga(uso.min, minutosDisponiveis(d)) ? 'uso-cheio' : ''} title={textoDaCarga(uso.min, minutosDisponiveis(d))}>
+                      ⏳ {formatarMin(uso.min)}/{formatarMin(minutosDisponiveis(d))}
+                    </span>
                   </span>
                 </div>
                 <ul className="revisao-dia-lista">

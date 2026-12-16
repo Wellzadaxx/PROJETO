@@ -77,6 +77,7 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
           </div>
           <Limites
             uso={usoAmanha}
+            dia={amanhaISO()}
             rotulo="Limite de missões por rank amanhã"
             extra={
               <span

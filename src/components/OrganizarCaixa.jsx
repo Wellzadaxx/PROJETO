@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { hojeISO, nomeDoDiaFrase } from '../lib/tempo.js'
 import { SelectContexto, SelectPixel, SelectRank } from './SelectPixel.jsx'
+import SeletorEstimativa from './SeletorEstimativa.jsx'
 import { useGruposUsados, useNomesPedidoPor } from '../lib/pedidoPor.js'
 
 // Organiza a Caixa de entrada um item por vez: define rank, contexto e prioridade,
@@ -64,7 +65,8 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
     importante: item.importante ?? true,
     urgente: item.urgente ?? false,
     pedido_por: item.pedido_por ?? '',
-    grupo: item.grupo ?? ''
+    grupo: item.grupo ?? '',
+    estimativa_min: item.estimativa_min ?? ''
   }))
   const [modo, setModo] = useState(null) // 'dia' | 'passo' | 'apagar'
   const [data, setData] = useState(item.dia_sugerido && item.dia_sugerido > hojeISO() ? item.dia_sugerido : '')
@@ -83,7 +85,8 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
     importante: campos.importante,
     urgente: campos.urgente,
     pedido_por: campos.pedido_por.trim().slice(0, 60) || null,
-    grupo: campos.grupo.trim().slice(0, 40) || null
+    grupo: campos.grupo.trim().slice(0, 40) || null,
+    estimativa_min: Number(campos.estimativa_min) > 0 ? Number(campos.estimativa_min) : null
   })
 
   async function rodar(fn, mensagem) {
@@ -162,6 +165,7 @@ function ItemDaCaixa({ item, posicao, total, caixa, conferirDia, avisar, aoMudar
             </datalist>
           </label>
         </div>
+        <SeletorEstimativa valor={campos.estimativa_min} aoMudar={(v) => mudar('estimativa_min', v)} rank={campos.rank} />
         <div className="grupo-toggles">
           <label className="toggle toggle-ouro">
             <input type="checkbox" className="check-pixel" checked={campos.importante} onChange={(e) => mudar('importante', e.target.checked)} />

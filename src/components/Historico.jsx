@@ -14,6 +14,7 @@ import {
 import { copiarTexto } from '../lib/pedidoPor.js'
 import { dataCurta, dataPorExtenso, formatarDuracao, hojeISO, somarDias } from '../lib/tempo.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
+import { formatarMin } from '../lib/estimativa.js'
 import Rank from './Rank.jsx'
 import { SelectPixel } from './SelectPixel.jsx'
 
@@ -173,7 +174,13 @@ function ItemHistorico({ missao: m }) {
           {m.contexto && <span className="contexto">{m.contexto}</span>}
           {m.grupo && <span className="etiqueta etiqueta-grupo">◆ {m.grupo}</span>}
           {m.pedido_por && <span className="etiqueta etiqueta-pedido">↳ {m.pedido_por}</span>}
-          {m.tempo_gasto_seg >= 60 && <span className="etiqueta">⏱ {formatarDuracao(m.tempo_gasto_seg)}</span>}
+          {m.tempo_gasto_seg >= 60 && (
+            <span className="etiqueta" title={m.estimativa_min ? 'Tempo real de cronômetro × estimativa' : 'Tempo real de cronômetro'}>
+              ⏱ {formatarDuracao(m.tempo_gasto_seg)}
+              {m.estimativa_min > 0 && ` de ${formatarMin(m.estimativa_min)} estimado`}
+            </span>
+          )}
+          {!(m.tempo_gasto_seg >= 60) && m.estimativa_min > 0 && <span className="etiqueta">⏱ {formatarMin(m.estimativa_min)} estimado</span>}
           {xp > 0 && <span className="etiqueta etiqueta-ouro">+{xp} XP</span>}
           {passos.length > 0 && (
             <span className="etiqueta">

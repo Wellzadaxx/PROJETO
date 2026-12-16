@@ -68,7 +68,7 @@ export function useQuadro() {
   }, [agendadas])
 
   const acoes = {
-    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo, pedido_por, grupo }) =>
+    adicionar: ({ titulo, rank, contexto, importante, urgente, prazo, pedido_por, grupo, estimativa_min }) =>
       executar(
         supabase.from('missoes').insert({
           titulo,
@@ -80,6 +80,7 @@ export function useQuadro() {
           prazo: prazo || null,
           pedido_por: pedido_por?.trim().slice(0, 60) || null,
           grupo: grupo?.trim().slice(0, 40) || null,
+          estimativa_min: Number(estimativa_min) > 0 ? Number(estimativa_min) : null,
           data_planejada: null,
           ordem: 0
         })

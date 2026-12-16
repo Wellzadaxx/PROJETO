@@ -175,6 +175,15 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Lembrete no domingo às 18h (dia e hora mudam em Personagem); na segunda, a revisão olha a semana que passou
 - Cada revisão fica salva com histórico; **Copiar resumo** em texto simples; a primeira de cada semana dá +15 XP
 
+## Estimativa de tempo e carga do dia
+
+- Campo **Estimativa** ao criar (Tempo), editar e organizar a caixa: botões 15 min, 30 min, 1h, 2h, 4h ou minutos livres
+- Sem estimativa, a missão conta pelo **tempo típico do rank** (mediana do tempo real das suas missões concluídas nos últimos 90 dias; sem histórico: S 4h, A 2h, B 1h, C 20 min)
+- Chip **⏳ planejado/disponível** ao lado dos limites no Hoje, no Acampamento, ao agendar, na revisão da semana e no assistente: amarelo acima de 90%, vermelho quando passa. É só aviso, não bloqueia
+- Aviso "Dia cheio" quando uma nova missão faz o dia passar das horas
+- **Horas de trabalho** por dia da semana no Personagem (padrão: 8h de segunda a sexta, folga no fim de semana)
+- No Histórico, o tempo real aparece junto da estimativa (ex.: 45 min de 30 min estimado)
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

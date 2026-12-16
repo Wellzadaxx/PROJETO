@@ -126,7 +126,7 @@ export async function carregarDadosRevisao(semana) {
     abertas().is('data_planejada', null).order('prazo', { ascending: true, nullsFirst: false }).order('criada_em', { ascending: true }),
     supabase
       .from('missoes')
-      .select('id, titulo, rank, emergencia, recorrencia_id, data_planejada, status, contexto')
+      .select('id, titulo, rank, emergencia, recorrencia_id, data_planejada, status, contexto, estimativa_min')
       .gte('data_planejada', dias[0])
       .lte('data_planejada', dias[6]),
     supabase.from('diario').select('dia, fiz, travei, amanha').gte('dia', semana).lte('dia', somarDias(semana, 6)).order('dia')

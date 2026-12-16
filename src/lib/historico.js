@@ -42,7 +42,7 @@ export function intervaloDoPeriodo(periodo, de, ate, hoje = hojeISO()) {
 }
 
 const CAMPOS =
-  'id, titulo, rank, grupo, contexto, pedido_por, emergencia, recorrencia_id, concluida_em, tempo_gasto_seg, focos_feitos, notas, prazo, subtarefas(id, titulo, feita, ordem), xp_log(quantidade, origem)'
+  'id, titulo, rank, grupo, contexto, pedido_por, emergencia, recorrencia_id, concluida_em, tempo_gasto_seg, estimativa_min, focos_feitos, notas, prazo, subtarefas(id, titulo, feita, ordem), xp_log(quantidade, origem)'
 
 export function useHistorico(de, ate) {
   const chave = `historico-${de}-${ate}`

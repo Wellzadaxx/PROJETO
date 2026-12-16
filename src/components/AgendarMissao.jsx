@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LIMITES, cabeNoDia } from '../lib/prioridade.js'
 import { amanhaISO, hojeISO, juntarDataHora, nomeDoDia, nomeDoDiaFrase } from '../lib/tempo.js'
 import Limites from './Limites.jsx'
+import { minutosDaMissao } from '../lib/estimativa.js'
 import Rank from './Rank.jsx'
 
 // Janela para tirar uma missão do Quadro e marcar dia (e, se quiser, hora).
@@ -79,7 +80,7 @@ export default function AgendarMissao({ missao, usoDe, aoAgendar, aoFechar }) {
         {data && (
           <div className="agendar-limite">
             <span className="rotulo">{nomeDoDia(data).toUpperCase()} · VAGAS</span>
-            <Limites uso={uso} destaque={missao.rank} rotulo={`Limite de missões por rank em ${nomeDoDia(data)}`} />
+            <Limites uso={uso} destaque={missao.rank} rotulo={`Limite de missões por rank em ${nomeDoDia(data)}`} dia={data} minExtra={minutosDaMissao(missao)} />
             {!cabe && (
               <p className="msg msg-erro" role="alert">
                 {nomeDoDiaFrase(data)} já está cheio no rank {missao.rank} ({uso[missao.rank]}/{LIMITES[missao.rank]}). Escolha outro dia ou mude o rank da missão.

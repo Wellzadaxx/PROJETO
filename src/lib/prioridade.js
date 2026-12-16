@@ -1,3 +1,4 @@
+import { cargaDe } from './estimativa.js'
 // Regras de priorização: limite do dia por rank e Matriz de Eisenhower.
 
 // Quantas missões de cada rank cabem num dia (Emergências e Diárias ficam fora).
@@ -30,6 +31,9 @@ export function usoDoDia(missoesDoDia, ignorarId = null) {
     if (m.emergencia || m.recorrencia_id || m.id === ignorarId) continue
     uso[m.rank] += 1
   }
+  // Minutos planejados no dia (todas as missões, inclusive Diárias e emergências). Não é enumerável
+  // para não aparecer como "rank" nos laços sobre o uso.
+  Object.defineProperty(uso, 'min', { value: cargaDe(missoesDoDia, ignorarId), enumerable: false })
   return uso
 }
 
