@@ -1081,3 +1081,38 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .habitos-arquivados { margin-top: 8px; }
 .habito-arquivado { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
 @media (max-width: 720px) { .faixa-habitos-rotulo { display: none; } }
+
+/* Fase 4: estatísticas */
+.historico-atalho-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.estat-periodo { align-self: center; }
+.estat-totais { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.estat-total { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--borda-forte); background: rgba(224, 194, 122, 0.05); }
+.estat-total strong { font-family: var(--fonte-pixel); font-weight: normal; font-size: 30px; color: var(--ouro); line-height: 1; }
+.estat-total span { font-size: 0.9rem; color: var(--texto-suave); }
+.estat-destaques { margin: 0 0 14px; padding: 10px 14px 10px 30px; border-left: 3px solid var(--ouro); background: rgba(0, 0, 0, 0.15); }
+.estat-destaques li { margin: 2px 0; }
+.estat-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.estat-cartao { margin: 0; min-width: 0; }
+.estat-nota { margin: 6px 0 0; font-size: 0.85rem; }
+.grafico-colunas { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 16px; }
+.coluna { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.coluna-barra { display: block; width: 100%; max-width: 34px; min-height: 0; background: var(--ouro); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
+.coluna-valor { font-family: var(--fonte-pixel); font-size: 14px; color: var(--texto-suave); line-height: 1.1; white-space: nowrap; }
+.coluna-rotulo { font-family: var(--fonte-pixel); font-size: 14px; color: var(--texto-fraco); height: 16px; line-height: 16px; white-space: nowrap; }
+.colunas-finas { gap: 1px; } .colunas-finas .coluna-valor { display: none; }
+.grafico-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.grafico-barras li, .estat-estimativas li { display: grid; grid-template-columns: minmax(70px, 34%) 1fr auto; align-items: center; gap: 8px; }
+.barra-rotulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+.barra-trilho { display: block; height: 14px; background: rgba(255, 255, 255, 0.06); }
+.barra-valor-fill { display: block; height: 100%; background: var(--ouro); }
+.fill-estimado { background: #8a8170; }
+.barra-numero { font-family: var(--fonte-pixel); font-size: 16px; color: var(--texto-suave); white-space: nowrap; }
+.estat-estimativas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.estat-estimativas li { grid-template-columns: auto 1fr auto; }
+.estat-duas { display: flex; flex-direction: column; gap: 3px; }
+.estat-ranks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.estat-tabela { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.estat-tabela th { text-align: left; font-family: var(--fonte-pixel); font-weight: normal; color: var(--texto-fraco); border-bottom: 1px solid var(--borda-forte); padding: 4px 6px; }
+.estat-tabela td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+@media (max-width: 900px) { .estat-grade { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .estat-totais { grid-template-columns: repeat(2, minmax(0, 1fr)); } .estat-total strong { font-size: 24px; } }

@@ -32,6 +32,8 @@ export function intervaloDoPeriodo(periodo, de, ate, hoje = hojeISO()) {
       return { de: `${hoje.slice(0, 8)}01`, ate: hoje }
     case '30':
       return { de: somarDias(hoje, -29), ate: hoje }
+    case '90':
+      return { de: somarDias(hoje, -89), ate: hoje }
     default: {
       // Personalizado: aceita as datas em qualquer ordem
       const a = de || hoje

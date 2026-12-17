@@ -201,6 +201,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Funciona sem internet (a marcação entra na fila e sobe depois); arquivar guarda o histórico; apagar remove tudo
 - Base para o futuro plano da academia (Treino, Água, Sono)
 
+## Estatísticas
+
+- Aba **Estatísticas** (no celular, pelo Herói): período (esta semana, semana passada, mês, 30 dias, 3 meses ou datas escolhidas) e filtro por grupo
+- Totais: missões concluídas, XP, tempo de cronômetro e de foco
+- Destaques: melhor dia da semana, horário que mais rende, grupo que mais tomou tempo e quanto as estimativas erram
+- Gráficos: missões por dia, horário que mais rende, tempo por grupo e por contexto, missões por dia da semana e por rank, estimado × real por rank e tabela de hábitos
+- As contas são feitas no banco (função `estatisticas`), então abre rápido no celular
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

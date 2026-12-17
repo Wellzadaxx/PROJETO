@@ -48,9 +48,10 @@ import PlanejarDia from './PlanejarDia.jsx'
 import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import FaixaHabitos from './FaixaHabitos.jsx'
 import { useHabitos } from '../lib/habitos.js'
+import Estatisticas from './Estatisticas.jsx'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
-const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', personagem: 'Personagem' }
+const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', estatisticas: 'Estatísticas', personagem: 'Personagem' }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
@@ -531,6 +532,9 @@ export default function Hoje({ usuario }) {
           <button type="button" className={`nav-item ${aba === 'historico' ? 'nav-ativo' : ''}`} aria-current={aba === 'historico' ? 'page' : undefined} onClick={() => setAba('historico')}>
             {aba === 'historico' ? '▸ ' : ''}Histórico
           </button>
+          <button type="button" className={`nav-item ${aba === 'estatisticas' ? 'nav-ativo' : ''}`} aria-current={aba === 'estatisticas' ? 'page' : undefined} onClick={() => setAba('estatisticas')}>
+            {aba === 'estatisticas' ? '▸ ' : ''}Estatísticas
+          </button>
           <button type="button" className={`nav-item ${aba === 'personagem' ? 'nav-ativo' : ''}`} aria-current={aba === 'personagem' ? 'page' : undefined} onClick={() => setAba('personagem')}>
             {aba === 'personagem' ? '▸ ' : ''}Personagem
           </button>
@@ -573,8 +577,10 @@ export default function Hoje({ usuario }) {
             <Murais tentar={tentar} avisar={avisar} />
           ) : aba === 'historico' ? (
             <Historico avisar={avisar} />
+          ) : aba === 'estatisticas' ? (
+            <Estatisticas />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} planejamento={planejamento} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} aoAbrirEstatisticas={() => setAba('estatisticas')} planejamento={planejamento} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (

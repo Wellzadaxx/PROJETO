@@ -46,7 +46,7 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, planejamento }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, aoAbrirEstatisticas, planejamento }) {
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -170,12 +170,19 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         {aoAbrirHistorico && (
           <section className="painel-secao historico-atalho" aria-label="Histórico">
             <div>
-              <h2 className="secao-titulo secao-titulo-menor">Histórico</h2>
-              <p className="texto-fraco painel-nota">Todas as missões concluídas, com filtro por data, grupo e busca.</p>
+              <h2 className="secao-titulo secao-titulo-menor">Histórico e estatísticas</h2>
+              <p className="texto-fraco painel-nota">Missões concluídas, tempo por grupo, horários que mais rendem e hábitos.</p>
             </div>
-            <button type="button" className="botao botao-contorno" onClick={aoAbrirHistorico}>
-              Ver histórico
-            </button>
+            <div className="historico-atalho-botoes">
+              <button type="button" className="botao botao-contorno" onClick={aoAbrirHistorico}>
+                Ver histórico
+              </button>
+              {aoAbrirEstatisticas && (
+                <button type="button" className="botao botao-contorno" onClick={aoAbrirEstatisticas}>
+                  Estatísticas
+                </button>
+              )}
+            </div>
           </section>
         )}
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
