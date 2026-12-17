@@ -9,6 +9,9 @@ import PainelFoco from './PainelFoco.jsx'
 import PainelDiario from './PainelDiario.jsx'
 import LinhaVersao from './LinhaVersao.jsx'
 import PainelHoras from './PainelHoras.jsx'
+import PainelTesouro from './PainelTesouro.jsx'
+import PainelConquistas from './PainelConquistas.jsx'
+import { useRecompensas } from '../lib/tesouro.js'
 import PainelRevisao from './PainelRevisao.jsx'
 
 export function nomeDoUsuario(usuario) {
@@ -46,7 +49,8 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, aoAbrirEstatisticas, planejamento }) {
+export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, aoAbrirEstatisticas, planejamento, ouro = null, conquistas = null }) {
+  const recompensas = useRecompensas()
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
   const { nivel, rank, titulo, xpTotal, xpNoNivel, xpParaProximo, proximoTitulo, atributos, sequencia, horasMes } = personagem
@@ -188,6 +192,8 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
         {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
         {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
         {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
+        {ouro && <PainelTesouro ouro={ouro} recompensas={recompensas} avisar={avisar} />}
+        {conquistas && <PainelConquistas conquistas={conquistas} />}
         <PainelHoras avisar={avisar} planejamento={planejamento} />
 
         <section className="painel">

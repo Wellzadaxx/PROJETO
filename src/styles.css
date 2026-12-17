@@ -1193,3 +1193,50 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 @media (max-width: 600px) { .cabecalho-dia .limites { gap: 5px; } .cabecalho-dia .limite { padding: 3px 7px; font-size: 15px; } }
 .agenda-bloco-curto .agenda-bloco-cabeca { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
 .agenda-bloco-curto .agenda-bloco-hora, .agenda-bloco-curto .agenda-bloco-titulo { display: inline; margin-right: 6px; }
+
+/* Fase 7: ouro, recompensas, conquistas e chefão */
+.moeda { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; background:
+  radial-gradient(circle at 35% 35%, #fff0b0 0 18%, transparent 19%),
+  radial-gradient(circle, #f3d36b 0 52%, #b8862c 53% 68%, #6e4a12 69% 72%, transparent 73%); image-rendering: pixelated; }
+.moeda-pequena { width: 15px; height: 15px; margin-right: 2px; }
+.topo-ouro { display: inline-flex; align-items: center; gap: 4px; font-family: var(--fonte-pixel); font-size: 18px; color: var(--ouro); }
+.tesouro-saldo { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
+.tesouro-saldo .moeda { width: 30px; height: 30px; }
+.tesouro-saldo strong { font-family: var(--fonte-pixel); font-weight: normal; font-size: 36px; color: var(--ouro); line-height: 1; }
+.form-recompensa { padding: 10px; margin: 6px 0 10px; border: 1px dashed var(--borda-forte); }
+.campo-preco { flex: 0 0 110px; }
+.lista-recompensas { list-style: none; padding: 0; margin: 8px 0; }
+.recompensa { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--borda-forte); margin-bottom: 6px; }
+.recompensa-icone { font-size: 20px; width: 26px; text-align: center; }
+.recompensa { flex-wrap: wrap; }
+.recompensa-nome { flex: 1 1 110px; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.recompensa .botao-icone { width: 32px; height: 32px; }
+.recompensa-preco { font-family: var(--fonte-pixel); font-size: 18px; color: var(--ouro); white-space: nowrap; }
+.tesouro-compras summary { cursor: pointer; margin: 6px 0; }
+.compra { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.conquistas { list-style: none; padding: 0; margin: 6px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.conquista { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 2px solid var(--borda-forte); filter: grayscale(1); opacity: 0.65; }
+.conquista-obtida { filter: none; opacity: 1; border-color: var(--ouro); background: rgba(224, 194, 122, 0.07); }
+.conquista-icone { font-size: 24px; line-height: 1; }
+.conquista-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.9rem; }
+.conquista-data { font-family: var(--fonte-pixel); font-size: 14px; color: var(--ouro); }
+.conquista-progresso { display: flex; align-items: center; gap: 6px; }
+.conquista-progresso .barra { flex: 1 1 auto; }
+.cartao-chefao .chefao-corpo { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.chefao-pixel { flex: 0 0 auto; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.5)); animation: chefao-flutua 2.4s steps(2) infinite; }
+.chefao-derrotado { animation: none; transform: rotate(90deg); opacity: 0.7; }
+@keyframes chefao-flutua { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .chefao-pixel { animation: none; } }
+.chefao-info { flex: 1 1 auto; min-width: 0; }
+.chefao-nome { display: flex; align-items: center; gap: 6px; font-weight: 600; overflow: hidden; }
+.chefao-vida { height: 10px; margin: 6px 0 4px; border: 2px solid #1a0d0a; background: #3a1410; }
+.chefao-vida span { display: block; height: 100%; background: linear-gradient(#e0533a, #a8302a); }
+.chefao-nota { margin: 0; font-size: 0.85rem; }
+.chefao-vitoria { margin: 4px 0 0; color: #b8d99a; font-family: var(--fonte-pixel); font-size: 17px; }
+.chefao-escolha { margin-top: 6px; }
+.chefao-lista { list-style: none; padding: 0; max-height: 220px; overflow-y: auto; margin: 0 0 6px; }
+.chefao-opcao { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px; margin-bottom: 4px; border: 1px solid var(--borda-forte); background: none; color: var(--texto); text-align: left; cursor: pointer; font: inherit; }
+.chefao-opcao:hover { border-color: var(--ouro); }
+.chefao-opcao span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chefao-botoes { display: flex; gap: 6px; }
+@media (max-width: 600px) { .conquistas { grid-template-columns: minmax(0, 1fr); } }

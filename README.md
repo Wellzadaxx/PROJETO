@@ -265,3 +265,10 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 (veja `.github/workflows/deploy.yml`).
 
 - **Tamanho da letra** em notas e formas: selecione e escolha P, M, G ou GG na barra (vale para várias de uma vez)
+
+## Fase 7: ouro, recompensas, conquistas e chefão
+
+- **Ouro**: cada XP ganho também rende ouro (missão S 20 · A 10 · B 5 · C 2; foco, diário, planejamento e hábitos 1; revisão 3; chefão 15). O saldo aparece no topo, ao lado da Chama. Se uma missão for reaberta, o ouro dela some junto com o XP.
+- **Loja de recompensas** (Personagem → Tesouro): você cria suas recompensas (nome, ícone, preço) e compra com o ouro. Dá para desfazer a compra em até 10 minutos.
+- **Conquistas**: 16 marcos (primeira missão, 50 e 200 missões, rank S, Chama de 7 e 30 dias, horas de foco, hábitos, semana cheia, planejamento, diário, revisões, chefões, 500 de ouro). As que faltam mostram o progresso; ao alcançar uma, aparece um aviso 🏆 e ela dá XP.
+- **Chefão da semana** (lateral da tela Hoje): escolha uma missão S ou A. A barra de vida cai a cada passo feito; concluir até domingo vale +30 XP e 15 de ouro.

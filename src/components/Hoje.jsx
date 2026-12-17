@@ -52,6 +52,8 @@ import Estatisticas from './Estatisticas.jsx'
 import ImportarLista from './ImportarLista.jsx'
 import AgendaDia from './AgendaDia.jsx'
 import { blocoDeAgora, useExpediente } from '../lib/agenda.js'
+import CartaoChefao from './CartaoChefao.jsx'
+import { useChefao, useConquistas, useOuro } from '../lib/tesouro.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', estatisticas: 'Estatísticas', personagem: 'Personagem' }
@@ -91,6 +93,30 @@ export default function Hoje({ usuario }) {
   const planejamento = usePlanejamento()
   const habitos = useHabitos()
   const expediente = useExpediente()
+  const ouro = useOuro()
+  const conquistas = useConquistas()
+  const chefao = useChefao()
+
+  // XP mudou: confere conquistas novas e atualiza ouro e chefão
+  const xpVisto = useRef(null)
+  useEffect(() => {
+    if (!personagem.carregado) return
+    if (xpVisto.current === personagem.xpTotal) return
+    const primeiraVez = xpVisto.current === null
+    xpVisto.current = personagem.xpTotal
+    const t = setTimeout(async () => {
+      ouro.carregar()
+      if (!primeiraVez) chefao.carregar()
+      const novas = await conquistas.verificar()
+      if (novas.length) {
+        const xp = novas.reduce((s, c) => s + c.xp, 0)
+        avisar(`🏆 ${novas.length === 1 ? 'Conquista' : `${novas.length} conquistas`}: ${novas.map((c) => `${c.icone} ${c.nome}`).join(', ')} · +${xp} XP`, 'sucesso', { rotulo: 'Ver', fn: () => setAba('personagem') })
+        personagem.carregar()
+      }
+    }, primeiraVez ? 1500 : 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personagem.xpTotal, personagem.carregado])
   const [visao, setVisao] = usePreferenciaLocal('dm-hoje-visao', 'lista')
 
   async function marcarHabito(h, valor) {
@@ -382,10 +408,13 @@ export default function Hoje({ usuario }) {
         const { xp, confirmado } = await acoes.concluir(m.id)
         const atributo = ATRIBUTOS.find((a) => a.contexto === m.contexto)
         const nova = confirmado ? await personagem.carregar() : personagem.somarLocal(xp, atributo?.nome)
+        const ehChefe = confirmado && chefao.chefe?.missao?.id === m.id && !chefao.chefe.derrotado_em
+        if (ehChefe) chefao.carregar()
         avisar(
           `Missão concluída: ${m.titulo}. +${xp} XP${atributo ? ` · +${xp} ${atributo.nome}` : ''}` +
             (confirmado ? '' : ' (sem internet: será confirmado quando a conexão voltar)') +
-            (m.pedido_por ? ` Pedida por ${m.pedido_por}.` : ''),
+            (m.pedido_por ? ` Pedida por ${m.pedido_por}.` : '') +
+            (ehChefe ? ' ☠ Chefão da semana derrotado: +30 XP e 15 de ouro!' : ''),
           'sistema',
           acaoCopiarAviso(m, avisar)
         )
@@ -496,6 +525,9 @@ export default function Hoje({ usuario }) {
           <span className="topo-sequencia" title="Sequência de dias">
             <Chama tamanho={20} /> {personagem.sequencia.atual}
           </span>
+          <span className="topo-ouro" title="Ouro (gaste na loja do Personagem)">
+            <span className="moeda moeda-pequena" aria-hidden="true" /> {ouro.saldo}
+          </span>
           <span className="topo-nivel">
             <span className="topo-nivel-texto">
               <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
@@ -587,7 +619,7 @@ export default function Hoje({ usuario }) {
           ) : aba === 'estatisticas' ? (
             <Estatisticas />
           ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} aoAbrirEstatisticas={() => setAba('estatisticas')} planejamento={planejamento} />
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} aoAbrirEstatisticas={() => setAba('estatisticas')} planejamento={planejamento} ouro={ouro} conquistas={conquistas} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -735,7 +767,11 @@ export default function Hoje({ usuario }) {
                               </div>
                             </div>
                             <button type="button" className="botao botao-contorno" onClick={async () => {
-                                if (await tentar(() => acoes.reabrir(m.id), 'Missão reaberta. O XP dela foi devolvido.')) personagem.carregar()
+                                if (await tentar(() => acoes.reabrir(m.id), 'Missão reaberta. O XP dela foi devolvido.')) {
+                                  personagem.carregar()
+                                  chefao.carregar()
+                                  ouro.carregar()
+                                }
                               }}>
                               Desfazer
                             </button>
@@ -765,6 +801,7 @@ export default function Hoje({ usuario }) {
           </section>
           <CartaoDiario diario={diario} aoAbrir={() => setDiaDiario(hojeISO())} />
           <CartaoRevisao revisoes={revisoes} aoAbrir={() => setRevisando(true)} />
+          <CartaoChefao chefao={chefao} avisar={avisar} />
           <section className="painel">
             <h2 className="painel-titulo">MATRIZ</h2>
             <div className="mini-matriz">
