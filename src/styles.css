@@ -1116,3 +1116,26 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .estat-tabela td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 @media (max-width: 900px) { .estat-grade { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .estat-totais { grid-template-columns: repeat(2, minmax(0, 1fr)); } .estat-total strong { font-size: 24px; } }
+
+/* Fase 5: colar ou ditar lista */
+.captura-extras { display: inline-flex; align-items: center; gap: 8px; }
+.botao-microfone { min-width: 44px; padding: 0 10px; font-size: 18px; }
+.captura-ouvindo { margin: 4px 0 0; font-style: italic; }
+.dialogo-importar { width: min(860px, 96vw); }
+.dialogo-importar textarea { font-family: var(--fonte-texto, inherit); }
+.importar-voz { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+.importar-parcial { font-style: italic; }
+.importar-destino { display: flex; gap: 6px 18px; flex-wrap: wrap; border: none; padding: 0; margin: 0 0 8px; }
+.importar-destino legend { width: 100%; margin-bottom: 4px; }
+.importar-lista { max-height: 52vh; overflow-y: auto; padding-right: 4px; }
+.importar-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--borda-forte); margin-bottom: 6px; }
+.importar-fora { opacity: 0.45; }
+.importar-campos { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.importar-titulo { width: 100%; }
+.importar-linha { display: grid; grid-template-columns: 110px minmax(0, 1fr) 130px 130px; gap: 6px; }
+.importar-linha select, .importar-linha input { min-height: 38px; min-width: 0; width: 100%; }
+@media (max-width: 720px) { .importar-linha { grid-template-columns: 1fr 1fr; } }
+.importar-item input[type='text'], .importar-item select { min-height: 38px; padding: 0 10px; border: 2px solid var(--borda-forte); border-radius: 0; background: var(--fundo); color: var(--texto); color-scheme: dark; }
+.importar-item select { font-family: var(--fonte-pixel); font-size: 17px; }
+.importar-item input[type='text']:focus, .importar-item select:focus { outline: 2px solid var(--ouro); outline-offset: 0; }
+.importar-titulo { font-size: 1rem; }

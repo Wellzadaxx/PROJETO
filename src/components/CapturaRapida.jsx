@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { anotarNaCaixa, interpretarCaptura } from '../lib/caixa.js'
+import { useVoz } from '../lib/voz.js'
 
 // Campo de anotar rápido na Caixa de entrada. Enter salva.
 // `aoAnotar(item)` roda depois de salvar (fechar a janela, avisar…).
-export default function CapturaRapida({ aoAnotar, aoCancelar, autoFocus = true, rotulo = 'ANOTAR NA CAIXA', focarQuando }) {
+export default function CapturaRapida({ aoAnotar, aoCancelar, autoFocus = true, rotulo = 'ANOTAR NA CAIXA', focarQuando, aoColarLista = null }) {
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const campo = useRef(null)
   const previa = interpretarCaptura(texto)
+  const voz = useVoz((frase) => setTexto((t) => `${t.trim() ? `${t.trim()} ` : ''}${frase.replace(/\n+/g, ' ')}`.slice(0, 260)))
 
   // A janela de captura do Windows é reaproveitada: a cada vez que aparece, foca o campo
   useEffect(() => {
@@ -64,11 +66,31 @@ export default function CapturaRapida({ aoAnotar, aoCancelar, autoFocus = true, 
           {previa.dia && <span className="etiqueta etiqueta-azul">SUGERIDO: {previa.dia === 'hoje' ? 'HOJE' : 'AMANHÃ'}</span>}
           {!previa.pedido_por && !previa.dia && !previa.grupo && <span className="texto-fraco">@nome = quem pediu · #grupo · !hoje ou !amanhã = dia sugerido · Enter salva</span>}
         </span>
-        <button type="submit" className="botao botao-ouro" disabled={salvando || !previa.titulo}>
-          {salvando ? 'Anotando…' : 'Anotar'}
-        </button>
+        <span className="captura-extras">
+          {aoColarLista && (
+            <button type="button" className="botao-link" onClick={aoColarLista} title="Colar ou ditar várias tarefas de uma vez">
+              Colar lista
+            </button>
+          )}
+          {voz.disponivel && (
+            <button
+              type="button"
+              className={`botao ${voz.ouvindo ? 'botao-perigo' : 'botao-contorno'} botao-microfone`}
+              aria-pressed={voz.ouvindo}
+              aria-label={voz.ouvindo ? 'Parar de ouvir' : 'Ditar por voz'}
+              title={voz.ouvindo ? 'Parar de ouvir' : 'Ditar por voz'}
+              onClick={() => (voz.ouvindo ? voz.parar() : voz.iniciar({ continuo: false }))}
+            >
+              {voz.ouvindo ? '■' : '🎤'}
+            </button>
+          )}
+          <button type="submit" className="botao botao-ouro" disabled={salvando || !previa.titulo}>
+            {salvando ? 'Anotando…' : 'Anotar'}
+          </button>
+        </span>
       </div>
-      {erro && <p className="msg msg-erro" role="alert">{erro}</p>}
+      {voz.ouvindo && <p className="texto-fraco captura-ouvindo">{voz.parcial || 'Ouvindo…'}</p>}
+      {(erro || voz.erro) && <p className="msg msg-erro" role="alert">{erro || voz.erro}</p>}
     </form>
   )
 }

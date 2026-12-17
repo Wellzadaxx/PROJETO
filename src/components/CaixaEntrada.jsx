@@ -1,10 +1,13 @@
 import { DIAS_PARADO, diasNaCaixa } from '../lib/caixa.js'
 import { hojeISO, nomeDoDiaFrase } from '../lib/tempo.js'
+import { useState } from 'react'
 import CapturaRapida from './CapturaRapida.jsx'
+import ImportarLista from './ImportarLista.jsx'
 
 // Topo do Quadro: o que foi anotado rápido e ainda não foi organizado
 export default function CaixaEntrada({ caixa, avisar, aoOrganizar }) {
   const { itens, carregando } = caixa
+  const [importando, setImportando] = useState(false)
   return (
     <section className="painel-secao caixa-entrada moldura-fina" aria-labelledby="titulo-caixa">
       <div className="caixa-topo">
@@ -20,7 +23,8 @@ export default function CaixaEntrada({ caixa, avisar, aoOrganizar }) {
       <p className="texto-suave secao-ajuda">
         Anote na hora do pedido e organize depois. Itens da caixa não contam no limite do dia. No Windows: Ctrl+Shift+Espaço de qualquer programa.
       </p>
-      <CapturaRapida autoFocus={false} rotulo="ANOTAR NA CAIXA" aoAnotar={(item) => avisar(item.enviado ? 'Anotado na caixa.' : 'Anotado na caixa (sem internet: sobe quando a conexão voltar).')} />
+      {importando && <ImportarLista avisar={avisar} aoFechar={() => setImportando(false)} />}
+      <CapturaRapida autoFocus={false} rotulo="ANOTAR NA CAIXA" aoColarLista={() => setImportando(true)} aoAnotar={(item) => avisar(item.enviado ? 'Anotado na caixa.' : 'Anotado na caixa (sem internet: sobe quando a conexão voltar).')} />
       {!carregando && itens.length > 0 && (
         <ul className="lista caixa-lista">
           {itens.map((i) => {

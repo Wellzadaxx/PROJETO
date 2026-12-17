@@ -209,6 +209,14 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Gráficos: missões por dia, horário que mais rende, tempo por grupo e por contexto, missões por dia da semana e por rank, estimado × real por rank e tabela de hábitos
 - As contas são feitas no banco (função `estatisticas`), então abre rápido no celular
 
+## Colar ou ditar uma lista
+
+- **Colar lista** na captura rápida, na caixa de entrada do Quadro e na janela Ctrl+Shift+Espaço: cada linha vira uma missão
+- Linha terminada em ":" vira o **grupo** das de baixo; linhas **recuadas** viram **passos** da missão de cima; marcadores (-, •, ☐, 1.) são ignorados
+- Entende @nome, #grupo, !hoje/!amanhã e, no fim da linha, "amanhã", "hoje", dias da semana ("sexta"), "urgente", "rápida" (vira C) e tempos ("2h", "30 min", que também sugerem o rank)
+- Tela de **conferência**: incluir ou não, título, rank, grupo, tempo e dia de cada uma; salva na caixa de entrada ou no Quadro (respeitando o limite do dia)
+- **🎤 Ditar** por voz (reconhecimento do navegador, em português; "próxima tarefa" muda de linha) na lista e na captura rápida. Funciona no Chrome, no Edge e no celular; no programa do Windows pode não estar disponível
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

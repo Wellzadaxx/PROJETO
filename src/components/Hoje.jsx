@@ -49,6 +49,7 @@ import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import FaixaHabitos from './FaixaHabitos.jsx'
 import { useHabitos } from '../lib/habitos.js'
 import Estatisticas from './Estatisticas.jsx'
+import ImportarLista from './ImportarLista.jsx'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', estatisticas: 'Estatísticas', personagem: 'Personagem' }
@@ -84,6 +85,7 @@ export default function Hoje({ usuario }) {
   const revisoes = useRevisoes()
   const [revisando, setRevisando] = useState(false)
   const [planejando, setPlanejando] = useState(false)
+  const [importando, setImportando] = useState(false)
   const planejamento = usePlanejamento()
   const habitos = useHabitos()
 
@@ -830,6 +832,10 @@ export default function Hoje({ usuario }) {
           <CapturaRapida
             autoFocus={false}
             rotulo="ANOTAR NA CAIXA (ORGANIZA DEPOIS)"
+            aoColarLista={() => {
+              setNovaNoCelular(false)
+              setImportando(true)
+            }}
             aoAnotar={(item) => {
               setNovaNoCelular(false)
               avisar(item.enviado ? 'Anotado na caixa. Organize pelo Quadro.' : 'Anotado na caixa (sem internet).')
@@ -877,6 +883,7 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {importando && <ImportarLista avisar={avisar} aoFechar={() => setImportando(false)} />}
       {planejando && (
         <PlanejarDia
           missoes={missoes}
@@ -929,6 +936,10 @@ export default function Hoje({ usuario }) {
         <div className="captura-fundo" role="dialog" aria-modal="true" aria-label="Anotar na caixa de entrada" onClick={(e) => e.target === e.currentTarget && setCaptura(false)}>
           <div className="captura-caixa moldura">
             <CapturaRapida
+              aoColarLista={() => {
+                setCaptura(false)
+                setImportando(true)
+              }}
               aoCancelar={() => setCaptura(false)}
               aoAnotar={(item) => {
                 setCaptura(false)
