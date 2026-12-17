@@ -192,6 +192,15 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - O diário de bordo mostra quantas missões do dia foram concluídas e manda o que sobrou para amanhã
 - Lembrete e horário no Personagem, em Horas de trabalho
 
+## Hábitos
+
+- Hábitos **bons (+)**, **ruins (−)** ou **os dois**, com meta opcional por dia ou por semana (ex.: água 8 por dia, treino 3 por semana), criados no Acampamento (há sugestões prontas)
+- Faixa **Hábitos** no Hoje e no assistente: um toque em + ou −; o aviso tem **Desfazer**
+- Cada + dá **2 XP** até bater a meta do período (sem meta: o primeiro do dia). O − só registra, não tira XP
+- **Sequência** (🔥) por hábito e **calendário** de quadradinhos das últimas 13 semanas (vermelho = dia com −)
+- Funciona sem internet (a marcação entra na fila e sobe depois); arquivar guarda o histórico; apagar remove tudo
+- Base para o futuro plano da academia (Treino, Água, Sono)
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

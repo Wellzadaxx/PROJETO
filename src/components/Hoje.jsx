@@ -46,6 +46,8 @@ import Limites from './Limites.jsx'
 import { minutosDaMissao, minutosDisponiveis, textoDaCarga } from '../lib/estimativa.js'
 import PlanejarDia from './PlanejarDia.jsx'
 import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
+import FaixaHabitos from './FaixaHabitos.jsx'
+import { useHabitos } from '../lib/habitos.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', personagem: 'Personagem' }
@@ -82,6 +84,23 @@ export default function Hoje({ usuario }) {
   const [revisando, setRevisando] = useState(false)
   const [planejando, setPlanejando] = useState(false)
   const planejamento = usePlanejamento()
+  const habitos = useHabitos()
+
+  async function marcarHabito(h, valor) {
+    try {
+      const xp = await habitos.marcar(h, valor)
+      const s = habitos.situacaoDe(h)
+      avisar(
+        valor > 0 ? `+1 em ${h.nome}${xp ? ` · +${xp} XP` : ''}` : `− registrado em ${h.nome}. Amanhã é outro dia.`,
+        valor > 0 ? 'sucesso' : 'sistema',
+        { rotulo: 'Desfazer', fn: () => habitos.desfazer(h, valor).then(() => xp && personagem.carregar()).catch((e) => avisar(e.message, 'erro')) }
+      )
+      if (xp) personagem.carregar()
+      return s
+    } catch (e) {
+      avisar(e.message, 'erro')
+    }
+  }
   const timerAviso = useRef(null)
   const foco = useFoco({
     missoes,
@@ -406,6 +425,8 @@ export default function Hoje({ usuario }) {
     revisaoPendente: revisoes.naHora,
     aoRevisar: () => setRevisando(true),
     planejarPendente: planejamento.naHora,
+    habitos,
+    aoMarcarHabito: marcarHabito,
     aoPlanejar: () => setPlanejando(true),
     aoAnotar: async (texto) => {
       try {
@@ -566,6 +587,7 @@ export default function Hoje({ usuario }) {
               aoMudarHoje={carregar}
               aoEditar={handlers.aoEditar}
               aoAbrirQuadro={() => setAba('quadro')}
+              habitos={habitos}
             />
           ) : aba === 'matriz' ? (
             <Matriz missoes={abertas} aoEditar={handlers.aoEditar} />
@@ -599,6 +621,7 @@ export default function Hoje({ usuario }) {
                 </section>
               ))}
 
+              <FaixaHabitos habitos={habitos} aoMarcar={marcarHabito} aoGerenciar={() => setAba('acampamento')} />
               {planejamento.pendente && !planejamento.carregando && (
                 <section className="faixa-planejar" aria-label="Planejar o dia">
                   <div>

@@ -74,7 +74,9 @@ const EXECUTORES = {
   salvar_diario: ({ dia, fiz, travei, amanha }) => supabase.rpc('salvar_diario', { p_dia: dia, p_fiz: fiz, p_travei: travei, p_amanha: amanha }),
   caixa_virar_passo: ({ id, missaoId }) => supabase.rpc('caixa_virar_passo', { p_item: id, p_missao: missaoId }),
   reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids }),
-  concluir_planejamento: ({ dia, resumo }) => supabase.rpc('concluir_planejamento', { p_dia: dia, p_resumo: resumo ?? null })
+  concluir_planejamento: ({ dia, resumo }) => supabase.rpc('concluir_planejamento', { p_dia: dia, p_resumo: resumo ?? null }),
+  marcar_habito: ({ habito, valor, quando }) => supabase.rpc('marcar_habito', { p_habito: habito, p_valor: valor, p_quando: quando ?? null }),
+  desfazer_habito: ({ habito, valor }) => supabase.rpc('desfazer_habito', { p_habito: habito, p_valor: valor })
 }
 
 async function rodar(tipo, args) {

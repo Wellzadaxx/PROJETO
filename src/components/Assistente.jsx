@@ -5,6 +5,7 @@ import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
 import { formatarDuracao } from '../lib/tempo.js'
 import { ChipCarga } from './Limites.jsx'
 import { hojeISO } from '../lib/tempo.js'
+import FaixaHabitos from './FaixaHabitos.jsx'
 import { formatarRestante } from '../lib/foco.js'
 
 function xpDe(m) {
@@ -36,6 +37,8 @@ export default function Assistente({
   aoEscreverDiario,
   revisaoPendente = false,
   planejarPendente = false,
+  habitos = null,
+  aoMarcarHabito = null,
   aoPlanejar = null,
   aoRevisar,
   aoAbrirApp,
@@ -380,6 +383,7 @@ export default function Assistente({
         <span>Nível {personagem.nivel} · Rank {personagem.rank}</span>
         <span>{personagem.xpNoNivel}/{personagem.xpParaProximo} XP · hoje +{personagem.xpHoje}</span>
       </div>
+      {habitos && aoMarcarHabito && habitos.ativos.length > 0 && <FaixaHabitos habitos={habitos} aoMarcar={aoMarcarHabito} compacto />}
       {cargaMin !== null && (
         <div className="as-carga">
           <span className="texto-fraco">Carga de hoje</span>

@@ -12,6 +12,7 @@ import { anotarNaCaixa } from '../lib/caixa.js'
 import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
+import { useHabitos } from '../lib/habitos.js'
 import { avisarTodos } from '../lib/canal.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
@@ -19,6 +20,7 @@ import { avisarTodos } from '../lib/canal.js'
 export default function Widget() {
   const { missoes, emAndamento, emergencias, proximas, sessaoAberta, acoes } = useMissoes()
   const planejamento = usePlanejamento()
+  const habitos = useHabitos()
   const personagem = usePersonagem()
   const [aviso, setAviso] = useState(null)
   const [aberto, setAberto] = useState(false)
@@ -186,6 +188,15 @@ export default function Widget() {
         diarioPendente={diarioPendente}
         aoEscreverDiario={escreverDiario}
         planejarPendente={!planejamento.carregando && planejamento.naHora}
+        habitos={habitos}
+        aoMarcarHabito={async (h, valor) => {
+          try {
+            const xp = await habitos.marcar(h, valor)
+            avisar(valor > 0 ? `+1 em ${h.nome}${xp ? ` · +${xp} XP` : ''}` : `− em ${h.nome}`, 'sucesso')
+          } catch (e) {
+            avisar(e.message, 'erro')
+          }
+        }}
         aoPlanejar={async () => {
           avisarTodos(ABRIR_PLANEJAR)
           await abrirAppPrincipal()

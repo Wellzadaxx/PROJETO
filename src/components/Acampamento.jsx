@@ -7,6 +7,7 @@ import Rank from './Rank.jsx'
 import NovaMissao from './NovaMissao.jsx'
 import FormDiaria from './FormDiaria.jsx'
 import { Lapis } from './Icones.jsx'
+import PainelHabitos from './PainelHabitos.jsx'
 import Limites from './Limites.jsx'
 
 // Acampamento: planejar o dia seguinte e cuidar das Missões Diárias.
@@ -19,7 +20,7 @@ function avisoDeDiarias(recorrencias, dias, ignorarId) {
   return `Limite de ${LIMITE_DIARIAS} Diárias por dia: ${lista} já ${cheios.length > 1 ? 'estão cheios' : 'está cheio'}. Tire esse dia ou pause outra Diária.`
 }
 
-export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, avisar, aoMudarHoje, aoEditar, aoAbrirQuadro }) {
+export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, avisar, aoMudarHoje, aoEditar, aoAbrirQuadro, habitos = null }) {
   const { missoesAmanha, recorrencias, diariasDeAmanha, usoAmanha, carregando, erro, carregar, acoes } = useRotina()
   const [editandoDiaria, setEditandoDiaria] = useState(null)
   const [confirmarExclusao, setConfirmarExclusao] = useState(null)
@@ -175,6 +176,8 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
           </ul>
         )}
       </section>
+
+      {habitos && <PainelHabitos habitos={habitos} avisar={avisar} />}
 
       <section className="painel-secao" aria-labelledby="titulo-diarias">
         <h2 id="titulo-diarias" className="secao-titulo secao-titulo-menor">Missões Diárias</h2>

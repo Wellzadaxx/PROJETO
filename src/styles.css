@@ -1043,3 +1043,41 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .planejar-limites .limites { flex-wrap: wrap; gap: 6px; }
 .planejar-limites .limite { white-space: nowrap; }
 @media (max-width: 720px) { .planejar-limites .limite { padding: 2px 7px; font-size: 15px; } }
+
+/* Fase 3: hábitos */
+.faixa-habitos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--borda-forte); background: rgba(0, 0, 0, 0.15); }
+.faixa-habitos-rotulo { color: var(--texto-fraco); }
+.faixa-habitos-vazia { justify-content: space-between; }
+.faixa-habitos-gerenciar { margin-left: auto; font-size: 0.9rem; }
+.faixa-habitos-compacta { padding: 4px 0; border: none; background: none; margin: 4px 0; }
+.habitos-lista { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.habito-chip { display: inline-flex; align-items: stretch; border: 2px solid var(--borda-forte); background: var(--fundo-painel, #1a1712); min-height: 40px; max-width: 100%; }
+.habito-chip.habito-ok { border-color: #5d7a4a; background: rgba(93, 122, 74, 0.18); }
+.habito-chip.habito-recaida { border-color: var(--brasa); }
+.habito-nome { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 0.95rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.habito-conta { font-family: var(--fonte-pixel); font-size: 16px; color: var(--ouro); }
+.habito-ok .habito-conta { color: #b8d99a; }
+.habito-seq { font-size: 0.8rem; }
+.habito-botao { min-width: 40px; border: none; background: rgba(224, 194, 122, 0.12); color: var(--ouro-claro); font-family: var(--fonte-pixel); font-size: 22px; cursor: pointer; }
+.habito-botao:hover { background: rgba(224, 194, 122, 0.25); }
+.habito-menos { color: var(--brasa-texto); background: rgba(200, 73, 47, 0.12); }
+.habito-chip-compacto { min-height: 34px; }
+.habito-chip-compacto .habito-botao { min-width: 34px; font-size: 18px; }
+.habito-chip-compacto .habito-nome { font-size: 0.85rem; padding: 0 6px; }
+.sugestoes-habito { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.form-habito { padding: 10px; margin-bottom: 10px; border: 1px dashed var(--borda-forte); }
+.campo-icone { flex: 0 0 80px; }
+.lista-habitos { list-style: none; padding: 0; }
+.habito-item { padding: 10px; border: 2px solid var(--borda-forte); margin-bottom: 8px; }
+.habito-cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.habito-acoes { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.calendario-habito { display: flex; gap: 3px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+.cal-coluna { display: flex; flex-direction: column; gap: 3px; }
+.cal-dia { width: 13px; height: 13px; background: rgba(255, 255, 255, 0.06); }
+.cal-n1 { background: #3b4d2f; } .cal-n2 { background: #4d6a3b; } .cal-n3 { background: #6a8f4f; } .cal-n4 { background: #9cc46e; }
+.cal-nr { background: #8a3a2a; }
+.cal-futuro { background: transparent; }
+.cal-hoje { outline: 1px solid var(--ouro); outline-offset: 1px; }
+.habitos-arquivados { margin-top: 8px; }
+.habito-arquivado { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
+@media (max-width: 720px) { .faixa-habitos-rotulo { display: none; } }
