@@ -13,6 +13,7 @@ import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import { useHabitos } from '../lib/habitos.js'
+import { blocoDeAgora } from '../lib/agenda.js'
 import { avisarTodos } from '../lib/canal.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
@@ -189,6 +190,7 @@ export default function Widget() {
         aoEscreverDiario={escreverDiario}
         planejarPendente={!planejamento.carregando && planejamento.naHora}
         habitos={habitos}
+        agoraAgenda={blocoDeAgora(missoes)}
         aoMarcarHabito={async (h, valor) => {
           try {
             const xp = await habitos.marcar(h, valor)

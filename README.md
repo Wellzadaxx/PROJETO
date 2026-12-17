@@ -217,6 +217,16 @@ Funciona no PC e no celular como app instalável (PWA) e sincroniza as missões 
 - Tela de **conferência**: incluir ou não, título, rank, grupo, tempo e dia de cada uma; salva na caixa de entrada ou no Quadro (respeitando o limite do dia)
 - **🎤 Ditar** por voz (reconhecimento do navegador, em português; "próxima tarefa" muda de linha) na lista e na captura rápida. Funciona no Chrome, no Edge e no celular; no programa do Windows pode não estar disponível
 
+## Agenda do dia
+
+- No Hoje, **☰ Lista** ou **◷ Agenda**: as missões sem horário à esquerda e a linha do tempo do dia à direita, com o expediente, o almoço e a linha de agora
+- Arraste uma missão da lista para um horário (ou use **Encaixar**, que usa o próximo horário livre). Nos blocos: arraste pelo topo para mover e pela borda de baixo para mudar a duração (vira a estimativa); um toque abre a missão
+- **Sugerir horários** preenche os horários livres na ordem do dia (emergências, prazos, Matriz, rank), respeitando o almoço e o que já tem horário; mostra a proposta tracejada e só salva ao **Aplicar**
+- **Reorganizar o resto do dia** aparece quando algum bloco ficou para trás e empurra os blocos abertos para depois de agora
+- O assistente mostra "Agora: X até 15:30" ou o próximo bloco das próximas 2 horas
+- No Personagem: começo do expediente, horário e duração do almoço (o fim do dia vem das horas de trabalho)
+- Os lembretes que seguiam o horário da missão acompanham quando o bloco muda de lugar
+
 ## Rank S, grupos e versão
 
 - **Rank S (esforço extremo):** vale 100 XP e cabe só **1 por dia**. Os limites diários ficaram S 1 · A 3 · B 6 · C 10

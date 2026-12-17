@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatarMin, horasDaSemana, salvarHorasDia, tempoTipico, useEstimativas } from '../lib/estimativa.js'
 import { SelectPixel } from './SelectPixel.jsx'
+import { useExpediente } from '../lib/agenda.js'
 
 const DIAS = [
   [1, 'Seg'],
@@ -17,6 +18,19 @@ const OPCOES = Array.from({ length: 25 }, (_, i) => i * 30) // 0 a 12h, de 30 em
 export default function PainelHoras({ avisar, planejamento = null }) {
   useEstimativas()
   const horas = horasDaSemana()
+  const expediente = useExpediente()
+
+  async function mudarExpediente(campos) {
+    setSalvando(true)
+    try {
+      await expediente.salvar(campos)
+      avisar('Expediente atualizado.')
+    } catch (e) {
+      avisar(e.message, 'erro')
+    } finally {
+      setSalvando(false)
+    }
+  }
   const [salvando, setSalvando] = useState(false)
 
   async function mudar(dow, valor) {
@@ -60,6 +74,26 @@ export default function PainelHoras({ avisar, planejamento = null }) {
             </SelectPixel>
           </label>
         ))}
+      </div>
+      <div className="expediente-campos">
+        <label className="campo">
+          <span className="rotulo">COMEÇO DO EXPEDIENTE</span>
+          <input type="time" value={expediente.expediente_inicio} disabled={salvando} onChange={(e) => e.target.value && mudarExpediente({ expediente_inicio: e.target.value })} />
+        </label>
+        <label className="campo">
+          <span className="rotulo">ALMOÇO ÀS</span>
+          <input type="time" value={expediente.almoco_inicio} disabled={salvando} onChange={(e) => e.target.value && mudarExpediente({ almoco_inicio: e.target.value })} />
+        </label>
+        <label className="campo">
+          <span className="rotulo">ALMOÇO DURA</span>
+          <SelectPixel value={expediente.almoco_min} disabled={salvando} aria-label="Duração do almoço" onChange={(v) => mudarExpediente({ almoco_min: Number(v) })}>
+            {[0, 30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {m === 0 ? 'Sem pausa' : formatarMin(m)}
+              </option>
+            ))}
+          </SelectPixel>
+        </label>
       </div>
       {planejamento && (
         <div className="diario-lembrete">

@@ -37,6 +37,7 @@ export default function Assistente({
   aoEscreverDiario,
   revisaoPendente = false,
   planejarPendente = false,
+  agoraAgenda = null,
   habitos = null,
   aoMarcarHabito = null,
   aoPlanejar = null,
@@ -354,6 +355,19 @@ export default function Assistente({
         )}
       </form>
 
+      {agoraAgenda && (
+        <p className={`as-agenda ${agoraAgenda.tipo === 'agora' ? 'as-agenda-agora' : ''}`}>
+          {agoraAgenda.tipo === 'agora' ? (
+            <>
+              <span className="rotulo">AGORA</span> {agoraAgenda.titulo} <span className="texto-fraco">até {agoraAgenda.hora}</span>
+            </>
+          ) : (
+            <>
+              <span className="rotulo">ÀS {agoraAgenda.hora}</span> {agoraAgenda.titulo}
+            </>
+          )}
+        </p>
+      )}
       {planejarPendente && aoPlanejar && (
         <div className="as-diario">
           <span>Dia ainda não planejado.</span>

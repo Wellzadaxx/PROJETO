@@ -40,7 +40,7 @@ import RevisaoSemana from './RevisaoSemana.jsx'
 import CartaoRevisao from './CartaoRevisao.jsx'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
-import { SEM_GRUPO, gruposDaLista, passaGrupo } from '../lib/grupos.js'
+import { SEM_GRUPO, gruposDaLista, passaGrupo, usePreferenciaLocal } from '../lib/grupos.js'
 import Historico from './Historico.jsx'
 import Limites from './Limites.jsx'
 import { minutosDaMissao, minutosDisponiveis, textoDaCarga } from '../lib/estimativa.js'
@@ -50,6 +50,8 @@ import FaixaHabitos from './FaixaHabitos.jsx'
 import { useHabitos } from '../lib/habitos.js'
 import Estatisticas from './Estatisticas.jsx'
 import ImportarLista from './ImportarLista.jsx'
+import AgendaDia from './AgendaDia.jsx'
+import { blocoDeAgora, useExpediente } from '../lib/agenda.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
 const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', estatisticas: 'Estatísticas', personagem: 'Personagem' }
@@ -88,6 +90,8 @@ export default function Hoje({ usuario }) {
   const [importando, setImportando] = useState(false)
   const planejamento = usePlanejamento()
   const habitos = useHabitos()
+  const expediente = useExpediente()
+  const [visao, setVisao] = usePreferenciaLocal('dm-hoje-visao', 'lista')
 
   async function marcarHabito(h, valor) {
     try {
@@ -428,6 +432,7 @@ export default function Hoje({ usuario }) {
     revisaoPendente: revisoes.naHora,
     aoRevisar: () => setRevisando(true),
     planejarPendente: planejamento.naHora,
+    agoraAgenda: blocoDeAgora(missoes),
     habitos,
     aoMarcarHabito: marcarHabito,
     aoPlanejar: () => setPlanejando(true),
@@ -660,7 +665,26 @@ export default function Hoje({ usuario }) {
                 aoRetomar={handlers.aoIniciar}
               />
 
-              <section aria-label="Próximas missões" className="lista-secao">
+              <div className="visao-hoje" role="group" aria-label="Ver como">
+                <button type="button" className={`filtro filtro-pequeno ${visao === 'lista' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'lista'} onClick={() => setVisao('lista')}>
+                  ☰ Lista
+                </button>
+                <button type="button" className={`filtro filtro-pequeno ${visao === 'agenda' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'agenda'} onClick={() => setVisao('agenda')}>
+                  ◷ Agenda
+                </button>
+              </div>
+              {visao === 'agenda' && (
+                <AgendaDia
+                  missoes={missoes}
+                  emAndamento={emAndamento}
+                  acoes={acoes}
+                  expediente={expediente}
+                  avisar={avisar}
+                  aoIniciar={handlers.aoIniciar}
+                  aoEditar={handlers.aoEditar}
+                />
+              )}
+              <section aria-label="Próximas missões" className={`lista-secao ${visao === 'agenda' ? 'lista-secao-agenda' : ''}`}>
                 <div className="lista-cabecalho">
                   <h2 className="rotulo">PRÓXIMAS · ARRASTE PELA ALÇA PARA REORDENAR</h2>
                   {proximas.length > 1 && !filtrando && (
