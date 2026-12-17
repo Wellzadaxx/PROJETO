@@ -4,15 +4,8 @@ import { TITULOS } from '../lib/rpg.js'
 import { CONTEXTOS } from '../lib/contextos.js'
 import { formatarDuracao } from '../lib/tempo.js'
 import { Chama } from './Icones.jsx'
-import PainelNotificacoes from './PainelNotificacoes.jsx'
-import PainelFoco from './PainelFoco.jsx'
-import PainelDiario from './PainelDiario.jsx'
-import LinhaVersao from './LinhaVersao.jsx'
-import PainelHoras from './PainelHoras.jsx'
 import PainelTesouro from './PainelTesouro.jsx'
-import PainelConquistas from './PainelConquistas.jsx'
 import { useRecompensas } from '../lib/tesouro.js'
-import PainelRevisao from './PainelRevisao.jsx'
 
 export function nomeDoUsuario(usuario) {
   const nome = usuario?.user_metadata?.nome
@@ -49,7 +42,8 @@ function Barra({ atual, total, rotulo }) {
 
 const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-export default function Personagem({ usuario, personagem, avisar, foco, diario, aoEditarDiario, revisoes, aoAbrirRevisao, aoAbrirHistorico, aoAbrirEstatisticas, planejamento, ouro = null, conquistas = null }) {
+// parte: 'ficha' (nível, atributos, sequência, títulos) | 'tesouro' (ouro e loja)
+export default function Personagem({ usuario, personagem, avisar, ouro = null, parte = 'ficha' }) {
   const recompensas = useRecompensas()
   const [editandoNome, setEditandoNome] = useState(false)
   const [nome, setNome] = useState(nomeDoUsuario(usuario))
@@ -67,6 +61,8 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
       setEditandoNome(false)
     }
   }
+
+  if (parte === 'tesouro') return ouro ? <PainelTesouro ouro={ouro} recompensas={recompensas} avisar={avisar} /> : null
 
   return (
     <div className="personagem">
@@ -102,7 +98,6 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
           <span className="aviso-prefixo">[SISTEMA]</span>{' '}
           {proximoTitulo ? `Próximo título, ${proximoTitulo.nome}, no nível ${proximoTitulo.nivel}.` : 'Você alcançou o último título.'}
         </div>
-        <button type="button" className="botao botao-contorno so-celular" onClick={() => supabase.auth.signOut()}>Sair da conta</button>
       </section>
 
       <div className="ficha-paineis">
@@ -171,31 +166,6 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
           <p className="texto-fraco painel-nota">Tempo medido pelo cronômetro nas missões concluídas.</p>
         </section>
 
-        {aoAbrirHistorico && (
-          <section className="painel-secao historico-atalho" aria-label="Histórico">
-            <div>
-              <h2 className="secao-titulo secao-titulo-menor">Histórico e estatísticas</h2>
-              <p className="texto-fraco painel-nota">Missões concluídas, tempo por grupo, horários que mais rendem e hábitos.</p>
-            </div>
-            <div className="historico-atalho-botoes">
-              <button type="button" className="botao botao-contorno" onClick={aoAbrirHistorico}>
-                Ver histórico
-              </button>
-              {aoAbrirEstatisticas && (
-                <button type="button" className="botao botao-contorno" onClick={aoAbrirEstatisticas}>
-                  Estatísticas
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-        {diario && <PainelDiario diario={diario} avisar={avisar} aoEditar={aoEditarDiario} />}
-        {revisoes && <PainelRevisao revisoes={revisoes} avisar={avisar} aoAbrir={aoAbrirRevisao} />}
-        {foco && <PainelFoco focoSemana={personagem.focoSemana} foco={foco} avisar={avisar} />}
-        {ouro && <PainelTesouro ouro={ouro} recompensas={recompensas} avisar={avisar} />}
-        {conquistas && <PainelConquistas conquistas={conquistas} />}
-        <PainelHoras avisar={avisar} planejamento={planejamento} />
-
         <section className="painel">
           <h2 className="painel-titulo">TÍTULOS</h2>
           <ul className="titulos">
@@ -208,8 +178,6 @@ export default function Personagem({ usuario, personagem, avisar, foco, diario, 
           </ul>
         </section>
 
-        <PainelNotificacoes avisar={avisar} />
-        <LinhaVersao />
       </div>
     </div>
   )

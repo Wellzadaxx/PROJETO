@@ -5,7 +5,8 @@ import { OPCOES_FOCO, OPCOES_PAUSA, OPCOES_PAUSA_LONGA } from '../lib/foco.js'
 import { SelectPixel } from './SelectPixel.jsx'
 
 // Horas de foco na semana por contexto + ajustes do ciclo de foco
-export default function PainelFoco({ focoSemana, foco, avisar }) {
+// parte: 'tudo' | 'registro' (só as horas) | 'ajustes' (só o ciclo de foco)
+export default function PainelFoco({ focoSemana, foco, avisar, parte = 'tudo' }) {
   const [salvando, setSalvando] = useState(false)
   const prefs = foco.prefs
   const maxSeg = Math.max(1, ...CONTEXTOS.map((c) => focoSemana[c]?.seg ?? 0))
@@ -37,7 +38,9 @@ export default function PainelFoco({ focoSemana, foco, avisar }) {
 
   return (
     <section className="painel" aria-labelledby="titulo-foco">
-      <h2 id="titulo-foco" className="painel-titulo">FOCO NA SEMANA</h2>
+      <h2 id="titulo-foco" className="painel-titulo">{parte === 'ajustes' ? 'CICLO DE FOCO' : 'FOCO NA SEMANA'}</h2>
+      {parte !== 'ajustes' && (
+      <>
       {CONTEXTOS.map((c) => {
         const v = focoSemana[c]
         return (
@@ -54,7 +57,11 @@ export default function PainelFoco({ focoSemana, foco, avisar }) {
           : 'Nenhum foco nesta semana ainda. Use "Focar" numa missão.'}
       </p>
 
-      <h3 className="rotulo foco-ajustes-titulo">CICLO DE FOCO</h3>
+      </>
+      )}
+      {parte !== 'registro' && (
+      <>
+      {parte === 'tudo' && <h3 className="rotulo foco-ajustes-titulo">CICLO DE FOCO</h3>}
       <div className="foco-ajustes">
         {seletor('foco_min', 'FOCO', OPCOES_FOCO)}
         {seletor('pausa_min', 'PAUSA', OPCOES_PAUSA)}
@@ -73,6 +80,8 @@ export default function PainelFoco({ focoSemana, foco, avisar }) {
         Tocar um som no fim do foco e da pausa
       </label>
       <p className="texto-fraco painel-nota">Foco completo de 10 min ou mais dá XP no atributo do contexto da missão (25 min = +5 XP).</p>
+      </>
+      )}
     </section>
   )
 }

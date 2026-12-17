@@ -6,7 +6,8 @@ import { hojeISO, somarDias } from '../lib/tempo.js'
 const normalizar = (t) => (t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 // Histórico do diário de bordo, com busca, resumo da semana e o horário do lembrete
-export default function PainelDiario({ diario, avisar, aoEditar }) {
+// parte: 'tudo' | 'registro' (sem o lembrete) | 'lembrete' (só o lembrete, para Ajustes)
+export default function PainelDiario({ diario, avisar, aoEditar, parte = 'tudo' }) {
   const [busca, setBusca] = useState('')
   const [abertos, setAbertos] = useState(() => new Set())
   const [salvando, setSalvando] = useState(false)
@@ -25,6 +26,24 @@ export default function PainelDiario({ diario, avisar, aoEditar }) {
       setSalvando(false)
     }
   }
+
+  const lembrete = (
+      <div className="diario-lembrete">
+        <label className="toggle toggle-azul pref-toggle">
+          <input type="checkbox" className="check-pixel" checked={diario.prefs.diario_ativo} disabled={salvando} onChange={(e) => mudarPrefs({ diario_ativo: e.target.checked })} />
+          Lembrar de escrever às
+        </label>
+        <input
+          type="time"
+          className="diario-hora"
+          aria-label="Horário do lembrete do diário"
+          value={diario.prefs.diario_hora}
+          disabled={salvando || !diario.prefs.diario_ativo}
+          onChange={(e) => e.target.value && mudarPrefs({ diario_hora: e.target.value })}
+        />
+      </div>
+  )
+  if (parte === 'lembrete') return lembrete
 
   return (
     <section className="painel painel-diario" aria-labelledby="titulo-historico-diario">
@@ -45,20 +64,7 @@ export default function PainelDiario({ diario, avisar, aoEditar }) {
           Copiar semana
         </button>
       </div>
-      <div className="diario-lembrete">
-        <label className="toggle toggle-azul pref-toggle">
-          <input type="checkbox" className="check-pixel" checked={diario.prefs.diario_ativo} disabled={salvando} onChange={(e) => mudarPrefs({ diario_ativo: e.target.checked })} />
-          Lembrar de escrever às
-        </label>
-        <input
-          type="time"
-          className="diario-hora"
-          aria-label="Horário do lembrete do diário"
-          value={diario.prefs.diario_hora}
-          disabled={salvando || !diario.prefs.diario_ativo}
-          onChange={(e) => e.target.value && mudarPrefs({ diario_hora: e.target.value })}
-        />
-      </div>
+      {parte === 'tudo' && lembrete}
       {diario.entradas.length > 3 && (
         <input type="search" className="diario-busca" placeholder="Buscar no diário…" aria-label="Buscar no diário" value={busca} onChange={(e) => setBusca(e.target.value)} />
       )}

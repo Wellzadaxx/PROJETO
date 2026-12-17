@@ -77,7 +77,7 @@ export default function PainelHoras({ avisar, planejamento = null }) {
       </div>
       <div className="expediente-campos">
         <label className="campo">
-          <span className="rotulo">COMEÇO DO EXPEDIENTE</span>
+          <span className="rotulo">INÍCIO DO DIA</span>
           <input type="time" value={expediente.expediente_inicio} disabled={salvando} onChange={(e) => e.target.value && mudarExpediente({ expediente_inicio: e.target.value })} />
         </label>
         <label className="campo">

@@ -272,3 +272,19 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Loja de recompensas** (Personagem → Tesouro): você cria suas recompensas (nome, ícone, preço) e compra com o ouro. Dá para desfazer a compra em até 10 minutos.
 - **Conquistas**: 16 marcos (primeira missão, 50 e 200 missões, rank S, Chama de 7 e 30 dias, horas de foco, hábitos, semana cheia, planejamento, diário, revisões, chefões, 500 de ouro). As que faltam mostram o progresso; ao alcançar uma, aparece um aviso 🏆 e ela dá XP.
 - **Chefão da semana** (lateral da tela Hoje): escolha uma missão S ou A. A barra de vida cai a cada passo feito; concluir até domingo vale +30 XP e 15 de ouro.
+
+## Organização das telas
+
+- **Menu com 5 seções + Ajustes**:
+  - **Hoje**.
+  - **Quadro**, com as abas Lista, Mural e Matriz.
+  - **Acampamento**, com as abas Amanhã, Missões diárias e Hábitos.
+  - **Progresso**, com as abas Histórico, Estatísticas, Conquistas e Diário e revisões.
+  - **Herói**, com as abas Ficha e Tesouro.
+  - Cada seção abre na última aba usada.
+- **Ajustes** junta as configurações: horas de trabalho e expediente, ciclo de foco, lembretes do diário e da revisão, notificações e conta. No celular, abre pelo ⚙ do topo.
+- **Hoje mais limpo**:
+  - A coluna da direita só aparece no Hoje, com 2 cartões: "Seu dia" (progresso, XP, chama, diário e revisão) e o Chefão.
+  - O foco da semana e o "comece por" do diário ficam num bloco só.
+  - Lista/Agenda fica na linha dos filtros.
+  - Sem hábitos criados, a faixa de hábitos não aparece.

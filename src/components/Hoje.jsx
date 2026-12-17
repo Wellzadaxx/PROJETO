@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase.js'
 import { useMissoes } from '../lib/useMissoes.js'
 import { amanhaISO, formatarDuracao, hojeISO, hojePorExtenso } from '../lib/tempo.js'
-import { LIMITES, QUADRANTES, cabeNoDia, ordemSugerida, quadrante, usoDoDia } from '../lib/prioridade.js'
+import { LIMITES, cabeNoDia, ordemSugerida, usoDoDia } from '../lib/prioridade.js'
 import { Chama, Espada, Mais } from './Icones.jsx'
 import Rank from './Rank.jsx'
 import EmAndamento from './EmAndamento.jsx'
@@ -34,10 +34,8 @@ import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ouvirMudancas as ouvirCanal } from '../lib/canal.js'
 import { notificar } from '../lib/foco.js'
 import DialogoDiario from './DialogoDiario.jsx'
-import CartaoDiario from './CartaoDiario.jsx'
 import RecadoAmanha from './RecadoAmanha.jsx'
 import RevisaoSemana from './RevisaoSemana.jsx'
-import CartaoRevisao from './CartaoRevisao.jsx'
 import { ABRIR_REVISAO, useRevisoes } from '../lib/revisao.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
 import { SEM_GRUPO, gruposDaLista, passaGrupo, usePreferenciaLocal } from '../lib/grupos.js'
@@ -53,10 +51,36 @@ import ImportarLista from './ImportarLista.jsx'
 import AgendaDia from './AgendaDia.jsx'
 import { blocoDeAgora, useExpediente } from '../lib/agenda.js'
 import CartaoChefao from './CartaoChefao.jsx'
+import PainelConquistas from './PainelConquistas.jsx'
+import PainelSeuDia from './PainelSeuDia.jsx'
+import Registros from './Registros.jsx'
+import Ajustes from './Ajustes.jsx'
+import SubAbas from './SubAbas.jsx'
 import { useChefao, useConquistas, useOuro } from '../lib/tesouro.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
-const TITULOS = { hoje: 'Hoje', quadro: 'Quadro de Missões', mural: 'Murais', matriz: 'Matriz', acampamento: 'Acampamento', historico: 'Histórico', estatisticas: 'Estatísticas', personagem: 'Personagem' }
+// Menu: 5 seções + Ajustes. Cada seção pode ter abas internas (o valor de `aba` é sempre a aba interna)
+const SECOES = [
+  { id: 'hoje', nome: 'Hoje', titulo: 'Hoje', abas: [['hoje', 'Hoje']] },
+  { id: 'quadro', nome: 'Quadro', titulo: 'Quadro de Missões', abas: [['quadro', 'Lista'], ['mural', 'Mural'], ['matriz', 'Matriz']] },
+  { id: 'acampamento', nome: 'Acampamento', curto: 'Acampar', titulo: 'Acampamento', abas: [['acampamento', 'Acampamento']] },
+  { id: 'progresso', nome: 'Progresso', titulo: 'Progresso', abas: [['historico', 'Histórico'], ['estatisticas', 'Estatísticas'], ['conquistas', 'Conquistas'], ['registros', 'Diário e revisões']] },
+  { id: 'heroi', nome: 'Herói', titulo: 'Herói', abas: [['personagem', 'Ficha'], ['tesouro', 'Tesouro']] },
+  { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', abas: [['ajustes', 'Ajustes']] }
+]
+const secaoDe = (aba) => SECOES.find((s) => s.abas.some(([id]) => id === aba)) ?? SECOES[0]
+const SUBTITULOS = {
+  quadro: 'Tudo o que precisa fazer uma vez. Agende quando couber.',
+  mural: 'Ideias soltas, notas e rascunhos.',
+  matriz: 'Importante × urgente: o que fazer agora, agendar, delegar ou deixar.',
+  acampamento: 'Planeje o dia seguinte e suas rotinas',
+  historico: 'Missões concluídas, com filtro por data.',
+  estatisticas: 'Tempo por grupo, horários que mais rendem e hábitos.',
+  conquistas: 'Marcos da jornada. Cada um dá XP.',
+  registros: 'O que você escreveu no diário, as revisões e o foco da semana.',
+  tesouro: 'Ganhe ouro com XP e troque por recompensas suas.',
+  ajustes: 'Horas de trabalho, foco, lembretes e notificações.'
+}
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
 export default function Hoje({ usuario }) {
@@ -66,9 +90,22 @@ export default function Hoje({ usuario }) {
   const [aba, setAbaEstado] = useState(() => sessionStorage.getItem('dm-aba') || 'hoje') // 'hoje' | 'quadro' | 'mural' | 'matriz' | 'acampamento' | 'personagem'
   const setAba = (nova) => {
     sessionStorage.setItem('dm-aba', nova)
+    sessionStorage.setItem(`dm-sub-${secaoDe(nova).id}`, nova)
     setAbaEstado(nova)
     setMenuMural(false)
   }
+  const secao = secaoDe(aba)
+  // Abre a seção na última aba interna usada nela
+  const abrirSecao = (id) => {
+    const sec = SECOES.find((x) => x.id === id)
+    const ultima = sessionStorage.getItem(`dm-sub-${id}`)
+    setAba(sec.abas.some(([a]) => a === ultima) ? ultima : sec.abas[0][0])
+  }
+  const abrirAcampamento = (parte) => {
+    sessionStorage.setItem('dm-acamp-aba', parte)
+    setAba('acampamento')
+  }
+
   const [filtro, setFiltro] = useState('') // contexto ('' = todos)
   const [filtroGrupo, setFiltroGrupo] = useState('') // grupo ('' = todos)
   const [versaoRotina, setVersaoRotina] = useState(0)
@@ -110,7 +147,7 @@ export default function Hoje({ usuario }) {
       const novas = await conquistas.verificar()
       if (novas.length) {
         const xp = novas.reduce((s, c) => s + c.xp, 0)
-        avisar(`🏆 ${novas.length === 1 ? 'Conquista' : `${novas.length} conquistas`}: ${novas.map((c) => `${c.icone} ${c.nome}`).join(', ')} · +${xp} XP`, 'sucesso', { rotulo: 'Ver', fn: () => setAba('personagem') })
+        avisar(`🏆 ${novas.length === 1 ? 'Conquista' : `${novas.length} conquistas`}: ${novas.map((c) => `${c.icone} ${c.nome}`).join(', ')} · +${xp} XP`, 'sucesso', { rotulo: 'Ver', fn: () => setAba('conquistas') })
         personagem.carregar()
       }
     }, primeiraVez ? 1500 : 700)
@@ -330,8 +367,6 @@ export default function Hoje({ usuario }) {
   const filtrar = (lista) => (filtrando ? lista.filter((m) => (!filtro || m.contexto === filtro) && passaGrupo(m, grupoAtivo)) : lista)
   const emergenciasVisiveis = filtrar(emergencias)
   const proximasVisiveis = filtrar(proximas)
-  const contagemQuadrantes = Object.fromEntries(Object.keys(QUADRANTES).map((q) => [q, 0]))
-  for (const m of abertas) contagemQuadrantes[quadrante(m)] += 1
 
   // Adiciona respeitando o limite do dia. `limpar` esvazia o formulário.
   async function adicionar(dados, limpar) {
@@ -538,6 +573,9 @@ export default function Hoje({ usuario }) {
             </span>
           </span>
         </button>
+        <button type="button" className={`botao-icone topo-ajustes so-celular ${aba === 'ajustes' ? 'topo-ajustes-ativo' : ''}`} aria-label="Ajustes" title="Ajustes" onClick={() => setAba('ajustes')}>
+          ⚙
+        </button>
         <div className="topo-direita">
           <span className="topo-email" title={usuario.email}>{nomeDoUsuario(usuario)}</span>
           <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => supabase.auth.signOut()}>
@@ -546,37 +584,29 @@ export default function Hoje({ usuario }) {
         </div>
       </header>
 
-      <div className={`layout ${aba === 'mural' ? 'layout-mural' : ''}`}>
+      <div className={`layout ${aba === 'mural' ? 'layout-mural' : ''} ${aba === 'hoje' ? '' : 'layout-sem-lateral'}`}>
         <nav className="navegacao" aria-label="Navegação">
-          <button type="button" className={`nav-item ${aba === 'hoje' ? 'nav-ativo' : ''}`} aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
-            {aba === 'hoje' ? '▸ ' : ''}Hoje
-          </button>
-          <button type="button" className={`nav-item ${aba === 'quadro' ? 'nav-ativo' : ''}`} aria-current={aba === 'quadro' ? 'page' : undefined} onClick={() => setAba('quadro')}>
-            {aba === 'quadro' ? '▸ ' : ''}Quadro
-            {naCaixa > 0 && (
-              <span className="nav-contador" title={`${naCaixa} na caixa de entrada`} aria-label={`${naCaixa} na caixa de entrada`}>
-                {naCaixa}
-              </span>
-            )}
-          </button>
-          <button type="button" className={`nav-item ${aba === 'mural' ? 'nav-ativo' : ''}`} aria-current={aba === 'mural' ? 'page' : undefined} onClick={() => setAba('mural')}>
-            {aba === 'mural' ? '▸ ' : ''}Mural
-          </button>
-          <button type="button" className={`nav-item ${aba === 'matriz' ? 'nav-ativo' : ''}`} aria-current={aba === 'matriz' ? 'page' : undefined} onClick={() => setAba('matriz')}>
-            {aba === 'matriz' ? '▸ ' : ''}Matriz
-          </button>
-          <button type="button" className={`nav-item ${aba === 'acampamento' ? 'nav-ativo' : ''}`} aria-current={aba === 'acampamento' ? 'page' : undefined} onClick={() => setAba('acampamento')}>
-            {aba === 'acampamento' ? '▸ ' : ''}Acampamento
-          </button>
-          <button type="button" className={`nav-item ${aba === 'historico' ? 'nav-ativo' : ''}`} aria-current={aba === 'historico' ? 'page' : undefined} onClick={() => setAba('historico')}>
-            {aba === 'historico' ? '▸ ' : ''}Histórico
-          </button>
-          <button type="button" className={`nav-item ${aba === 'estatisticas' ? 'nav-ativo' : ''}`} aria-current={aba === 'estatisticas' ? 'page' : undefined} onClick={() => setAba('estatisticas')}>
-            {aba === 'estatisticas' ? '▸ ' : ''}Estatísticas
-          </button>
-          <button type="button" className={`nav-item ${aba === 'personagem' ? 'nav-ativo' : ''}`} aria-current={aba === 'personagem' ? 'page' : undefined} onClick={() => setAba('personagem')}>
-            {aba === 'personagem' ? '▸ ' : ''}Personagem
-          </button>
+          {SECOES.map((sec) => {
+            const ativa = secao.id === sec.id
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                className={`nav-item ${ativa ? 'nav-ativo' : ''} ${sec.id === 'ajustes' ? 'nav-ajustes' : ''}`}
+                aria-current={ativa ? 'page' : undefined}
+                onClick={() => abrirSecao(sec.id)}
+              >
+                {ativa ? '▸ ' : ''}
+                {sec.id === 'ajustes' ? '⚙ ' : ''}
+                {sec.nome}
+                {sec.id === 'quadro' && naCaixa > 0 && (
+                  <span className="nav-contador" title={`${naCaixa} na caixa de entrada`} aria-label={`${naCaixa} na caixa de entrada`}>
+                    {naCaixa}
+                  </span>
+                )}
+              </button>
+            )
+          })}
           <button
             type="button"
             className="nav-assistente"
@@ -595,8 +625,8 @@ export default function Hoje({ usuario }) {
           {aba !== 'mural' && (
           <div className="cabecalho-dia">
             <div>
-              <h1 className="titulo-medieval titulo-dia">{TITULOS[aba]}</h1>
-              <div className="texto-suave data-extenso">{aba === 'acampamento' ? 'Planeje o dia seguinte e suas rotinas' : aba === 'quadro' ? 'Tudo o que precisa fazer uma vez. Agende quando couber.' : aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : hojePorExtenso()}</div>
+              <h1 className="titulo-medieval titulo-dia">{secao.titulo}</h1>
+              <div className="texto-suave data-extenso">{aba === 'personagem' ? `${personagem.titulo} · ${personagem.xpTotal.toLocaleString('pt-BR')} XP` : SUBTITULOS[aba] ?? hojePorExtenso()}</div>
             </div>
             {ABAS_COM_FORMULARIO.includes(aba) && (
             <Limites uso={uso} rotulo="Limite de missões por rank e horas planejadas hoje" dia={hojeISO()} />
@@ -604,13 +634,17 @@ export default function Hoje({ usuario }) {
           </div>
           )}
 
-          {erro && <p className="msg msg-erro" role="alert">Não consegui carregar as missões: {erro}</p>}
-
-          {aba === 'hoje' && (
-            <button type="button" className="botao botao-contorno botao-pequeno so-celular botao-ver-matriz" onClick={() => setAba('matriz')}>
-              Ver Matriz de prioridades
-            </button>
+          {secao.abas.length > 1 && (
+            <SubAbas
+              abas={secao.abas.map(([id, nome]) => [id, nome, id === 'quadro' ? naCaixa : id === 'conquistas' ? null : undefined])}
+              valor={aba}
+              aoMudar={setAba}
+              rotulo={`Partes de ${secao.nome}`}
+              className={aba === 'mural' ? 'sub-abas-mural' : ''}
+            />
           )}
+
+          {erro && <p className="msg msg-erro" role="alert">Não consegui carregar as missões: {erro}</p>}
 
           {aba === 'mural' ? (
             <Murais tentar={tentar} avisar={avisar} />
@@ -618,8 +652,14 @@ export default function Hoje({ usuario }) {
             <Historico avisar={avisar} />
           ) : aba === 'estatisticas' ? (
             <Estatisticas />
-          ) : aba === 'personagem' ? (
-            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} foco={foco} diario={diario} aoEditarDiario={setDiaDiario} revisoes={revisoes} aoAbrirRevisao={() => setRevisando(true)} aoAbrirHistorico={() => setAba('historico')} aoAbrirEstatisticas={() => setAba('estatisticas')} planejamento={planejamento} ouro={ouro} conquistas={conquistas} />
+          ) : aba === 'conquistas' ? (
+            <PainelConquistas conquistas={conquistas} />
+          ) : aba === 'registros' ? (
+            <Registros diario={diario} revisoes={revisoes} personagem={personagem} foco={foco} avisar={avisar} aoEditarDiario={setDiaDiario} aoAbrirRevisao={() => setRevisando(true)} />
+          ) : aba === 'personagem' || aba === 'tesouro' ? (
+            <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
+          ) : aba === 'ajustes' ? (
+            <Ajustes usuario={usuario} personagem={personagem} foco={foco} diario={diario} revisoes={revisoes} planejamento={planejamento} avisar={avisar} />
           ) : aba === 'quadro' ? (
             <Quadro usoHoje={uso} tentar={tentar} avisar={avisar} aoMudarHoje={carregar} caixa={caixa} />
           ) : aba === 'acampamento' ? (
@@ -645,6 +685,14 @@ export default function Hoje({ usuario }) {
                   </button>
                 ))}
                 <FiltroGrupo grupos={gruposHoje} valor={grupoAtivo} aoMudar={setFiltroGrupo} />
+                <div className="visao-hoje" role="group" aria-label="Ver como">
+                  <button type="button" className={`filtro filtro-pequeno ${visao === 'lista' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'lista'} onClick={() => setVisao('lista')}>
+                    ☰ Lista
+                  </button>
+                  <button type="button" className={`filtro filtro-pequeno ${visao === 'agenda' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'agenda'} onClick={() => setVisao('agenda')}>
+                    ◷ Agenda
+                  </button>
+                </div>
               </div>
 
               {emergenciasVisiveis.map((m) => (
@@ -666,7 +714,7 @@ export default function Hoje({ usuario }) {
                 </section>
               ))}
 
-              <FaixaHabitos habitos={habitos} aoMarcar={marcarHabito} aoGerenciar={() => setAba('acampamento')} />
+              <FaixaHabitos habitos={habitos} aoMarcar={marcarHabito} aoGerenciar={() => abrirAcampamento('habitos')} />
               {planejamento.pendente && !planejamento.carregando && (
                 <section className="faixa-planejar" aria-label="Planejar o dia">
                   <div>
@@ -678,12 +726,7 @@ export default function Hoje({ usuario }) {
                   </button>
                 </section>
               )}
-              {revisoes.focoDaSemana && (
-                <p className="foco-semana-faixa">
-                  <span className="rotulo">FOCO DA SEMANA</span> {revisoes.focoDaSemana}
-                </p>
-              )}
-              <RecadoAmanha recado={diario.recado} />
+              <RecadoAmanha recado={diario.recado} foco={revisoes.focoDaSemana} />
               <EmAndamento
                 missao={emAndamento}
                 sessao={sessaoAberta}
@@ -697,14 +740,6 @@ export default function Hoje({ usuario }) {
                 aoRetomar={handlers.aoIniciar}
               />
 
-              <div className="visao-hoje" role="group" aria-label="Ver como">
-                <button type="button" className={`filtro filtro-pequeno ${visao === 'lista' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'lista'} onClick={() => setVisao('lista')}>
-                  ☰ Lista
-                </button>
-                <button type="button" className={`filtro filtro-pequeno ${visao === 'agenda' ? 'filtro-ativo' : ''}`} aria-pressed={visao === 'agenda'} onClick={() => setVisao('agenda')}>
-                  ◷ Agenda
-                </button>
-              </div>
               {visao === 'agenda' && (
                 <AgendaDia
                   missoes={missoes}
@@ -718,7 +753,7 @@ export default function Hoje({ usuario }) {
               )}
               <section aria-label="Próximas missões" className={`lista-secao ${visao === 'agenda' ? 'lista-secao-agenda' : ''}`}>
                 <div className="lista-cabecalho">
-                  <h2 className="rotulo">PRÓXIMAS · ARRASTE PELA ALÇA PARA REORDENAR</h2>
+                  <h2 className="rotulo" title="Arraste pela alça para reordenar">PRÓXIMAS</h2>
                   {proximas.length > 1 && !filtrando && (
                     <button
                       type="button"
@@ -788,49 +823,27 @@ export default function Hoje({ usuario }) {
           {ABAS_COM_FORMULARIO.includes(aba) && <NovaMissao className="so-pc" aoAdicionar={adicionar} />}
         </main>
 
-        <aside className="lateral">
-          <section className="painel">
-            <h2 className="painel-titulo">PROGRESSO DO DIA</h2>
-            <div className="barra" role="progressbar" aria-valuenow={progresso} aria-valuemin={0} aria-valuemax={100} aria-label="Missões concluídas hoje">
-              <div className="barra-preenchida" style={{ width: `${progresso}%` }} />
-            </div>
-            <div className="painel-linha">
-              <span>{concluidas.length} de {total} missões</span>
-              <span>{formatarDuracao(tempoHoje)}</span>
-            </div>
-          </section>
-          <CartaoDiario diario={diario} aoAbrir={() => setDiaDiario(hojeISO())} />
-          <CartaoRevisao revisoes={revisoes} aoAbrir={() => setRevisando(true)} />
-          <CartaoChefao chefao={chefao} avisar={avisar} />
-          <section className="painel">
-            <h2 className="painel-titulo">MATRIZ</h2>
-            <div className="mini-matriz">
-              {Object.keys(QUADRANTES).map((q) => (
-                <button key={q} type="button" className={`mini-quadrante mini-${q}`} onClick={() => setAba('matriz')}>
-                  {QUADRANTES[q].nome}
-                  <span className="mini-numero">{contagemQuadrantes[q]}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="painel painel-sistema">
-            <h2 className="painel-titulo painel-titulo-azul">[SISTEMA]</h2>
-            <p>
-              Hoje: <span className="texto-ouro">+{personagem.xpHoje} XP</span>.{' '}
-              {personagem.sequencia.feitoHoje
-                ? `Sequência mantida: ${personagem.sequencia.atual} ${personagem.sequencia.atual === 1 ? 'dia' : 'dias'}.`
-                : personagem.sequencia.atual > 0
-                  ? `Conclua 1 missão para manter a sequência de ${personagem.sequencia.atual} ${personagem.sequencia.atual === 1 ? 'dia' : 'dias'}.`
-                  : 'Conclua 1 missão para acender a chama da sequência.'}{' '}
-              Faltam {personagem.xpParaProximo - personagem.xpNoNivel} XP para o nível {personagem.nivel + 1}.
-            </p>
-          </section>
-        </aside>
+        {aba === 'hoje' && (
+          <aside className="lateral">
+            <PainelSeuDia
+              concluidas={concluidas.length}
+              total={total}
+              progresso={progresso}
+              tempoHoje={tempoHoje}
+              personagem={personagem}
+              diario={diario}
+              revisoes={revisoes}
+              aoAbrirDiario={() => setDiaDiario(hojeISO())}
+              aoAbrirRevisao={() => setRevisando(true)}
+            />
+            <CartaoChefao chefao={chefao} avisar={avisar} />
+          </aside>
+        )}
       </div>
 
       <nav className="barra-celular" aria-label="Navegação">
-        <button type="button" className={`barra-celular-item ${aba === 'hoje' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('hoje')}>Hoje</button>
-        <button type="button" className={`barra-celular-item ${aba === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('quadro')}>
+        <button type="button" className={`barra-celular-item ${secao.id === 'hoje' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('hoje')}>Hoje</button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'quadro' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('quadro')}>
           Quadro
           {naCaixa > 0 && (
             <span className="nav-contador" aria-label={`${naCaixa} na caixa de entrada`}>
@@ -838,7 +851,6 @@ export default function Hoje({ usuario }) {
             </span>
           )}
         </button>
-        <button type="button" className={`barra-celular-item ${aba === 'mural' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('mural')}>Mural</button>
         <button
           type="button"
           className="botao-mais"
@@ -860,8 +872,9 @@ export default function Hoje({ usuario }) {
         >
           <Mais tamanho={24} />
         </button>
-        <button type="button" className={`barra-celular-item ${aba === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('acampamento')}>Acampar</button>
-        <button type="button" className={`barra-celular-item ${aba === 'personagem' ? 'nav-ativo-celular' : ''}`} onClick={() => setAba('personagem')}>Herói</button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('acampamento')}>Acampar</button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'progresso' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('progresso')}>Progresso</button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'heroi' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('heroi')}>Herói</button>
       </nav>
 
       {menuMural && aba === 'mural' && (

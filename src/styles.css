@@ -267,7 +267,7 @@ button.nav-item:hover { border-color: var(--borda-forte); }
 .ficha-xp { width: 100%; }
 .ficha-xp .painel-linha { margin: 0 0 6px; }
 .ficha .msg { width: 100%; }
-.ficha-paineis { flex: 999 1 520px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ficha-paineis { flex: 999 1 520px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .painel-nota { margin: 12px 0 0; font-size: 14px; }
 .atributos { display: flex; flex-direction: column; gap: 12px; }
 .atributo-linha { margin: 0 0 4px; color: var(--texto); }
@@ -1240,3 +1240,51 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .chefao-opcao span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chefao-botoes { display: flex; gap: 6px; }
 @media (max-width: 600px) { .conquistas { grid-template-columns: minmax(0, 1fr); } }
+
+/* Organização: menu em seções, abas internas, lateral enxuta */
+.sub-abas { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--borda-forte); margin-bottom: 4px; }
+.sub-aba { position: relative; padding: 8px 16px; margin-bottom: -2px; border: 2px solid transparent; border-bottom: none; background: none; color: var(--texto-suave); font-family: var(--fonte-pixel); font-size: 19px; cursor: pointer; }
+.sub-aba:hover { color: var(--texto); }
+.sub-aba-ativa { border-color: var(--borda-forte); border-bottom: 2px solid var(--fundo); background: var(--fundo); color: var(--ouro-texto); }
+.sub-aba-extra { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; font-size: 15px; }
+.sub-abas-mural { margin: 0 0 8px; }
+.layout-sem-lateral .principal { max-width: 1180px; }
+.layout-mural.layout-sem-lateral .principal { max-width: none; }
+.nav-ajustes { margin-top: 10px; font-size: 18px; }
+.topo-ajustes { font-size: 20px; }
+.topo-ajustes-ativo { border-color: var(--ouro); color: var(--ouro-texto); }
+.filtro-contexto .visao-hoje { margin: 0 0 0 auto; }
+
+/* Lateral do Hoje: "Seu dia" */
+.seu-dia .painel-linha { margin-top: 6px; }
+.seu-dia-sistema { margin: 8px 0 10px; font-size: 0.9rem; color: var(--texto-suave); }
+.seu-dia-rotinas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--borda-forte); }
+.seu-dia-rotinas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.seu-dia-rotinas li > div { display: flex; flex-direction: column; min-width: 0; font-size: 0.92rem; }
+.seu-dia-rotinas li strong { font-weight: 600; color: var(--texto-forte); }
+.rotina-na-hora strong { color: var(--ouro-claro); }
+
+/* Rumo do dia: foco da semana + "comece por", num bloco só */
+.rumo-dia { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--borda-forte); background: #15120d; }
+.rumo-dia .rumo-linha { position: relative; display: block; margin: 0; padding: 8px 40px 8px 12px; border: none; background: none; font-size: 15px; overflow-wrap: anywhere; }
+.rumo-dia .rumo-linha + .rumo-linha { border-top: 1px solid var(--borda-forte); }
+.rumo-dia .foco-semana-faixa { color: var(--azul-texto); }
+.rumo-dia .foco-semana-faixa .rotulo { color: var(--azul); }
+.rumo-dia .recado-amanha .rotulo { color: var(--ouro); margin-right: 6px; }
+.rumo-dia .recado-texto { display: inline; font-size: 15px; }
+.rumo-dia .recado-fechar { top: 50%; right: 4px; transform: translateY(-50%); width: 30px; height: 30px; }
+
+/* Ajustes e Diário/revisões */
+.ajustes, .registros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.ajustes-coluna, .registros-coluna { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ajustes .painel-largo { grid-column: 1 / -1; }
+.ajustes-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ajustes-conta .painel-titulo { flex-basis: 100%; }
+.ajustes .diario-lembrete { margin: 6px 0 14px; }
+@media (max-width: 860px) {
+  .ajustes, .registros { grid-template-columns: minmax(0, 1fr); }
+  .sub-aba { padding: 7px 10px; font-size: 17px; }
+  .filtro-contexto .visao-hoje { margin-left: 0; }
+}
+/* Com um mural aberto, o editor usa a altura toda (volta pelo "‹ Murais") */
+.principal:has(.tela-mural) .sub-abas-mural { display: none; }

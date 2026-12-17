@@ -6,7 +6,8 @@ import { SelectPixel } from './SelectPixel.jsx'
 const br = (d) => d.split('-').reverse().slice(0, 2).join('/')
 
 // Histórico das revisões e o dia/hora do lembrete
-export default function PainelRevisao({ revisoes, avisar, aoAbrir }) {
+// parte: 'tudo' | 'registro' (sem o lembrete) | 'lembrete' (só o lembrete, para Ajustes)
+export default function PainelRevisao({ revisoes, avisar, aoAbrir, parte = 'tudo' }) {
   const [salvando, setSalvando] = useState(false)
   async function mudar(campos) {
     setSalvando(true)
@@ -19,14 +20,7 @@ export default function PainelRevisao({ revisoes, avisar, aoAbrir }) {
       setSalvando(false)
     }
   }
-  return (
-    <section className="painel painel-diario" aria-labelledby="titulo-painel-revisao">
-      <h2 id="titulo-painel-revisao" className="painel-titulo">REVISÕES DA SEMANA</h2>
-      <div className="diario-acoes">
-        <button type="button" className="botao botao-ouro botao-pequeno" onClick={aoAbrir}>
-          {revisoes.feita ? 'Rever esta semana' : 'Começar a revisão'}
-        </button>
-      </div>
+  const lembrete = (
       <div className="diario-lembrete">
         <label className="toggle toggle-azul pref-toggle">
           <input type="checkbox" className="check-pixel" checked={revisoes.prefs.revisao_ativo} disabled={salvando} onChange={(e) => mudar({ revisao_ativo: e.target.checked })} />
@@ -48,6 +42,17 @@ export default function PainelRevisao({ revisoes, avisar, aoAbrir }) {
           onChange={(e) => e.target.value && mudar({ revisao_hora: e.target.value })}
         />
       </div>
+  )
+  if (parte === 'lembrete') return lembrete
+  return (
+    <section className="painel painel-diario" aria-labelledby="titulo-painel-revisao">
+      <h2 id="titulo-painel-revisao" className="painel-titulo">REVISÕES DA SEMANA</h2>
+      <div className="diario-acoes">
+        <button type="button" className="botao botao-ouro botao-pequeno" onClick={aoAbrir}>
+          {revisoes.feita ? 'Rever esta semana' : 'Começar a revisão'}
+        </button>
+      </div>
+      {parte === 'tudo' && lembrete}
       {revisoes.revisoes.length === 0 ? (
         <p className="texto-fraco painel-nota">Nenhuma revisão ainda. A primeira de cada semana dá +15 XP.</p>
       ) : (

@@ -8,6 +8,7 @@ import NovaMissao from './NovaMissao.jsx'
 import FormDiaria from './FormDiaria.jsx'
 import { Lapis } from './Icones.jsx'
 import PainelHabitos from './PainelHabitos.jsx'
+import SubAbas from './SubAbas.jsx'
 import Limites from './Limites.jsx'
 
 // Acampamento: planejar o dia seguinte e cuidar das Missões Diárias.
@@ -21,6 +22,12 @@ function avisoDeDiarias(recorrencias, dias, ignorarId) {
 }
 
 export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, avisar, aoMudarHoje, aoEditar, aoAbrirQuadro, habitos = null }) {
+  // Aba interna: amanhã | diárias | hábitos (lembra a última nesta aba do navegador)
+  const [parte, setParte] = useState(() => sessionStorage.getItem('dm-acamp-aba') || 'amanha')
+  const mudarParte = (p) => {
+    sessionStorage.setItem('dm-acamp-aba', p)
+    setParte(p)
+  }
   const { missoesAmanha, recorrencias, diariasDeAmanha, usoAmanha, carregando, erro, carregar, acoes } = useRotina()
   const [editandoDiaria, setEditandoDiaria] = useState(null)
   const [confirmarExclusao, setConfirmarExclusao] = useState(null)
@@ -70,6 +77,18 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
 
   return (
     <div className="acampamento">
+      <SubAbas
+        rotulo="Partes do Acampamento"
+        valor={parte}
+        aoMudar={mudarParte}
+        abas={[
+          ['amanha', 'Amanhã', missoesAmanha.length || null],
+          ['diarias', 'Missões diárias', recorrencias.filter((r) => r.ativa).length || null],
+          ['habitos', 'Hábitos', habitos?.ativos?.length || null]
+        ]}
+      />
+      {parte === 'amanha' && (
+      <>
       <section className="painel-secao" aria-labelledby="titulo-amanha">
         <div className="secao-cabecalho">
           <div>
@@ -177,8 +196,12 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
         )}
       </section>
 
-      {habitos && <PainelHabitos habitos={habitos} avisar={avisar} />}
+      </>
+      )}
 
+      {parte === 'habitos' && habitos && <PainelHabitos habitos={habitos} avisar={avisar} />}
+
+      {parte === 'diarias' && (
       <section className="painel-secao" aria-labelledby="titulo-diarias">
         <h2 id="titulo-diarias" className="secao-titulo secao-titulo-menor">Missões Diárias</h2>
         <p className="texto-suave secao-ajuda">
@@ -249,6 +272,7 @@ export default function Acampamento({ pendentesHoje, usoHoje, versao, tentar, av
           aoSalvar={(dados) => comDiaria(() => acoes.criarDiaria(dados), 'Missão Diária criada.')}
         />
       </section>
+      )}
     </div>
   )
 }

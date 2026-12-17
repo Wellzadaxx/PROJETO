@@ -29,17 +29,7 @@ export function BotaoHabito({ habito: h, situacao: s, aoMarcar, compacto = false
 }
 
 export default function FaixaHabitos({ habitos, aoMarcar, aoGerenciar, compacto = false }) {
-  if (habitos.ativos.length === 0) {
-    if (compacto || !aoGerenciar) return null
-    return (
-      <section className="faixa-habitos faixa-habitos-vazia" aria-label="Hábitos">
-        <span className="texto-fraco">Hábitos: água, treino, estudo… marque com um toque e ganhe XP.</span>
-        <button type="button" className="botao botao-contorno botao-pequeno" onClick={aoGerenciar}>
-          Criar hábito
-        </button>
-      </section>
-    )
-  }
+  if (habitos.ativos.length === 0) return null
   return (
     <section className={`faixa-habitos ${compacto ? 'faixa-habitos-compacta' : ''}`} aria-label="Hábitos de hoje">
       {!compacto && <span className="rotulo faixa-habitos-rotulo">HÁBITOS</span>}
