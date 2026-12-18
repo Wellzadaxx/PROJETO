@@ -15,6 +15,7 @@ import { ABRIR_PLANEJAR, usePlanejamento } from '../lib/planejamento.js'
 import { useHabitos } from '../lib/habitos.js'
 import { blocoDeAgora } from '../lib/agenda.js'
 import { avisarTodos } from '../lib/canal.js'
+import { ABRIR_TREINO, CHAVE_ABRIR_TREINO, useTreinoAgora } from '../lib/treino.js'
 
 // Janela do assistente no programa de Windows (sem barra, sempre por cima).
 // Começa como um ícone; o clique abre o painel com as opções.
@@ -22,6 +23,7 @@ export default function Widget() {
   const { missoes, emAndamento, emergencias, proximas, sessaoAberta, acoes } = useMissoes()
   const planejamento = usePlanejamento()
   const habitos = useHabitos()
+  const treinoAgora = useTreinoAgora()
   const personagem = usePersonagem()
   const [aviso, setAviso] = useState(null)
   const [aberto, setAberto] = useState(false)
@@ -206,6 +208,20 @@ export default function Widget() {
         revisaoPendente={!revisoes.carregando && revisoes.naHora}
         aoRevisar={async () => {
           avisarTodos(ABRIR_REVISAO)
+          await abrirAppPrincipal()
+        }}
+        treinoAgora={treinoAgora}
+        aoTreinar={async (m) => {
+          try {
+            localStorage.setItem(CHAVE_ABRIR_TREINO, m.rotina_dia_id)
+          } catch {
+            // sem armazenamento: abre só a aba
+          }
+          avisarTodos(ABRIR_TREINO)
+          await abrirAppPrincipal()
+        }}
+        aoAbrirTreino={async () => {
+          avisarTodos(ABRIR_TREINO)
           await abrirAppPrincipal()
         }}
         aoFechar={recolher}

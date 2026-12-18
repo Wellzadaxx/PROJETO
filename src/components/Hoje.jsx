@@ -32,6 +32,7 @@ import CapturaRapida from './CapturaRapida.jsx'
 import { anotarNaCaixa, useCaixa } from '../lib/caixa.js'
 import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ouvirMudancas as ouvirCanal } from '../lib/canal.js'
+import { ABRIR_TREINO, CHAVE_ABRIR_TREINO, useTreinoAgora } from '../lib/treino.js'
 import { notificar } from '../lib/foco.js'
 import DialogoDiario from './DialogoDiario.jsx'
 import RecadoAmanha from './RecadoAmanha.jsx'
@@ -138,6 +139,7 @@ export default function Hoje({ usuario }) {
   const expediente = useExpediente()
   const ouro = useOuro()
   const conquistas = useConquistas()
+  const treinoAgora = useTreinoAgora()
   const chefao = useChefao()
 
   // XP mudou: confere conquistas novas e atualiza ouro e chefão
@@ -243,6 +245,12 @@ export default function Hoje({ usuario }) {
       if (tipo === ABRIR_PLANEJAR) {
         setAba('hoje')
         return setPlanejando(true)
+      }
+      if (tipo === ABRIR_TREINO) {
+        const dia = localStorage.getItem(CHAVE_ABRIR_TREINO)
+        localStorage.removeItem(CHAVE_ABRIR_TREINO)
+        if (dia) sessionStorage.setItem('dm-treino-iniciar', dia)
+        return setAba('treino')
       }
       if (tipo !== ABRIR_DIARIO) return
       setAba('hoje')
@@ -482,6 +490,9 @@ export default function Hoje({ usuario }) {
 
   // Props do assistente flutuante
   const propsAssistente = {
+    treinoAgora,
+    aoTreinar: (m) => handlers.aoTreinar(m),
+    aoAbrirTreino: () => setAba('treino'),
     emAndamento,
     sessaoAberta,
     emergencias,

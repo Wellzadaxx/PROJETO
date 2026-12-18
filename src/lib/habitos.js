@@ -19,6 +19,27 @@ export const SUGESTOES_HABITO = [
   { nome: 'Celular antes de dormir', icone: '📵', tipo: 'ruim', meta: null, periodo: 'dia' }
 ]
 
+// Hábitos que se marcam sozinhos quando o dia fecha (Academia, Fase 6)
+export const HABITOS_AUTO = {
+  dieta_registro: { nome: 'Registrar a alimentação', icone: '🍽', regra: 'Marca quando o dia fecha com pelo menos 3 alimentos registrados e metade da meta de calorias.' },
+  dieta_proteina: { nome: 'Bater a proteína', icone: '🍖', regra: 'Marca quando o dia fecha com pelo menos 95% da meta de proteína.' }
+}
+
+// Marca os dias que já fecharam (uma vez por dia neste aparelho); devolve quantos marcou
+export async function fecharHabitosAuto(forcar = false) {
+  const chave = `dm-auto-fechado-${hojeISO()}`
+  if (!navigator.onLine || (!forcar && localStorage.getItem(chave))) return { marcados: 0, xp: 0 }
+  const { data, error } = await supabase.rpc('fechar_habitos_auto')
+  if (error) return { marcados: 0, xp: 0 }
+  try {
+    localStorage.setItem(chave, '1')
+  } catch {
+    // sem armazenamento: confere de novo na próxima vez
+  }
+  if (data?.marcados) avisarTodos('habitos')
+  return data ?? { marcados: 0, xp: 0 }
+}
+
 export const segundaDe = (dia) => somarDias(dia, -((diaDaSemana(dia) + 6) % 7))
 
 // Conta + e − de um hábito por dia: { '2026-12-17': { mais: 3, menos: 1 } }
@@ -113,6 +134,7 @@ export function useHabitos() {
 
   useEffect(() => {
     carregar()
+    fecharHabitosAuto()
     return ouvirMudancas((tipo) => tipo === 'habitos' && carregar())
   }, [carregar])
 
@@ -180,7 +202,7 @@ export function useHabitos() {
     salvar: async (dados, id = null) => {
       const campos = {
         nome: dados.nome.trim().slice(0, 60),
-        tipo: dados.tipo,
+        tipo: dados.auto ? 'bom' : dados.tipo,
         meta: dados.tipo === 'ruim' ? null : Number(dados.meta) > 0 ? Math.min(50, Number(dados.meta)) : null,
         periodo: dados.periodo,
         icone: dados.icone?.trim() ? [...dados.icone.trim()].slice(0, 2).join('') : null
@@ -189,6 +211,19 @@ export function useHabitos() {
       const { error } = await q
       if (error) throw new Error(navigator.onLine ? error.message : 'Sem internet: criar e editar hábitos precisa de conexão.')
       await carregar()
+      avisarTodos('habitos')
+    },
+
+    // Cria (ou desarquiva) um hábito automático da dieta
+    ligarAuto: async (auto) => {
+      const existente = habitos.find((h) => h.auto === auto)
+      const q = existente
+        ? supabase.from('habitos').update({ arquivado: false }).eq('id', existente.id)
+        : supabase.from('habitos').insert({ nome: HABITOS_AUTO[auto].nome, icone: HABITOS_AUTO[auto].icone, tipo: 'bom', meta: 1, periodo: 'dia', auto, ordem: habitos.length })
+      const { error } = await q
+      if (error) throw new Error(navigator.onLine ? error.message : 'Sem internet: ligar o hábito precisa de conexão.')
+      await carregar()
+      await fecharHabitosAuto(true)
       avisarTodos('habitos')
     },
 

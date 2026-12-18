@@ -344,3 +344,13 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Pesagens e ajuste semanal (desligado por padrão, precisa de balança):** peso de tendência (média móvel de 10% por dia), dias marcados como "registrei tudo", gasto real = média das calorias dos dias completos − (variação da tendência × 7.700) ÷ 14. Toda semana o app propõe a nova meta, mudando no máximo 150 kcal e nunca abaixo do gasto em repouso; você aceita ou mantém.
 - Banco: `planos_alimentares`, `pesagens`, `dieta_dias`, `dieta_ajustes`, colunas `ajuste_semanal` e `meta_kcal_ajustada` em `dieta_perfil`, função `dieta_totais_dias`.
 - Testes: `teste_plano.mjs` (Ajustar quantidades com a conta à mão e ajuste semanal conferido com uma conta independente em Python) e `e2e_academia_f5.py`.
+
+## Academia – Fase 6: RPG e extras
+
+- **Recordes dão XP:** ao concluir o treino, o banco compara cada exercício com os treinos anteriores (carga, melhor série pelo 1RM estimado ou mais reps num mesmo peso), grava em `treino_recordes` e dá +2 XP em Vigor por recorde (até 3).
+- **Hábitos automáticos** (ligados na aba Dieta): "Registrar a alimentação" (pelo menos 3 alimentos e metade da meta de calorias) e "Bater a proteína" (95% da meta) se marcam sozinhos quando o dia fecha, com XP em Disciplina. Não aceitam marcação à mão e não marcam dias de antes de o hábito existir.
+- **Conquistas novas:** primeiro treino; 10, 50 e 100 treinos; 4 semanas seguidas treinando; 10 recordes; 7 dias seguidos batendo a proteína.
+- **Estatísticas → Academia:** treinos por semana, séries por músculo, recordes, dias dentro da meta da dieta, peso de tendência (com pesagens) e evolução das cargas, no mesmo período das outras estatísticas.
+- **Assistente flutuante e widget do PC:** o treino do dia aparece com o botão Treinar (abre o treino no app); durante o treino, mostram o próximo exercício, a série e o alvo, e a contagem do descanso.
+- Banco: `treino_recordes`, `habitos.auto`, funções `metas_dieta`, `fechar_habitos_auto`, `estatisticas_academia`; `concluir_treino` e `catalogo_conquistas` atualizadas.
+- Teste: `e2e_academia_f6.py`.

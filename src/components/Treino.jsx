@@ -4,6 +4,7 @@ import { EQUIPAMENTOS, MUSCULOS, filtrarExercicios, formatarNumero, useExercicio
 import { buscarHistorico, estadoDeload, sugestaoPara, useEvolucao, usePreferenciasAcademia, useRotina, useSessaoTreino, useUltimosTreinos, volumeDe } from '../lib/treino.js'
 import { METODOS, OPCOES_SALTO, SALTOS_PADRAO, saltoDe, textoSugestao } from '../lib/progressao.js'
 import { gravarCache, lerCache } from '../lib/offline.js'
+import { avisarTodos } from '../lib/canal.js'
 import { dataCurta } from '../lib/tempo.js'
 import AssistenteTreino from './AssistenteTreino.jsx'
 import { Evolucao, SeriesSemana } from './TreinoPaineis.jsx'
@@ -716,8 +717,9 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
         aoTerminar={(r) => {
           setResumo(r)
           if (r) {
-            avisar(r.xp != null ? `Treino concluído! +${r.xp} XP em Vigor.` : 'Treino concluído! Vai sincronizar quando a internet voltar.', 'sucesso')
+            avisar(r.xp != null ? `Treino concluído! +${r.xp} XP em Vigor${r.xpRecordes ? ` (${r.xpRecordes} de bônus pelos recordes)` : ''}.` : 'Treino concluído! Vai sincronizar quando a internet voltar.', 'sucesso')
             aoTreinoConcluido?.()
+            avisarTodos('missoes')
             carregarUltimos()
             carregarEvolucao()
             carregarHistorico()
@@ -793,7 +795,7 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
           <h2 className="painel-titulo">TREINO CONCLUÍDO</h2>
           <p>
             <strong>{resumo.nome}</strong> · {formatarDuracao(resumo.duracao_s)} · {resumo.series} séries · {formatarNumero(resumo.volume)} kg levantados
-            {resumo.xp != null ? ` · +${resumo.xp} XP` : ''}
+            {resumo.xp != null ? ` · +${resumo.xp} XP${resumo.xpRecordes ? ` (+${resumo.xpRecordes} de recordes)` : ''}` : ''}
           </p>
           {resumo.recordes.length > 0 && <p className="texto-ouro">🏆 Recordes: {resumo.recordes.join(' · ')}</p>}
           <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setResumo(null)}>

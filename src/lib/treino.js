@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
 import { executar, gravarCache, lerCache } from './offline.js'
 import { aquecimento, saltoDe, sugerir } from './progressao.js'
@@ -521,7 +521,8 @@ export function useSessaoTreino() {
       series: feitas.length,
       volume: feitas.reduce((t, l) => t + (Number(l.peso) || 0) * Number(l.reps), 0),
       recordes: feitas.filter((l) => l.recorde).map((l) => `${l.exercicio}: ${l.peso} kg × ${l.reps}`),
-      xp: r.enviado ? (r.data?.xp ?? 0) : null
+      xp: r.enviado ? (r.data?.xp ?? 0) : null,
+      xpRecordes: r.enviado ? (r.data?.xp_recordes ?? 0) : 0
     }
     setSessao(null)
     return resumo
@@ -534,4 +535,40 @@ export function useSessaoTreino() {
   }, [sessao, setSessao])
 
   return { sessao, iniciar, mudarLinha, marcar, desmarcar, adicionarSerie, removerSerie, adicionarAquecimento, trocarPeso, trocarExercicio, ajustarDescanso, finalizar, descartar }
+}
+
+// ---- Treino em andamento visto de fora (assistente flutuante e widget do PC) ----
+export const ABRIR_TREINO = 'abrir-treino'
+export const CHAVE_ABRIR_TREINO = 'dm-treino-abrir'
+
+// Próximo exercício, série e alvo, e o descanso que falta
+export function resumoDaSessao(s, agora = Date.now()) {
+  if (!s?.exercicios?.length) return null
+  const trabalho = (e) => e.linhas.filter((l) => !l.aquecimento)
+  const total = s.exercicios.reduce((t, e) => t + trabalho(e).length, 0)
+  const feitas = s.exercicios.reduce((t, e) => t + trabalho(e).filter((l) => l.feita).length, 0)
+  const ex = s.exercicios.find((e) => e.linhas.some((l) => !l.feita))
+  let proximo = null
+  if (ex) {
+    const linha = ex.linhas.find((l) => !l.feita)
+    const n = linha.aquecimento ? null : trabalho(ex).indexOf(linha) + 1
+    const alvo = linha.peso !== '' || linha.reps !== '' ? `${linha.peso || '–'} kg × ${linha.reps || '–'}` : null
+    proximo = { nome: ex.nome, serie: n, series: trabalho(ex).length, aquecimento: !!linha.aquecimento, alvo }
+  }
+  const descansando = s.descanso && s.descanso.fim > agora
+  return { nome: s.nome, deload: !!s.deload, feitas, total, proximo, descansoFim: descansando ? s.descanso.fim : null, iniciado_em: s.iniciado_em }
+}
+
+// Lê o treino em andamento do aparelho a cada segundo (funciona em outra janela, como o widget)
+export function useTreinoAgora() {
+  // Só muda o estado quando algo muda (o relógio do descanso conta sozinho na tela)
+  const [texto, setTexto] = useState(() => JSON.stringify(resumoDaSessao(lerSessao())))
+  useEffect(() => {
+    const id = setInterval(() => {
+      const novo = JSON.stringify(resumoDaSessao(lerSessao()))
+      setTexto((v) => (v === novo ? v : novo))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+  return useMemo(() => JSON.parse(texto), [texto])
 }

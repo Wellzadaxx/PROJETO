@@ -336,7 +336,7 @@ export function PlanoDoDia({ plano, diaDeTreino, refeicoesDoDia, aoRegistrar }) 
 }
 
 // ---------- Peso, dia completo e ajuste semanal (só com o ajuste ligado) ----------
-function GraficoPeso({ serie }) {
+export function GraficoPeso({ serie }) {
   const L = 560
   const A = 120
   const m = { e: 40, d: 10, t: 10, b: 18 }

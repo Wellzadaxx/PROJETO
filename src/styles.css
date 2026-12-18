@@ -1549,3 +1549,9 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .plano-item input[type='text'], .receita-item input[type='text'] { padding: 6px 8px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); font: inherit; }
 .plano-item input[type='text']:focus, .receita-item input[type='text']:focus { outline: none; border-color: var(--ouro); }
 .peso-legenda { margin: 2px 0 0; font-size: 0.88rem; }
+
+/* ---- Academia Fase 6 ---- */
+.estat-secao { margin: 22px 0 6px; padding-top: 12px; border-top: 2px solid var(--borda-forte); font-size: 1.2rem; }
+.estat-recordes, .estat-dieta { display: grid; gap: 6px; }
+.habito-auto { align-self: center; padding: 0 6px; font-family: var(--fonte-pixel); font-size: 0.75rem; color: var(--azul-texto); border: 1px solid var(--azul-texto); }
+.habitos-auto { margin-top: 4px; }

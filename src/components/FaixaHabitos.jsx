@@ -19,7 +19,12 @@ export function BotaoHabito({ habito: h, situacao: s, aoMarcar, compacto = false
         <span className="habito-conta">{textoMeta(h, s)}</span>
         {s.sequencia > 1 && <span className="habito-seq">🔥{s.sequencia}</span>}
       </span>
-      {h.tipo !== 'ruim' && (
+      {h.auto && (
+        <span className="habito-auto" title="Marca sozinho quando o dia fecha dentro da meta">
+          auto
+        </span>
+      )}
+      {h.tipo !== 'ruim' && !h.auto && (
         <button type="button" className="habito-botao habito-mais" aria-label={`Marcar + em ${h.nome}`} title={`Marcar + em ${h.nome}`} onClick={() => aoMarcar(h, 1)}>
           +
         </button>

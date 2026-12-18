@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Cronometro from './Cronometro.jsx'
 import Rank, { RANKS } from './Rank.jsx'
 import { Chama, Check, Mais, Pausa, SetaBaixo } from './Icones.jsx'
@@ -7,6 +7,21 @@ import { ChipCarga } from './Limites.jsx'
 import { hojeISO } from '../lib/tempo.js'
 import FaixaHabitos from './FaixaHabitos.jsx'
 import { formatarRestante } from '../lib/foco.js'
+
+// Contagem do descanso do treino (atualiza só este pedaço da tela)
+function ContagemDescanso({ fim }) {
+  const [agora, setAgora] = useState(Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  const resta = Math.max(0, Math.round((fim - agora) / 1000))
+  return (
+    <span className="as-cronometro as-cronometro-foco" role="timer" aria-label="Descanso">
+      {resta > 0 ? formatarRestante(resta) : 'VAI!'}
+    </span>
+  )
+}
 
 function xpDe(m) {
   return RANKS[m.rank].xp + (m.emergencia ? 10 : 0)
@@ -47,13 +62,41 @@ export default function Assistente({
   rotuloFechar = 'Fechar assistente',
   simboloFechar = '✕',
   aoMudarNivel,
-  aoArrastar
+  aoArrastar,
+  treinoAgora = null,
+  aoTreinar = null,
+  aoAbrirTreino = null
 }) {
   const [nivel, setNivel] = useState('compacto')
   const [texto, setTexto] = useState('')
   const [removendo, setRemovendo] = useState(null)
   const proximaDaFila = emergencias[0] ?? proximas[0] ?? null
   const pausadaNaFila = proximaDaFila?.status === 'pausada'
+  const treinoNaFila = !!(proximaDaFila?.rotina_dia_id && aoTreinar)
+  const ehTreino = (m) => !!(m.rotina_dia_id && aoTreinar)
+  // Treino em andamento (lido do aparelho): próximo exercício e descanso
+  const t = treinoAgora
+  const textoProximo = t?.proximo
+    ? `${t.proximo.nome} · ${t.proximo.aquecimento ? 'aquecimento' : `série ${t.proximo.serie}/${t.proximo.series}`}${t.proximo.alvo ? ` · ${t.proximo.alvo}` : ''}`
+    : 'Todas as séries feitas: finalize no app'
+  const blocoTreino = t && (
+    <>
+      <div className="as-titulo" title={textoProximo}>
+        {textoProximo}
+      </div>
+      <div className="as-linha">
+        {t.descansoFim ? <ContagemDescanso fim={t.descansoFim} /> : <Cronometro className="as-cronometro" segundosAnteriores={0} inicio={t.iniciado_em} />}
+        <div className="as-botoes">
+          {aoAbrirTreino && (
+            <button type="button" className="botao botao-ouro as-botao" onClick={aoAbrirTreino}>
+              Abrir treino
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  )
+  const rotuloTreino = t ? `${t.descansoFim ? 'DESCANSO' : 'TREINO'} · ${t.nome}${t.deload ? ' · DELOAD' : ''} · ${t.feitas}/${t.total}` : ''
   const inicio = emAndamento && sessaoAberta?.missao_id === emAndamento.id ? sessaoAberta.inicio : null
   const emFoco = foco?.fase === 'foco' && foco.sessao?.missao_id === emAndamento?.id
   const emPausa = !emAndamento && foco?.fase === 'pausa'
@@ -147,7 +190,15 @@ export default function Assistente({
   if (nivel === 'compacto') {
     return (
       <div className={`assistente assistente-compacto ${aoArrastar ? 'assistente-arrastavel' : ''}`} {...propsArrastar}>
-        {emAndamento ? (
+        {t ? (
+          <>
+            <div className="as-rotulos">
+              <span className="as-rotulo">{rotuloTreino}</span>
+              {status}
+            </div>
+            {blocoTreino}
+          </>
+        ) : emAndamento ? (
           <>
             <div className="as-rotulos">
               <span className={emFoco ? 'as-rotulo' : 'as-rotulo-azul'}>
@@ -181,7 +232,7 @@ export default function Assistente({
           <>
             <div className="as-rotulos">
               <span className={proximaDaFila.emergencia ? 'as-rotulo-brasa' : pausadaNaFila ? 'as-rotulo-azul' : 'as-rotulo'}>
-                {pausadaNaFila ? 'PAUSADA · CONTINUE DE ONDE PAROU' : proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : 'PRÓXIMA'}{' '}
+                {pausadaNaFila ? 'PAUSADA · CONTINUE DE ONDE PAROU' : proximaDaFila.emergencia ? 'PRÓXIMA · EMERGÊNCIA' : treinoNaFila ? 'TREINO DE HOJE' : 'PRÓXIMA'}{' '}
                 {!pausadaNaFila && <span className="as-xp">+{xpDe(proximaDaFila)} XP</span>}
               </span>
               {status}
@@ -195,14 +246,20 @@ export default function Assistente({
                 <button type="button" className="botao-icone as-icone" aria-label="Expandir assistente" title="Expandir" onClick={() => mudarNivel('expandido')}>
                   <SetaBaixo tamanho={14} />
                 </button>
-                {aoFocar && (
+                {aoFocar && !treinoNaFila && (
                   <button type="button" className="botao botao-contorno as-botao" onClick={() => aoFocar(proximaDaFila)} title="Bloco de foco com pausa no final">
                     Focar
                   </button>
                 )}
-                <button type="button" className={`botao ${pausadaNaFila ? 'botao-azul' : 'botao-contorno'} as-botao`} onClick={() => aoIniciar(proximaDaFila)}>
-                  {pausadaNaFila ? 'Retomar' : 'Iniciar'}
-                </button>
+                {treinoNaFila ? (
+                  <button type="button" className="botao botao-ouro as-botao" onClick={() => aoTreinar(proximaDaFila)}>
+                    Treinar
+                  </button>
+                ) : (
+                  <button type="button" className={`botao ${pausadaNaFila ? 'botao-azul' : 'botao-contorno'} as-botao`} onClick={() => aoIniciar(proximaDaFila)}>
+                    {pausadaNaFila ? 'Retomar' : 'Iniciar'}
+                  </button>
+                )}
               </div>
             </div>
           </>
@@ -235,6 +292,13 @@ export default function Assistente({
         {status}
       </div>
 
+      {t && (
+        <section className="as-bloco as-bloco-foco" aria-label="Treino em andamento">
+          <span className="as-rotulo">{rotuloTreino}</span>
+          {blocoTreino}
+        </section>
+      )}
+
       {emAndamento ? (
         <section className={`as-bloco ${emFoco ? 'as-bloco-foco' : 'as-bloco-azul'}`} aria-label="Em andamento">
           <span className={emFoco ? 'as-rotulo' : 'as-rotulo-azul'}>{rotuloAndamento}</span>
@@ -261,7 +325,7 @@ export default function Assistente({
           <span className="as-rotulo-azul">{rotuloPausa}</span>
           {blocoPausa}
         </section>
-      ) : (
+      ) : t ? null : (
         <section className="as-bloco as-bloco-vazio" aria-label="Em andamento">
           <span className="as-rotulo-azul">NENHUMA MISSÃO EM ANDAMENTO</span>
         </section>
@@ -300,13 +364,13 @@ export default function Assistente({
               <button
                 type="button"
                 className={`botao-icone as-icone-pequeno ${m.status === 'pausada' ? 'as-icone-retomar' : ''}`}
-                aria-label={`${m.status === 'pausada' ? 'Retomar' : 'Iniciar'} ${m.titulo}`}
-                title={m.status === 'pausada' ? 'Retomar' : 'Iniciar'}
-                onClick={() => aoIniciar(m)}
+                aria-label={`${ehTreino(m) ? 'Treinar' : m.status === 'pausada' ? 'Retomar' : 'Iniciar'} ${m.titulo}`}
+                title={ehTreino(m) ? 'Treinar' : m.status === 'pausada' ? 'Retomar' : 'Iniciar'}
+                onClick={() => (ehTreino(m) ? aoTreinar(m) : aoIniciar(m))}
               >
                 ▶
               </button>
-              {aoFocar && (
+              {aoFocar && !ehTreino(m) && (
                 <button type="button" className="botao-icone as-icone-pequeno as-icone-foco" aria-label={`Focar em ${m.titulo}`} title="Focar" onClick={() => aoFocar(m)}>◎</button>
               )}
               <button type="button" className="botao-icone as-icone-pequeno" aria-label={`Concluir ${m.titulo}`} title="Concluir" onClick={() => aoConcluir(m)}>

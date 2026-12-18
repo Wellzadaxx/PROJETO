@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DIAS_HISTORICO, SUGESTOES_HABITO, TIPOS_HABITO, nivelDoDia, segundaDe } from '../lib/habitos.js'
+import { DIAS_HISTORICO, HABITOS_AUTO, SUGESTOES_HABITO, TIPOS_HABITO, nivelDoDia, segundaDe } from '../lib/habitos.js'
 import { dataCurta, hojeISO, somarDias } from '../lib/tempo.js'
 import { SelectPixel } from './SelectPixel.jsx'
 import { textoMeta } from './FaixaHabitos.jsx'
@@ -179,7 +179,7 @@ export default function PainelHabitos({ habitos, avisar }) {
                       {h.icone} {h.nome}
                     </div>
                     <div className="missao-meta">
-                      <span className="etiqueta">{TIPOS_HABITO.find((t) => t.valor === h.tipo)?.nome}</span>
+                      <span className="etiqueta">{h.auto ? 'Automático' : TIPOS_HABITO.find((t) => t.valor === h.tipo)?.nome}</span>
                       <span className="etiqueta etiqueta-ouro">{textoMeta(h, s)}</span>
                       {s.sequencia > 0 && (
                         <span className="etiqueta">
@@ -189,14 +189,17 @@ export default function PainelHabitos({ habitos, avisar }) {
                     </div>
                   </div>
                   <div className="habito-acoes">
-                    <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setEditando(h)}>
-                      Editar
-                    </button>
+                    {!h.auto && (
+                      <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setEditando(h)}>
+                        Editar
+                      </button>
+                    )}
                     <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => rodar(() => habitos.arquivar(h), 'Hábito arquivado. O histórico fica guardado.')}>
                       Arquivar
                     </button>
                   </div>
                 </div>
+                {h.auto && <p className="texto-fraco painel-nota">{HABITOS_AUTO[h.auto]?.regra} Ligado pela aba Dieta.</p>}
                 <Calendario habito={h} situacao={s} />
               </li>
             )

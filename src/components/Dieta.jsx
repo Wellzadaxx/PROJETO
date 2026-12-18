@@ -6,6 +6,7 @@ import { planoDoDia } from '../lib/dietaPlano.js'
 import { PainelPeso, PlanoDoDia, PlanosAlimentares } from './DietaPlano.jsx'
 import { hojeISO, somarDias } from '../lib/tempo.js'
 import AdicionarAlimento from './DietaAdicionar.jsx'
+import { HABITOS_AUTO, useHabitos } from '../lib/habitos.js'
 import { Cadastros, PerfilMetas } from './DietaCadastros.jsx'
 
 const nomeDoDia = (data, hoje) => {
@@ -101,6 +102,58 @@ function ItemRegistro({ r, acoes, avisar }) {
         </form>
       )}
     </li>
+  )
+}
+
+// Hábitos que se marcam sozinhos quando o dia fecha dentro da meta
+function HabitosAutoDieta({ avisar, temMetas }) {
+  const habitos = useHabitos()
+  const [ligando, setLigando] = useState(null)
+  const ativos = new Set(habitos.ativos.filter((h) => h.auto).map((h) => h.auto))
+  const faltam = Object.entries(HABITOS_AUTO).filter(([k]) => !ativos.has(k))
+  if (habitos.carregando && !habitos.habitos.length) return null
+  return (
+    <section className="painel habitos-auto" aria-label="Hábitos automáticos">
+      <h2 className="painel-titulo">HÁBITOS AUTOMÁTICOS</h2>
+      {faltam.length === 0 ? (
+        <p className="texto-fraco">"Registrar a alimentação" e "Bater a proteína" estão ligados: eles se marcam sozinhos quando o dia fecha e dão XP em Disciplina. Aparecem com os outros hábitos no Hoje.</p>
+      ) : (
+        <>
+          <p className="texto-fraco">Ligue e eles se marcam sozinhos quando o dia fecha dentro da meta, com XP em Disciplina, junto com os seus outros hábitos.</p>
+          <ul className="lista cadastros-lista">
+            {faltam.map(([k, h]) => (
+              <li key={k} className="cadastro-item">
+                <span>
+                  <strong>
+                    {h.icone} {h.nome}
+                  </strong>
+                  <span className="texto-fraco"> · {h.regra}</span>
+                </span>
+                <button
+                  type="button"
+                  className="botao botao-contorno botao-pequeno"
+                  disabled={ligando === k || (k === 'dieta_proteina' && !temMetas)}
+                  title={k === 'dieta_proteina' && !temMetas ? 'Defina o perfil e as metas primeiro' : undefined}
+                  onClick={async () => {
+                    setLigando(k)
+                    try {
+                      await habitos.ligarAuto(k)
+                      avisar(`"${h.nome}" ligado.`, 'sucesso')
+                    } catch (e) {
+                      avisar(e.message, 'erro')
+                    } finally {
+                      setLigando(null)
+                    }
+                  }}
+                >
+                  Ligar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -324,6 +377,8 @@ export default function Dieta({ avisar }) {
           </button>
         </div>
       )}
+
+      <HabitosAutoDieta avisar={avisar} temMetas={!!metas} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { intervaloDoPeriodo } from '../lib/historico.js'
 import { NOMES_DOW, PERIODOS_ESTATISTICA, destaques, useEstatisticas } from '../lib/estatisticas.js'
 import { formatarMin } from '../lib/estimativa.js'
@@ -7,6 +7,13 @@ import { useGruposUsados } from '../lib/pedidoPor.js'
 import { dataCurta, dataPorExtenso, hojeISO, somarDias } from '../lib/tempo.js'
 import FiltroGrupo from './FiltroGrupo.jsx'
 import { SelectPixel } from './SelectPixel.jsx'
+import { supabase } from '../lib/supabase.js'
+import { gravarCache, lerCache } from '../lib/offline.js'
+import { formatarNumero, useExercicios } from '../lib/academia.js'
+import { useEvolucao } from '../lib/treino.js'
+import { tendencia } from '../lib/dietaPlano.js'
+import { Evolucao } from './TreinoPaineis.jsx'
+import { GraficoPeso } from './DietaPlano.jsx'
 
 // Barras verticais simples. itens: [{ rotulo, valor, titulo }]
 function Colunas({ itens, formato = (v) => v, rotuloCada = 1, classe = '' }) {
@@ -51,6 +58,119 @@ function Cartao({ titulo, children, vazio }) {
       {vazio ? <p className="texto-fraco painel-nota">{vazio}</p> : children}
     </section>
   )
+}
+
+// ---------- Academia (Fase 6): treinos, séries por músculo, cargas, peso e dieta ----------
+function useEstatAcademia(de, ate) {
+  const chave = `estat-academia-${de}-${ate}`
+  const [dados, setDados] = useState(() => lerCache(chave, null))
+  const carregar = useCallback(async () => {
+    if (!navigator.onLine) return
+    const { data, error } = await supabase.rpc('estatisticas_academia', { p_de: de, p_ate: ate })
+    if (!error) {
+      setDados(data)
+      gravarCache(chave, data)
+    }
+  }, [de, ate, chave])
+  useEffect(() => {
+    setDados(lerCache(chave, null))
+    carregar()
+  }, [carregar, chave])
+  return dados
+}
+
+const NOME_RECORDE = { peso: 'carga', e1rm: 'melhor série', reps: 'reps' }
+
+function EstatisticasAcademia({ de, ate }) {
+  const d = useEstatAcademia(de, ate)
+  const { pontos } = useEvolucao()
+  const { exercicios } = useExercicios()
+  const porId = useMemo(() => Object.fromEntries(exercicios.map((e) => [e.id, e])), [exercicios])
+  if (!d) return null
+  const semanas = []
+  for (let w = segundaDaData(de); w <= ate && semanas.length < 60; w = somarDias(w, 7)) semanas.push(w)
+  const porSemana = new Map(d.por_semana.map((x) => [x.semana, x]))
+  const meta = d.metas
+  const diasRegistrados = d.dieta.filter((x) => Number(x.kcal) > 0)
+  const naMetaKcal = meta ? diasRegistrados.filter((x) => Math.abs(Number(x.kcal) - meta.kcal) <= meta.kcal * 0.1).length : 0
+  const naMetaProt = meta ? diasRegistrados.filter((x) => Number(x.proteina) >= meta.proteina * 0.95).length : 0
+  const serie = tendencia(d.pesagens, ate).filter((p) => p.data >= de)
+  const nadaDeTreino = d.treinos === 0
+  return (
+    <>
+      <h2 className="painel-titulo estat-secao">ACADEMIA</h2>
+      <div className="estat-totais">
+        <div className="estat-total">
+          <strong>{d.treinos}</strong>
+          <span className="texto-fraco">treinos</span>
+        </div>
+        <div className="estat-total">
+          <strong>{d.minutos_medios ? `${d.minutos_medios} min` : '–'}</strong>
+          <span className="texto-fraco">duração média</span>
+        </div>
+        <div className="estat-total">
+          <strong>{d.recordes.length}</strong>
+          <span className="texto-fraco">recordes</span>
+        </div>
+        <div className="estat-total">
+          <strong>{diasRegistrados.length ? `${naMetaKcal}/${diasRegistrados.length}` : '–'}</strong>
+          <span className="texto-fraco">dias dentro da meta</span>
+        </div>
+      </div>
+      <div className="estat-grade">
+        <Cartao titulo="TREINOS POR SEMANA" vazio={nadaDeTreino && 'Nenhum treino concluído no período.'}>
+          <Colunas itens={semanas.map((w) => ({ chave: w, rotulo: dataCurta(w), titulo: `Semana de ${dataCurta(w)}`, valor: porSemana.get(w)?.treinos ?? 0 }))} rotuloCada={semanas.length > 8 ? 2 : 1} />
+        </Cartao>
+        <Cartao titulo="SÉRIES POR MÚSCULO" vazio={nadaDeTreino && 'Nenhum treino concluído no período.'}>
+          <Barras itens={d.por_musculo.slice(0, 10).map((m) => ({ rotulo: m.musculo, valor: Number(m.series) }))} formato={(v) => formatarNumero(v, 1)} />
+          <p className="texto-fraco painel-nota">Músculo secundário conta meia série. Meta sugerida: 10 por semana.</p>
+        </Cartao>
+        <Cartao titulo="RECORDES" vazio={d.recordes.length === 0 && 'Nenhum recorde no período.'}>
+          <ul className="lista estat-recordes">
+            {d.recordes.slice(0, 6).map((r, i) => (
+              <li key={i}>
+                🏆 <strong>{r.exercicio}</strong>{' '}
+                <span className="texto-fraco">
+                  · {formatarNumero(r.peso, 2)} kg × {r.reps} ({NOME_RECORDE[r.tipo]}) · {dataCurta(r.quando.slice(0, 10))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+        <Cartao titulo="DIETA" vazio={diasRegistrados.length === 0 && 'Nenhum dia registrado na dieta no período.'}>
+          {meta ? (
+            <ul className="lista estat-dieta">
+              <li>
+                Calorias dentro da meta (±10% de {formatarNumero(meta.kcal)} kcal): <strong>{naMetaKcal}</strong> de {diasRegistrados.length} dias
+              </li>
+              <li>
+                Proteína batida (95% de {meta.proteina} g): <strong>{naMetaProt}</strong> de {diasRegistrados.length} dias
+              </li>
+              <li className="texto-fraco">Média: {formatarNumero(diasRegistrados.reduce((t, x) => t + Number(x.kcal), 0) / diasRegistrados.length)} kcal e {formatarNumero(diasRegistrados.reduce((t, x) => t + Number(x.proteina), 0) / diasRegistrados.length)} g de proteína por dia registrado</li>
+            </ul>
+          ) : (
+            <p className="texto-fraco">{diasRegistrados.length} dias registrados. Defina o perfil na Dieta para comparar com a meta.</p>
+          )}
+        </Cartao>
+        <Cartao titulo="PESO DE TENDÊNCIA" vazio={serie.filter((p) => p.peso != null).length < 2 && 'Sem pesagens suficientes no período (o ajuste semanal pelo peso está nas metas da Dieta).'}>
+          {serie.length > 1 && (
+            <>
+              <GraficoPeso serie={serie} />
+              <p className="texto-fraco painel-nota">
+                {formatarNumero(serie[0].tendencia, 1)} → {formatarNumero(serie.at(-1).tendencia, 1)} kg no período
+              </p>
+            </>
+          )}
+        </Cartao>
+      </div>
+      <Evolucao pontos={pontos} porId={porId} rotina={null} />
+    </>
+  )
+}
+
+const segundaDaData = (dia) => {
+  const d = new Date(`${dia}T12:00:00`)
+  return somarDias(dia, -((d.getDay() + 6) % 7))
 }
 
 export default function Estatisticas() {
@@ -230,6 +350,7 @@ export default function Estatisticas() {
           </div>
         </>
       )}
+      <EstatisticasAcademia de={de} ate={ate} />
     </div>
   )
 }
