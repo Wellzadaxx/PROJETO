@@ -1288,3 +1288,51 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 }
 /* Com um mural aberto, o editor usa a altura toda (volta pelo "‹ Murais") */
 .principal:has(.tela-mural) .sub-abas-mural { display: none; }
+
+/* Academia (Fase 1): base de alimentos e biblioteca de exercícios */
+@media (max-width: 860px) {
+  /* 6 seções + o botão de criar: cada rótulo ocupa só a largura que precisa */
+  .barra-celular { font-size: min(18px, 4.1vw); justify-content: space-evenly; padding: 0 2px; }
+  .barra-celular-item { flex: 0 1 auto; min-width: 0; padding: 0 1px; white-space: nowrap; }
+  .botao-mais { width: 52px; height: 52px; margin: -26px 0 0; }
+}
+.academia-em-breve .lista-simples { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; }
+.academia-em-breve-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.campo-busca { width: 100%; padding: 10px 12px; font: inherit; font-size: 1rem; color: var(--texto); background: var(--fundo); border: 2px solid var(--borda-forte); margin: 4px 0 10px; }
+.campo-busca:focus { outline: none; border-color: var(--ouro); }
+.filtro-linha { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.busca-sugestoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.lista-legenda { margin: 6px 0; font-size: 0.85rem; }
+.lista-alimentos, .lista-exercicios { list-style: none; padding: 0; margin: 0; }
+.alimento-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 10px; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.alimento-item:hover, .alimento-item-aberto { background: rgba(224, 194, 122, 0.06); }
+.alimento-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.selo-fonte { display: inline-block; margin-left: 8px; padding: 0 6px; font-family: var(--fonte-pixel); font-size: 14px; border: 1px solid var(--borda-forte); color: var(--texto-suave); vertical-align: 1px; white-space: nowrap; }
+.selo-off { border-color: var(--azul); color: var(--azul-texto); }
+.macros { display: flex; gap: 8px; flex: 0 0 auto; font-family: var(--fonte-pixel); font-size: 16px; color: var(--texto-suave); white-space: nowrap; }
+.macro-kcal { color: var(--ouro-texto); min-width: 62px; text-align: right; }
+.alimento-detalhe { margin: 6px 0 10px; border-color: var(--ouro); }
+.alimento-detalhe-topo { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.alimento-detalhe-nome { margin: 0; font-size: 1.05rem; }
+.aviso-rotulo { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--azul); background: rgba(80, 120, 180, 0.08); font-size: 0.9rem; }
+.alimento-gramas { max-width: 180px; margin: 8px 0; }
+.alimento-medidas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tabela-nutrientes { width: 100%; max-width: 420px; border-collapse: collapse; }
+.tabela-nutrientes th, .tabela-nutrientes td { padding: 4px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-weight: normal; }
+.tabela-nutrientes th { text-align: left; color: var(--texto-suave); }
+.tabela-nutrientes td { text-align: right; font-family: var(--fonte-pixel); font-size: 17px; }
+.nutriente-destaque th, .nutriente-destaque td { color: var(--ouro-texto); }
+.academia-fontes { margin-top: 8px; }
+.exercicio-card { padding: 10px 12px; border: 2px solid var(--borda-forte); margin-bottom: 8px; }
+.exercicio-topo { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.exercicio-nome { font-weight: 600; }
+.selo-tipo { font-family: var(--fonte-pixel); font-size: 14px; padding: 0 6px; border: 1px solid var(--borda-forte); color: var(--texto-suave); text-transform: uppercase; }
+.selo-composto { border-color: var(--ouro); color: var(--ouro-texto); }
+.exercicio-info { margin-top: 3px; font-size: 0.92rem; }
+.exercicio-musculo { color: var(--ouro-texto); }
+.exercicio-dica { margin: 6px 0 0; font-size: 0.9rem; color: var(--texto-suave); }
+@media (max-width: 600px) {
+  .alimento-item { flex-direction: column; align-items: stretch; gap: 4px; }
+  .macros { justify-content: flex-start; }
+  .macro-kcal { min-width: 0; text-align: left; }
+}

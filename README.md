@@ -288,3 +288,14 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
   - O foco da semana e o "comece por" do diário ficam num bloco só.
   - Lista/Agenda fica na linha dos filtros.
   - Sem hábitos criados, a faixa de hábitos não aparece.
+
+## Academia – Fase 1: base de dados
+
+- Nova seção **Academia** no menu (no celular, entre Acampar e Progresso), com as abas Treino, Dieta, Alimentos e Exercícios. Treino e Dieta mostram o que chega nas Fases 2 e 4.
+- **Alimentos**: 1.064 itens no Supabase (`alimentos`), com 109 medidas caseiras (`alimentos_medidas`):
+  - 597 da TACO 4ª edição (NEPA/Unicamp); energia e macros do leite integral e desnatado vêm do IBGE (POF 2008-2009);
+  - 35 genéricos da USDA SR28 (whey, pastas de oleaginosas, macarrão cozido, tilápia, quinoa…);
+  - 432 produtos com marca vendidos no Brasil, do Open Food Facts (licença ODbL), filtrados por macros completos e coerentes.
+  - A busca ignora acentos e a ordem das palavras, põe os alimentos sem marca primeiro e mostra calorias e macros por 100 g, por medida caseira ou pela porção do rótulo. A base fica guardada no aparelho (renova a cada 7 dias), então a busca funciona sem internet.
+- **Exercícios**: 84 exercícios (`exercicios`) com músculo principal e secundários, equipamento, tipo (composto ou isolado), salto de peso padrão e uma dica de execução, com busca e filtros por músculo e equipamento.
+- As três tabelas são só de leitura para quem está logado.

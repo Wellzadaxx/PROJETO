@@ -56,6 +56,7 @@ import PainelSeuDia from './PainelSeuDia.jsx'
 import Registros from './Registros.jsx'
 import Ajustes from './Ajustes.jsx'
 import SubAbas from './SubAbas.jsx'
+import Academia from './Academia.jsx'
 import { useChefao, useConquistas, useOuro } from '../lib/tesouro.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
@@ -65,6 +66,7 @@ const SECOES = [
   { id: 'quadro', nome: 'Quadro', titulo: 'Quadro de Missões', abas: [['quadro', 'Lista'], ['mural', 'Mural'], ['matriz', 'Matriz']] },
   { id: 'acampamento', nome: 'Acampamento', curto: 'Acampar', titulo: 'Acampamento', abas: [['acampamento', 'Acampamento']] },
   { id: 'progresso', nome: 'Progresso', titulo: 'Progresso', abas: [['historico', 'Histórico'], ['estatisticas', 'Estatísticas'], ['conquistas', 'Conquistas'], ['registros', 'Diário e revisões']] },
+  { id: 'academia', nome: 'Academia', titulo: 'Academia', abas: [['treino', 'Treino'], ['dieta', 'Dieta'], ['alimentos', 'Alimentos'], ['exercicios', 'Exercícios']] },
   { id: 'heroi', nome: 'Herói', titulo: 'Herói', abas: [['personagem', 'Ficha'], ['tesouro', 'Tesouro']] },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', abas: [['ajustes', 'Ajustes']] }
 ]
@@ -79,7 +81,11 @@ const SUBTITULOS = {
   conquistas: 'Marcos da jornada. Cada um dá XP.',
   registros: 'O que você escreveu no diário, as revisões e o foco da semana.',
   tesouro: 'Ganhe ouro com XP e troque por recompensas suas.',
-  ajustes: 'Horas de trabalho, foco, lembretes e notificações.'
+  ajustes: 'Horas de trabalho, foco, lembretes e notificações.',
+  treino: 'Rotinas, registro das séries e progressão de carga.',
+  dieta: 'Metas, registro do dia e plano alimentar.',
+  alimentos: 'Calorias e macros de 1.064 alimentos, por 100 g ou por medida.',
+  exercicios: 'Exercícios com músculos trabalhados, equipamento e dica de execução.'
 }
 const ABAS_COM_FORMULARIO = ['hoje', 'matriz']
 
@@ -658,6 +664,8 @@ export default function Hoje({ usuario }) {
             <Registros diario={diario} revisoes={revisoes} personagem={personagem} foco={foco} avisar={avisar} aoEditarDiario={setDiaDiario} aoAbrirRevisao={() => setRevisando(true)} />
           ) : aba === 'personagem' || aba === 'tesouro' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
+          ) : secao.id === 'academia' ? (
+            <Academia parte={aba} aoMudarParte={setAba} />
           ) : aba === 'ajustes' ? (
             <Ajustes usuario={usuario} personagem={personagem} foco={foco} diario={diario} revisoes={revisoes} planejamento={planejamento} avisar={avisar} />
           ) : aba === 'quadro' ? (
@@ -851,6 +859,7 @@ export default function Hoje({ usuario }) {
             </span>
           )}
         </button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('acampamento')}>Acampar</button>
         <button
           type="button"
           className="botao-mais"
@@ -872,7 +881,7 @@ export default function Hoje({ usuario }) {
         >
           <Mais tamanho={24} />
         </button>
-        <button type="button" className={`barra-celular-item ${secao.id === 'acampamento' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('acampamento')}>Acampar</button>
+        <button type="button" className={`barra-celular-item ${secao.id === 'academia' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('academia')}>Academia</button>
         <button type="button" className={`barra-celular-item ${secao.id === 'progresso' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('progresso')}>Progresso</button>
         <button type="button" className={`barra-celular-item ${secao.id === 'heroi' ? 'nav-ativo-celular' : ''}`} onClick={() => abrirSecao('heroi')}>Herói</button>
       </nav>
