@@ -311,3 +311,15 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Offline:** a sessão fica salva no aparelho e as séries entram na fila de sincronização.
 - Banco: `rotinas`, `rotina_dias`, `rotina_exercicios`, `treinos`, `treino_series`, funções `concluir_treino` e `historico_exercicios`.
 - Teste: `scripts/e2e_academia_f2.py`.
+
+## Academia – Fase 3: progressão e assistente
+
+- **Progressão dupla (padrão):** dentro da faixa você ganha reps com o mesmo peso; quando todas as séries chegam ao topo, o peso sobe 1 salto e as reps voltam para a base. Se o salto passa de 10% da carga, o app pede até 3 reps acima do topo antes de subir. Abaixo da base em 2 treinos seguidos, o peso cai cerca de 10%. Três treinos sem avanço geram o aviso para trocar a variação ou fazer deload.
+- **Outros métodos por exercício:** linear (reps fixas, +1 salto a cada treino completo) e por RIR (ajusta o peso pelo RIR anotado).
+- **Pesos da academia:** saltos padrão por equipamento (barra e halteres 2 kg, máquina e polia 5 kg, kettlebell 4 kg), mudáveis por equipamento e por exercício. No treino, "Não tenho esse peso" guarda o peso que existe e a sugestão segue a partir dele.
+- **Tela do treino:** "Última vez" e "Hoje" com o motivo da sugestão, séries já preenchidas pela sugestão, aquecimento sugerido (50% × 10 e 75% × 5), trocar exercício por outro do mesmo músculo (só na sessão ou também na rotina), recorde de reps num mesmo peso.
+- **Deload:** depois de 5 semanas de ciclo, ou com 3 ou mais exercícios parados, o app propõe uma semana com metade das séries e a mesma carga. Esses treinos ficam fora da progressão.
+- **Assistente "Montar meu treino":** 5 perguntas (dias, minutos, objetivo, onde treina, experiência) geram um rascunho com divisão, compostos primeiro, cerca de 10 séries por músculo na semana e o tempo disponível. Dá para trocar e tirar exercícios antes de salvar.
+- **Gráficos:** séries por músculo na semana (feitas e planejadas, meta de 10) e evolução de carga máxima e 1RM estimado por exercício.
+- Banco: `academia_preferencias`, `exercicio_preferencias`, colunas `metodo`, `inicio_ciclo`, `deload_*`, `treinos.deload`; funções `evolucao_treinos` e `criar_rotina_completa`.
+- Testes: `scripts/teste_progressao.mjs` (inclui o exemplo do supino do plano), `scripts/teste_montar.mjs` (750 combinações do assistente) e `scripts/e2e_academia_f3.py`.

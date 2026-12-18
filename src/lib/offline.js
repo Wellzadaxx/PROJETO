@@ -81,7 +81,9 @@ const EXECUTORES = {
   serie_salvar: ({ linha }) => supabase.from('treino_series').upsert(linha, { onConflict: 'id' }),
   serie_apagar: ({ id }) => supabase.from('treino_series').delete().eq('id', id),
   treino_concluir: ({ id }) => supabase.rpc('concluir_treino', { p_treino: id }),
-  treino_descartar: ({ id }) => supabase.from('treinos').delete().eq('id', id)
+  treino_descartar: ({ id }) => supabase.from('treinos').delete().eq('id', id),
+  exercicio_pref_salvar: ({ linha }) => supabase.from('exercicio_preferencias').upsert(linha, { onConflict: 'user_id,exercicio_id' }),
+  academia_pref_salvar: ({ linha }) => supabase.from('academia_preferencias').upsert(linha, { onConflict: 'user_id' })
 }
 
 async function rodar(tipo, args) {

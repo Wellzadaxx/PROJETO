@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DIAS_SEMANA, descreverDias } from '../lib/contextos.js'
-import { MUSCULOS, filtrarExercicios, formatarNumero, useExercicios } from '../lib/academia.js'
-import { useRotina, useSessaoTreino, useUltimosTreinos, volumeDe } from '../lib/treino.js'
+import { EQUIPAMENTOS, MUSCULOS, filtrarExercicios, formatarNumero, useExercicios } from '../lib/academia.js'
+import { buscarHistorico, estadoDeload, sugestaoPara, useEvolucao, usePreferenciasAcademia, useRotina, useSessaoTreino, useUltimosTreinos, volumeDe } from '../lib/treino.js'
+import { METODOS, OPCOES_SALTO, SALTOS_PADRAO, saltoDe, textoSugestao } from '../lib/progressao.js'
+import { gravarCache, lerCache } from '../lib/offline.js'
+import { dataCurta } from '../lib/tempo.js'
+import AssistenteTreino from './AssistenteTreino.jsx'
+import { Evolucao, SeriesSemana } from './TreinoPaineis.jsx'
 import { formatarDuracao } from '../lib/tempo.js'
 
 const LETRAS = 'ABCDEFGHIJ'
 const DESCANSOS = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const doisDigitos = (n) => String(n).padStart(2, '0')
+const kg = (n) => `${formatarNumero(n, 2)} kg`
 const relogio = (seg) => `${Math.floor(seg / 60)}:${doisDigitos(Math.max(0, seg) % 60)}`
 
 function useAgora(ativo = true, passoMs = 1000) {
@@ -36,15 +42,15 @@ function bipe() {
 }
 
 // ---------- Escolher exercício da biblioteca ----------
-function EscolherExercicio({ aoEscolher, aoFechar, jaNoDia }) {
+function EscolherExercicio({ aoEscolher, aoFechar, jaNoDia, titulo = 'Adicionar exercício', musculoInicial = null }) {
   const { exercicios } = useExercicios()
   const [texto, setTexto] = useState('')
-  const [musculo, setMusculo] = useState(null)
+  const [musculo, setMusculo] = useState(musculoInicial)
   const lista = useMemo(() => filtrarExercicios(exercicios, { texto, musculo }).slice(0, 60), [exercicios, texto, musculo])
   return (
     <div className="escolher-exercicio" role="dialog" aria-label="Escolher exercício">
       <div className="escolher-topo">
-        <strong>Adicionar exercício</strong>
+        <strong>{titulo}</strong>
         <button type="button" className="botao-icone" aria-label="Fechar" onClick={aoFechar}>
           ✕
         </button>
@@ -77,7 +83,7 @@ function EscolherExercicio({ aoEscolher, aoFechar, jaNoDia }) {
 }
 
 // ---------- Editor da rotina ----------
-function EditorDia({ dia, i, total, acoes, avisar, tentar }) {
+function EditorDia({ dia, i, total, acoes, avisar, tentar, prefs, acoesPrefs }) {
   const [nome, setNome] = useState(dia.nome)
   const [escolhendo, setEscolhendo] = useState(false)
   const alternarDia = (v) => {
@@ -148,13 +154,19 @@ function EditorDia({ dia, i, total, acoes, avisar, tentar }) {
               <label>
                 <span className="rotulo">REPS</span>
                 <span className="faixa-reps">
-                  <select aria-label="Mínimo de repetições" value={e.reps_min} onChange={(ev) => tentar(() => acoes.atualizarExercicio(e.id, { reps_min: Number(ev.target.value), reps_max: Math.max(e.reps_max, Number(ev.target.value)) }))}>
+                  <select aria-label="Mínimo de repetições" value={e.reps_min} onChange={(ev) => {
+                      const v = Number(ev.target.value)
+                      tentar(() => acoes.atualizarExercicio(e.id, v > e.reps_max ? { reps_min: v, reps_max: v } : { reps_min: v }))
+                    }}>
                     {Array.from({ length: 30 }, (_, n) => n + 1).map((n) => (
                       <option key={n}>{n}</option>
                     ))}
                   </select>
                   –
-                  <select aria-label="Máximo de repetições" value={e.reps_max} onChange={(ev) => tentar(() => acoes.atualizarExercicio(e.id, { reps_max: Number(ev.target.value), reps_min: Math.min(e.reps_min, Number(ev.target.value)) }))}>
+                  <select aria-label="Máximo de repetições" value={e.reps_max} onChange={(ev) => {
+                      const v = Number(ev.target.value)
+                      tentar(() => acoes.atualizarExercicio(e.id, v < e.reps_min ? { reps_max: v, reps_min: v } : { reps_max: v }))
+                    }}>
                     {Array.from({ length: 30 }, (_, n) => n + 1).map((n) => (
                       <option key={n}>{n}</option>
                     ))}
@@ -168,6 +180,30 @@ function EditorDia({ dia, i, total, acoes, avisar, tentar }) {
                   {[0, 1, 2, 3, 4].map((n) => (
                     <option key={n} value={n}>
                       {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="rotulo">PROGRESSÃO</span>
+                <select value={e.metodo ?? 'dupla'} title={METODOS.find((m) => m.id === (e.metodo ?? 'dupla'))?.descricao} onChange={(ev) => tentar(() => acoes.atualizarExercicio(e.id, { metodo: ev.target.value }))}>
+                  {METODOS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="rotulo">SALTO</span>
+                <select
+                  value={prefs.exercicios[e.exercicio_id]?.salto_kg ?? ''}
+                  onChange={(ev) => tentar(() => acoesPrefs.salvarSaltoExercicio(e.exercicio_id, ev.target.value === '' ? null : Number(ev.target.value)))}
+                >
+                  <option value="">Padrão ({formatarNumero(saltoDe(e.exercicio, prefs.academia, null), 2)} kg)</option>
+                  {OPCOES_SALTO.map((n) => (
+                    <option key={n} value={n}>
+                      {formatarNumero(n, 2)} kg
                     </option>
                   ))}
                 </select>
@@ -206,7 +242,35 @@ function EditorDia({ dia, i, total, acoes, avisar, tentar }) {
   )
 }
 
-function EditorRotina({ rotina, acoes, avisar, aoFechar }) {
+// Saltos de peso por equipamento (padrão do app, mudável)
+function PesosAcademia({ prefs, acoesPrefs, tentar }) {
+  const equipamentos = EQUIPAMENTOS.filter((e) => SALTOS_PADRAO[e] > 0)
+  return (
+    <section className="painel pesos-academia" aria-labelledby="titulo-pesos-academia">
+      <h2 id="titulo-pesos-academia" className="painel-titulo">
+        PESOS DA ACADEMIA
+      </h2>
+      <p className="texto-fraco painel-nota">De quanto em quanto o peso sobe em cada equipamento. Cada exercício pode ter o seu salto (campo Salto acima), e no treino o botão "Não tenho esse peso" corrige um peso que falta.</p>
+      <div className="pesos-academia-campos">
+        {equipamentos.map((eq) => (
+          <label key={eq}>
+            <span className="rotulo">{eq.toUpperCase()}</span>
+            <select value={prefs.academia.saltos?.[eq] ?? ''} onChange={(ev) => tentar(() => acoesPrefs.salvarSaltoEquipamento(eq, ev.target.value === '' ? null : Number(ev.target.value)))}>
+              <option value="">Padrão ({formatarNumero(SALTOS_PADRAO[eq], 2)} kg)</option>
+              {OPCOES_SALTO.filter((n) => n > 0).map((n) => (
+                <option key={n} value={n}>
+                  {formatarNumero(n, 2)} kg
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function EditorRotina({ rotina, acoes, avisar, aoFechar, prefs, acoesPrefs }) {
   const [nome, setNome] = useState(rotina.nome)
   const [ocupado, setOcupado] = useState(false)
   const tentar = async (fn) => {
@@ -232,11 +296,12 @@ function EditorRotina({ rotina, acoes, avisar, aoFechar }) {
       </div>
       <p className="texto-fraco painel-nota">Cada dia que tiver dias da semana marcados vira a missão "Treino: nome do dia" no Hoje, nesses dias.</p>
       {rotina.dias.map((d, i) => (
-        <EditorDia key={d.id} dia={d} i={i} total={rotina.dias.length} acoes={acoes} avisar={avisar} tentar={tentar} />
+        <EditorDia key={d.id} dia={d} i={i} total={rotina.dias.length} acoes={acoes} avisar={avisar} tentar={tentar} prefs={prefs} acoesPrefs={acoesPrefs} />
       ))}
       <button type="button" className="botao botao-contorno" onClick={() => tentar(() => acoes.criarDia(`Treino ${LETRAS[rotina.dias.length] ?? rotina.dias.length + 1}`))}>
         + Dia de treino
       </button>
+      <PesosAcademia prefs={prefs} acoesPrefs={acoesPrefs} tentar={tentar} />
     </div>
   )
 }
@@ -290,20 +355,55 @@ const textoUltima = (h) => {
   return s.map((x) => `${formatarNumero(Number(x.peso), 2)}×${x.reps}`).join(', ')
 }
 
-function SessaoTreino({ treino, avisar, aoTerminar }) {
+// "Não tenho esse peso": digita o peso que existe e a sugestão segue a partir dele
+function TrocarPeso({ sugerido, aoUsar, aoCancelar }) {
+  const [valor, setValor] = useState('')
+  return (
+    <form
+      className="trocar-peso"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        const n = Number(valor.replace(',', '.'))
+        if (!(n > 0 && n <= 1000)) return
+        aoUsar(Math.round(n * 100) / 100)
+      }}
+    >
+      <label className="campo">
+        <span className="rotulo">SEM {kg(sugerido).toUpperCase()}: PESO MAIS PERTO QUE VOCÊ TEM</span>
+        <input type="text" inputMode="decimal" autoFocus aria-label="Peso que você tem" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="kg" />
+      </label>
+      <button type="submit" className="botao botao-ouro botao-pequeno">
+        Usar
+      </button>
+      <button type="button" className="botao botao-contorno botao-pequeno" onClick={aoCancelar}>
+        Cancelar
+      </button>
+    </form>
+  )
+}
+
+const TOAST_RECORDE = {
+  peso: (r) => `🏆 Recorde de carga em ${r.nome}: ${kg(r.peso)}!`,
+  e1rm: (r) => `🏆 Recorde em ${r.nome}: melhor série até hoje (${kg(r.peso)} × ${r.reps}).`,
+  reps: (r) => `🏆 Recorde de reps em ${r.nome}: ${r.reps} reps com ${kg(r.peso)}!`
+}
+
+function SessaoTreino({ treino, avisar, aoTerminar, aoTrocarNaRotina }) {
   const { sessao } = treino
   const agora = useAgora(true, 1000)
-  const [aberto, setAberto] = useState(() => Math.max(0, sessao.exercicios.findIndex((e) => e.linhas.some((l) => !l.feita))))
+  const [aberto, setAberto] = useState(() => Math.max(0, sessao.exercicios.findIndex((e) => e.linhas.some((l) => !l.feita && !l.aquecimento))))
   const [ocupado, setOcupado] = useState(false)
+  const [trocandoPeso, setTrocandoPeso] = useState(null)
+  const [trocandoEx, setTrocandoEx] = useState(null)
   const decorrido = Math.round((agora - new Date(sessao.iniciado_em).getTime()) / 1000)
-  const feitas = sessao.exercicios.reduce((t, e) => t + e.linhas.filter((l) => l.feita).length, 0)
-  const totalSeries = sessao.exercicios.reduce((t, e) => t + e.linhas.length, 0)
+  const trabalho = (e) => e.linhas.filter((l) => !l.aquecimento)
+  const feitas = sessao.exercicios.reduce((t, e) => t + trabalho(e).filter((l) => l.feita).length, 0)
+  const totalSeries = sessao.exercicios.reduce((t, e) => t + trabalho(e).length, 0)
 
   const marcar = async (i, j) => {
     try {
       const r = await treino.marcar(i, j)
-      if (r.recorde === 'peso') avisar(`🏆 Recorde de carga em ${r.nome}: ${formatarNumero(r.peso, 2)} kg!`, 'sucesso')
-      else if (r.recorde === 'e1rm') avisar(`🏆 Recorde em ${r.nome}: melhor série até hoje (${formatarNumero(r.peso, 2)} kg × ${r.reps}).`, 'sucesso')
+      if (r.recorde) avisar(TOAST_RECORDE[r.recorde](r), 'sucesso')
       // Terminou as séries deste exercício: abre o próximo
       if (r.completo && i + 1 < sessao.exercicios.length) setAberto(i + 1)
     } catch (e) {
@@ -329,7 +429,10 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
     <div className="sessao-treino">
       <div className="sessao-topo">
         <div>
-          <h2 className="sessao-nome">{sessao.nome}</h2>
+          <h2 className="sessao-nome">
+            {sessao.nome}
+            {sessao.deload && <span className="etiqueta etiqueta-azul">DELOAD</span>}
+          </h2>
           <span className="texto-fraco">
             {relogio(decorrido)} · {feitas}/{totalSeries} séries
           </span>
@@ -355,7 +458,13 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
         {sessao.exercicios.map((e, i) => {
           const h = sessao.historico?.[e.exercicio_id]
           const ultima = textoUltima(h)
-          const completo = e.linhas.every((l) => l.feita)
+          const completo = trabalho(e).every((l) => l.feita)
+          const algumaFeita = e.linhas.some((l) => l.feita)
+          const temAquecimento = e.linhas.some((l) => l.aquecimento)
+          const pesoTrabalho = Number(String(trabalho(e)[0]?.peso ?? '').replace(',', '.')) || 0
+          const sug = e.sugestao
+          let nTrabalho = 0
+          let nAquec = 0
           return (
             <li key={e.exercicio_id + i} className={`sessao-exercicio ${aberto === i ? 'sessao-exercicio-aberto' : ''} ${completo ? 'sessao-exercicio-completo' : ''}`}>
               <button type="button" className="sessao-exercicio-cabeca" aria-expanded={aberto === i} onClick={() => setAberto(aberto === i ? -1 : i)}>
@@ -364,7 +473,7 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
                   {e.nome}
                 </span>
                 <span className="texto-fraco">
-                  {e.linhas.filter((l) => l.feita).length}/{e.linhas.length}
+                  {trabalho(e).filter((l) => l.feita).length}/{trabalho(e).length}
                 </span>
               </button>
               {aberto === i && (
@@ -374,10 +483,35 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
                     {e.rir_alvo != null ? ` · RIR ${e.rir_alvo}` : ''} · descanso {relogio(e.descanso_s)}
                   </p>
                   <p className="sessao-ultima">{ultima ? <>Última vez: {ultima}</> : 'Primeira vez neste exercício: escolha um peso confortável.'}</p>
+                  {sug && (
+                    <div className="sessao-sugestao">
+                      <p className="sessao-hoje">
+                        Hoje: <strong>{textoSugestao(sug)}</strong>
+                        {sug.trocadoDe != null && <span className="texto-fraco"> (sem {kg(sug.trocadoDe)})</span>}
+                      </p>
+                      <p className="texto-fraco sessao-motivo">{sug.motivo}</p>
+                    </div>
+                  )}
+                  {sug?.estagnado && (
+                    <p className="msg msg-aviso sessao-estagnado">
+                      {sug.semAvanco} treinos sem avanço neste exercício: vale trocar a variação ou fazer uma semana de deload.
+                    </p>
+                  )}
                   {h?.max_peso != null && (
                     <p className="texto-fraco sessao-recorde">
-                      Recorde: {formatarNumero(h.max_peso, 2)} kg · melhor 1RM estimado {formatarNumero(h.max_e1rm, 1)} kg
+                      Recorde: {kg(h.max_peso)} · melhor 1RM estimado {formatarNumero(h.max_e1rm, 1)} kg
                     </p>
+                  )}
+                  {trocandoPeso === i && sug && (
+                    <TrocarPeso
+                      sugerido={sug.trocadoDe ?? sug.peso}
+                      aoCancelar={() => setTrocandoPeso(null)}
+                      aoUsar={async (n) => {
+                        setTrocandoPeso(null)
+                        await treino.trocarPeso(i, n)
+                        avisar(`Anotado: no lugar de ${kg(sug.trocadoDe ?? sug.peso)} você usa ${kg(n)}. As próximas sugestões seguem daí.`)
+                      }}
+                    />
                   )}
                   <table className="tabela-series">
                     <thead>
@@ -390,54 +524,89 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {e.linhas.map((l, j) => (
-                        <tr key={l.id} className={l.feita ? 'serie-feita' : ''}>
-                          <td>
-                            {l.serie}
-                            {l.recorde && (
-                              <span className="serie-recorde" title="Recorde">
-                                {' '}
-                                🏆
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <input type="text" inputMode="decimal" aria-label={`Peso da série ${l.serie} de ${e.nome}`} value={l.peso} disabled={l.feita} placeholder="0" onChange={(ev) => treino.mudarLinha(i, j, { peso: ev.target.value.replace(/[^\d.,]/g, '') })} />
-                          </td>
-                          <td>
-                            <input type="text" inputMode="numeric" aria-label={`Repetições da série ${l.serie} de ${e.nome}`} value={l.reps} disabled={l.feita} placeholder={String(e.reps_max)} onChange={(ev) => treino.mudarLinha(i, j, { reps: ev.target.value.replace(/\D/g, '') })} />
-                          </td>
-                          <td>
-                            <select aria-label={`RIR da série ${l.serie} de ${e.nome}`} value={l.rir} disabled={l.feita} onChange={(ev) => treino.mudarLinha(i, j, { rir: ev.target.value })}>
-                              <option value="">–</option>
-                              {[0, 1, 2, 3, 4, 5].map((n) => (
-                                <option key={n}>{n}</option>
-                              ))}
-                            </select>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className={`botao-serie ${l.feita ? 'botao-serie-feita' : ''}`}
-                              aria-label={l.feita ? `Desmarcar série ${l.serie} de ${e.nome}` : `Marcar série ${l.serie} de ${e.nome} como feita`}
-                              aria-pressed={l.feita}
-                              onClick={() => (l.feita ? treino.desmarcar(i, j).catch((er) => avisar(er.message, 'erro')) : marcar(i, j))}
-                            >
-                              ✓
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {e.linhas.map((l, j) => {
+                        const n = l.aquecimento ? ++nAquec : ++nTrabalho
+                        const nome = l.aquecimento ? `aquecimento ${n}` : `série ${n}`
+                        const da = l.aquecimento ? 'do' : 'da'
+                        return (
+                          <tr key={l.id} className={`${l.feita ? 'serie-feita' : ''} ${l.aquecimento ? 'serie-aquecimento' : ''}`}>
+                            <td>
+                              {l.aquecimento ? <span title="Aquecimento">AQ</span> : n}
+                              {l.recorde && (
+                                <span className="serie-recorde" title="Recorde">
+                                  {' '}
+                                  🏆
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <input type="text" inputMode="decimal" aria-label={`Peso ${da} ${nome} de ${e.nome}`} value={l.peso} disabled={l.feita} placeholder="0" onChange={(ev) => treino.mudarLinha(i, j, { peso: ev.target.value.replace(/[^\d.,]/g, '') })} />
+                            </td>
+                            <td>
+                              <input type="text" inputMode="numeric" aria-label={`Repetições ${da} ${nome} de ${e.nome}`} value={l.reps} disabled={l.feita} placeholder={String(e.reps_max)} onChange={(ev) => treino.mudarLinha(i, j, { reps: ev.target.value.replace(/\D/g, '') })} />
+                            </td>
+                            <td>
+                              {!l.aquecimento && (
+                                <select aria-label={`RIR da ${nome} de ${e.nome}`} value={l.rir} disabled={l.feita} onChange={(ev) => treino.mudarLinha(i, j, { rir: ev.target.value })}>
+                                  <option value="">–</option>
+                                  {[0, 1, 2, 3, 4, 5].map((k) => (
+                                    <option key={k}>{k}</option>
+                                  ))}
+                                </select>
+                              )}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={`botao-serie ${l.feita ? 'botao-serie-feita' : ''}`}
+                                aria-label={l.feita ? `Desmarcar ${nome} de ${e.nome}` : `Marcar ${nome} de ${e.nome} como feita`}
+                                aria-pressed={l.feita}
+                                onClick={() => (l.feita ? treino.desmarcar(i, j).catch((er) => avisar(er.message, 'erro')) : marcar(i, j))}
+                              >
+                                ✓
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                   <div className="sessao-series-botoes">
                     <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => treino.adicionarSerie(i)}>
                       + Série
                     </button>
-                    <button type="button" className="botao botao-contorno botao-pequeno" disabled={e.linhas.length <= 1 || e.linhas.at(-1).feita} onClick={() => treino.removerSerie(i)}>
+                    <button type="button" className="botao botao-contorno botao-pequeno" disabled={trabalho(e).length <= 1 || e.linhas.at(-1).feita} onClick={() => treino.removerSerie(i)}>
                       − Série
                     </button>
+                    {!temAquecimento && pesoTrabalho > 0 && e.salto !== undefined && (
+                      <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => treino.adicionarAquecimento(i)}>
+                        + Aquecimento
+                      </button>
+                    )}
+                    {sug && sug.peso > 0 && trocandoPeso !== i && trabalho(e).some((l) => !l.feita) && (
+                      <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setTrocandoPeso(i)}>
+                        Não tenho esse peso
+                      </button>
+                    )}
+                    {!algumaFeita && (
+                      <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setTrocandoEx(i)}>
+                        Trocar exercício
+                      </button>
+                    )}
                   </div>
+                  {trocandoEx === i && (
+                    <EscolherExercicio
+                      titulo={`Trocar ${e.nome}`}
+                      musculoInicial={e.musculo || null}
+                      jaNoDia={sessao.exercicios.map((x) => x.exercicio_id)}
+                      aoFechar={() => setTrocandoEx(null)}
+                      aoEscolher={async (novo) => {
+                        setTrocandoEx(null)
+                        await treino.trocarExercicio(i, novo)
+                        if (e.re_id && window.confirm(`Trocar ${e.nome} por ${novo.nome} também na rotina, para os próximos treinos?`)) aoTrocarNaRotina(e.re_id, novo)
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </li>
@@ -450,15 +619,66 @@ function SessaoTreino({ treino, avisar, aoTerminar }) {
 }
 
 // ---------- Aba Treino ----------
+// Histórico de todos os exercícios da rotina (para a sugestão nos cartões, estagnação e deload)
+function useHistoricoRotina(rotina) {
+  const [historico, setHistorico] = useState(() => lerCache('historico-exercicios', {}) ?? {})
+  const ids = useMemo(() => [...new Set((rotina?.dias ?? []).flatMap((d) => d.exercicios.map((e) => e.exercicio_id)))], [rotina])
+  const chave = ids.join(',')
+  const carregar = async () => {
+    if (!ids.length) return
+    const h = await buscarHistorico(ids)
+    if (!h) return
+    setHistorico((atual) => {
+      const novo = { ...atual, ...h }
+      gravarCache('historico-exercicios', novo)
+      return novo
+    })
+  }
+  useEffect(() => {
+    carregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave])
+  return { historico, carregar }
+}
+
+// ---------- Aba Treino ----------
 export default function Treino({ avisar, aoTreinoConcluido }) {
   const { rotina, carregando, erro, acoes } = useRotina()
   const treino = useSessaoTreino()
   const { treinos, carregar: carregarUltimos } = useUltimosTreinos()
+  const { prefs, acoes: acoesPrefs } = usePreferenciasAcademia()
+  const { pontos, carregar: carregarEvolucao } = useEvolucao()
+  const { historico, carregar: carregarHistorico } = useHistoricoRotina(rotina)
+  const { exercicios } = useExercicios()
+  const porId = useMemo(() => Object.fromEntries(exercicios.map((e) => [e.id, e])), [exercicios])
   const [editando, setEditando] = useState(false)
+  const [assistente, setAssistente] = useState(false)
   const [nomeNova, setNomeNova] = useState('Minha rotina')
   const [resumo, setResumo] = useState(null)
   const [iniciando, setIniciando] = useState(false)
   const hojeDow = new Date().getDay()
+
+  // Sugestão do próximo treino de cada exercício da rotina
+  const sugestoes = useMemo(() => {
+    const r = {}
+    for (const d of rotina?.dias ?? []) for (const e of d.exercicios) r[e.id] = sugestaoPara(e, historico[e.exercicio_id], prefs).sugestao
+    return r
+  }, [rotina, historico, prefs])
+  const estagnados = useMemo(() => {
+    const vistos = new Set()
+    for (const d of rotina?.dias ?? []) for (const e of d.exercicios) if (sugestoes[e.id]?.estagnado) vistos.add(e.exercicio_id)
+    return vistos.size
+  }, [rotina, sugestoes])
+  const deload = estadoDeload(rotina, estagnados)
+
+  const tentar = async (fn, sucesso) => {
+    try {
+      await fn()
+      if (sucesso) avisar(sucesso)
+    } catch (e) {
+      avisar(navigator.onLine ? e.message : 'Isso precisa de internet.', 'erro')
+    }
+  }
 
   const comecar = async (dia) => {
     if (!dia.exercicios.length) {
@@ -468,7 +688,7 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
     setIniciando(true)
     try {
       setResumo(null)
-      await treino.iniciar(dia)
+      await treino.iniciar(dia, { deload: estadoDeload(rotina, 0).emDeload })
       if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
     } catch (e) {
       avisar(e.message, 'erro')
@@ -492,12 +712,15 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
       <SessaoTreino
         treino={treino}
         avisar={avisar}
+        aoTrocarNaRotina={(id, ex) => tentar(() => acoes.trocarExercicio(id, ex), `${ex.nome} entrou na rotina.`)}
         aoTerminar={(r) => {
           setResumo(r)
           if (r) {
             avisar(r.xp != null ? `Treino concluído! +${r.xp} XP em Vigor.` : 'Treino concluído! Vai sincronizar quando a internet voltar.', 'sucesso')
             aoTreinoConcluido?.()
             carregarUltimos()
+            carregarEvolucao()
+            carregarHistorico()
           }
         }}
       />
@@ -511,11 +734,32 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
       </p>
     )
 
+  if (assistente)
+    return (
+      <AssistenteTreino
+        exercicios={exercicios}
+        rotinaAtual={rotina}
+        aoCancelar={() => setAssistente(false)}
+        aoSalvar={async (rascunho) => {
+          try {
+            await acoes.criarRotinaCompleta(rascunho)
+            setAssistente(false)
+            avisar('Rotina salva! Os treinos aparecem no Hoje nos dias marcados.', 'sucesso')
+          } catch (e) {
+            avisar(navigator.onLine ? e.message : 'Salvar a rotina precisa de internet.', 'erro')
+          }
+        }}
+      />
+    )
+
   if (!rotina)
     return (
       <section className="painel treino-vazio">
         <h2 className="painel-titulo">MONTE SUA ROTINA</h2>
-        <p className="texto-suave">Crie a rotina, adicione os dias (ex.: Superior A, Inferior A), escolha os exercícios da biblioteca e marque em quais dias da semana cada um acontece.</p>
+        <p className="texto-suave">Responda 5 perguntas e o assistente monta um rascunho para você ajustar, ou monte à mão: crie a rotina, adicione os dias (ex.: Superior A, Inferior A) e escolha os exercícios da biblioteca.</p>
+        <button type="button" className="botao botao-ouro" onClick={() => setAssistente(true)}>
+          Montar com o assistente
+        </button>
         <form
           className="linha-campos"
           onSubmit={async (e) => {
@@ -529,17 +773,17 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
           }}
         >
           <label className="campo">
-            <span className="rotulo">NOME DA ROTINA</span>
+            <span className="rotulo">OU À MÃO: NOME DA ROTINA</span>
             <input type="text" maxLength={60} value={nomeNova} onChange={(e) => setNomeNova(e.target.value)} />
           </label>
-          <button type="submit" className="botao botao-ouro">
+          <button type="submit" className="botao botao-contorno">
             Criar rotina
           </button>
         </form>
       </section>
     )
 
-  if (editando) return <EditorRotina rotina={rotina} acoes={acoes} avisar={avisar} aoFechar={() => setEditando(false)} />
+  if (editando) return <EditorRotina rotina={rotina} acoes={acoes} avisar={avisar} prefs={prefs} acoesPrefs={acoesPrefs} aoFechar={() => setEditando(false)} />
 
   const deHoje = rotina.dias.filter((d) => d.dias_semana.includes(hojeDow))
   return (
@@ -557,11 +801,39 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
           </button>
         </section>
       )}
+      {deload.emDeload && (
+        <section className="painel painel-deload" aria-label="Semana de deload">
+          <h2 className="painel-titulo">SEMANA DE DELOAD</h2>
+          <p className="texto-suave">Até {dataCurta(deload.ate)}: metade das séries com a mesma carga, para recuperar. Esses treinos não contam para a progressão.</p>
+          <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => tentar(() => acoes.encerrarDeload(), 'Deload encerrado.')}>
+            Encerrar deload
+          </button>
+        </section>
+      )}
+      {deload.propor && (
+        <section className="painel painel-deload" aria-label="Proposta de deload">
+          <h2 className="painel-titulo">HORA DE UM DELOAD?</h2>
+          <p className="texto-suave">{deload.motivo} Uma semana com metade das séries e a mesma carga ajuda a recuperar e voltar a progredir.</p>
+          <div className="linha-botoes">
+            <button type="button" className="botao botao-ouro botao-pequeno" onClick={() => tentar(() => acoes.aceitarDeload(), 'Semana de deload começou.')}>
+              Fazer deload esta semana
+            </button>
+            <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => tentar(() => acoes.adiarDeload(), 'Deload adiado por uma semana.')}>
+              Adiar 1 semana
+            </button>
+          </div>
+        </section>
+      )}
       <div className="treino-cabecalho">
         <h2 className="treino-rotina-nome">{rotina.nome}</h2>
-        <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setEditando(true)}>
-          Editar rotina
-        </button>
+        <div className="linha-botoes">
+          <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setAssistente(true)}>
+            Montar com o assistente
+          </button>
+          <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setEditando(true)}>
+            Editar rotina
+          </button>
+        </div>
       </div>
       {rotina.dias.length === 0 && (
         <p className="texto-suave">
@@ -586,11 +858,22 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
             </div>
             {d.exercicios.length > 0 ? (
               <ol className="dia-treino-exercicios">
-                {d.exercicios.map((e) => (
-                  <li key={e.id}>
-                    {e.exercicio?.nome} <span className="texto-fraco">· {e.series} × {e.reps_min === e.reps_max ? e.reps_min : `${e.reps_min}–${e.reps_max}`}</span>
-                  </li>
-                ))}
+                {d.exercicios.map((e) => {
+                  const sug = sugestoes[e.id]
+                  return (
+                    <li key={e.id}>
+                      {e.exercicio?.nome} <span className="texto-fraco">· {e.series} × {e.reps_min === e.reps_max ? e.reps_min : `${e.reps_min}–${e.reps_max}`}</span>
+                      {sug && !deload.emDeload && (
+                        <span className={`dia-treino-proximo ${sug.tipo === 'subir' ? 'texto-ouro' : 'texto-fraco'}`}>
+                          {' '}
+                          · próximo: {textoSugestao(sug)}
+                          {sug.tipo === 'subir' ? ' ▲' : sug.tipo === 'reduzir' ? ' ▼' : ''}
+                          {sug.estagnado ? ' · sem avanço' : ''}
+                        </span>
+                      )}
+                    </li>
+                  )
+                })}
               </ol>
             ) : (
               <p className="texto-fraco">Sem exercícios.</p>
@@ -598,6 +881,8 @@ export default function Treino({ avisar, aoTreinoConcluido }) {
           </li>
         ))}
       </ul>
+      <SeriesSemana rotina={rotina} pontos={pontos} porId={porId} />
+      <Evolucao pontos={pontos} porId={porId} rotina={rotina} />
       {treinos.length > 0 && (
         <section className="painel ultimos-treinos" aria-labelledby="titulo-ultimos-treinos">
           <h2 id="titulo-ultimos-treinos" className="painel-titulo">

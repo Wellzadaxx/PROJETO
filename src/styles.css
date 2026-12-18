@@ -1393,10 +1393,68 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .serie-feita input, .serie-feita select { border-color: #5c7a3e; color: #b8d99a; background: rgba(92, 122, 62, 0.15); }
 .botao-serie { width: 44px; height: 40px; border: 2px solid var(--borda-forte); background: none; color: var(--texto-suave); font-size: 20px; cursor: pointer; }
 .botao-serie-feita { border-color: #5c7a3e; background: #5c7a3e; color: #10140b; }
-.sessao-series-botoes { display: flex; gap: 8px; }
+.sessao-series-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .barra-descanso { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--painel); border-top: 2px solid var(--azul); overflow: hidden; }
 .barra-descanso-progresso { position: absolute; left: 0; top: 0; height: 3px; background: var(--azul); }
 .barra-descanso-texto { flex: 0 0 auto; margin-right: 8px; font-family: var(--fonte-pixel); font-size: 22px; color: var(--azul-texto); }
 .barra-descanso-fim { border-top-color: var(--ouro); }
 .barra-descanso-fim .barra-descanso-texto { color: var(--ouro-texto); }
 @media (max-width: 860px) { .barra-descanso { bottom: calc(76px + env(safe-area-inset-bottom)); padding-bottom: 10px; } .sessao-treino { padding-bottom: 150px; } }
+
+/* ---- Academia Fase 3: progressão, deload, assistente, gráficos ---- */
+.linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sessao-sugestao { margin: 2px 0 6px; padding: 6px 10px; border-left: 3px solid var(--ouro); background: rgba(224, 194, 122, 0.06); }
+.sessao-hoje { margin: 0; }
+.sessao-hoje strong { color: var(--ouro-claro); }
+.sessao-motivo { margin: 2px 0 0; font-size: 0.9rem; }
+.sessao-estagnado { margin: 4px 0 6px; padding: 6px 10px; font-size: 0.92rem; }
+.serie-aquecimento td:first-child { color: var(--azul-texto); font-family: var(--fonte-pixel); }
+.serie-aquecimento input { border-style: dashed; }
+.trocar-peso { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 4px 0 8px; }
+.trocar-peso .campo { flex: 1 1 220px; margin: 0; }
+.trocar-peso input { max-width: 140px; }
+.sessao-nome .etiqueta { margin-left: 8px; vertical-align: middle; }
+.dia-treino-proximo { font-size: 0.88rem; }
+.painel-deload { border-color: var(--azul-texto); }
+.painel-deload .painel-titulo { color: var(--azul-texto); }
+.pesos-academia { margin-top: 16px; }
+.pesos-academia-campos { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.pesos-academia-campos label { display: flex; flex-direction: column; gap: 2px; }
+.pesos-academia-campos select { padding: 4px 6px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); font: inherit; }
+.assistente-pergunta { border: none; margin: 0 0 12px; padding: 0; }
+.assistente-pergunta legend { margin-bottom: 6px; }
+.assistente-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.assistente-rascunho { display: grid; gap: 12px; }
+.rascunho-dia-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.rascunho-exercicios { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.rascunho-exercicio { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding-bottom: 6px; border-bottom: 1px dashed var(--borda); }
+.rascunho-exercicio-campos { display: flex; gap: 6px; align-items: center; }
+.rascunho-exercicio-campos select { padding: 4px 6px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); font: inherit; max-width: 190px; }
+.series-musculos { display: grid; gap: 6px; }
+.serie-musculo { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 10px; }
+.serie-musculo-nome { font-size: 0.95rem; }
+.serie-musculo-barra { position: relative; height: 14px; background: var(--fundo); border: 1px solid var(--borda); }
+.serie-musculo-plano { position: absolute; inset: 0 auto 0 0; background: rgba(224, 194, 122, 0.18); }
+.serie-musculo-feito { position: absolute; inset: 2px auto 2px 0; background: repeating-linear-gradient(90deg, var(--ouro) 0 8px, var(--ouro-escuro) 8px 10px); }
+.serie-musculo-meta { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--azul-texto); }
+.serie-musculo-num { text-align: right; font-family: var(--fonte-pixel); }
+.series-aviso { margin: 8px 0 0; padding: 6px 10px; }
+.evolucao-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.evolucao-topo .painel-titulo { margin: 0; }
+.evolucao-topo select { padding: 4px 6px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); font: inherit; max-width: 100%; }
+.grafico-evolucao { width: 100%; height: auto; display: block; }
+.grafico-grade { stroke: var(--borda); stroke-width: 1; stroke-dasharray: 3 4; }
+.grafico-rotulo { fill: var(--texto-suave); font-size: 12px; font-family: var(--fonte-pixel); }
+.grafico-linha { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.grafico-linha-peso { stroke: var(--ouro); }
+.grafico-linha-e1rm { stroke: var(--azul-texto); stroke-dasharray: 6 4; }
+.grafico-ponto-peso { fill: var(--ouro); }
+.grafico-ponto-e1rm { fill: var(--azul-texto); }
+.evolucao-legenda { margin: 6px 0 0; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.legenda-peso { color: var(--ouro); }
+.legenda-e1rm { color: var(--azul-texto); }
+.series-semana, .evolucao, .painel-deload { margin-top: 12px; }
+@media (max-width: 860px) {
+  .serie-musculo { grid-template-columns: 92px 1fr 56px; gap: 8px; }
+  .rascunho-exercicio-campos select { max-width: 150px; }
+}
