@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
+import ProtecaoErro, { ouvirErrosGlobais } from './components/ProtecaoErro.jsx'
 import './styles.css'
 
 // Atualiza o app sozinho: procura versão nova ao abrir, ao voltar para a aba
@@ -18,8 +19,12 @@ registerSW({
   }
 })
 
+ouvirErrosGlobais()
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ProtecaoErro tela="app" telaCheia>
+      <App />
+    </ProtecaoErro>
   </StrictMode>
 )

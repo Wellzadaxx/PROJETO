@@ -25,7 +25,8 @@ function gravarJSON(chave, valor) {
 }
 
 // ---- Cache de leitura (para abrir o app sem internet) ----
-export const lerCache = (nome, padrao = null) => lerJSON(`dm-cache-${nome}-v1`, padrao)
+// Um valor vazio (null) guardado conta como "sem cache": volta o padrão
+export const lerCache = (nome, padrao = null) => lerJSON(`dm-cache-${nome}-v1`, padrao) ?? padrao
 export const gravarCache = (nome, valor) => gravarJSON(`dm-cache-${nome}-v1`, valor)
 
 // ---- Fila de ações ----

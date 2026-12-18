@@ -32,6 +32,7 @@ import CapturaRapida from './CapturaRapida.jsx'
 import { anotarNaCaixa, useCaixa } from '../lib/caixa.js'
 import { ABRIR_DIARIO, useDiario } from '../lib/diario.js'
 import { ouvirMudancas as ouvirCanal } from '../lib/canal.js'
+import ProtecaoErro from './ProtecaoErro.jsx'
 import { ABRIR_TREINO, CHAVE_ABRIR_TREINO, useTreinoAgora } from '../lib/treino.js'
 import { notificar } from '../lib/foco.js'
 import DialogoDiario from './DialogoDiario.jsx'
@@ -672,7 +673,9 @@ export default function Hoje({ usuario }) {
           ) : aba === 'historico' ? (
             <Historico avisar={avisar} />
           ) : aba === 'estatisticas' ? (
-            <Estatisticas />
+            <ProtecaoErro key={aba} tela="estatisticas" aoVoltar={() => setAba('hoje')}>
+              <Estatisticas />
+            </ProtecaoErro>
           ) : aba === 'conquistas' ? (
             <PainelConquistas conquistas={conquistas} />
           ) : aba === 'registros' ? (
@@ -680,15 +683,17 @@ export default function Hoje({ usuario }) {
           ) : aba === 'personagem' || aba === 'tesouro' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
           ) : secao.id === 'academia' ? (
-            <Academia
-              parte={aba}
-              aoMudarParte={setAba}
-              avisar={avisar}
-              aoTreinoConcluido={() => {
-                carregar()
-                personagem.carregar()
-              }}
-            />
+            <ProtecaoErro key={aba} tela={`academia/${aba}`} aoVoltar={() => setAba('hoje')}>
+              <Academia
+                parte={aba}
+                aoMudarParte={setAba}
+                avisar={avisar}
+                aoTreinoConcluido={() => {
+                  carregar()
+                  personagem.carregar()
+                }}
+              />
+            </ProtecaoErro>
           ) : aba === 'ajustes' ? (
             <Ajustes usuario={usuario} personagem={personagem} foco={foco} diario={diario} revisoes={revisoes} planejamento={planejamento} avisar={avisar} />
           ) : aba === 'quadro' ? (

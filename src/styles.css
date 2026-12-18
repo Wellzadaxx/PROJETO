@@ -1555,3 +1555,10 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .estat-recordes, .estat-dieta { display: grid; gap: 6px; }
 .habito-auto { align-self: center; padding: 0 6px; font-family: var(--fonte-pixel); font-size: 0.75rem; color: var(--azul-texto); border: 1px solid var(--azul-texto); }
 .habitos-auto { margin-top: 4px; }
+
+/* ---- Proteção contra erro de tela ---- */
+.protecao-erro { display: grid; gap: 10px; border-color: #c0704a; }
+.protecao-erro .painel-titulo { color: #e0906a; }
+.protecao-erro-cheia { max-width: 720px; margin: 10vh auto; }
+.protecao-erro-mensagem { font-family: var(--fonte-pixel); color: #e0906a; overflow-wrap: anywhere; }
+.protecao-erro-detalhes pre { white-space: pre-wrap; font-size: 0.8rem; color: var(--texto-suave); overflow-wrap: anywhere; }
