@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
+import Treino from './Treino.jsx'
 import {
   EQUIPAMENTOS,
   FONTES,
@@ -259,7 +260,7 @@ function BibliotecaExercicios() {
 }
 
 // Aba Academia: Treino e Dieta chegam nas próximas fases; a base de alimentos e a biblioteca já funcionam
-export default function Academia({ parte, aoMudarParte }) {
+export default function Academia({ parte, aoMudarParte, avisar, aoTreinoConcluido }) {
   if (parte === 'alimentos') return <BuscaAlimentos />
   if (parte === 'exercicios') return <BibliotecaExercicios />
   if (parte === 'dieta')
@@ -271,12 +272,5 @@ export default function Academia({ parte, aoMudarParte }) {
         aoAbrir={[['Ver a base de alimentos', () => aoMudarParte('alimentos')]]}
       />
     )
-  return (
-    <EmBreve
-      titulo="TREINO"
-      fase="Fase 2"
-      itens={['Montar rotinas com os exercícios da biblioteca', 'Tela de treino com a última vez ao lado e descanso automático', 'Recordes e treino do dia como missão diária', 'Depois (Fase 3): progressão de carga automática e assistente "Montar meu treino"']}
-      aoAbrir={[['Ver a biblioteca de exercícios', () => aoMudarParte('exercicios')]]}
-    />
-  )
+  return <Treino avisar={avisar} aoTreinoConcluido={aoTreinoConcluido} />
 }

@@ -1,5 +1,5 @@
 // Contextos da vida que viram atributos do personagem na Fase 4.
-export const CONTEXTOS = ['Faculdade', 'Trabalho', 'Freelance', 'Pessoal']
+export const CONTEXTOS = ['Faculdade', 'Trabalho', 'Freelance', 'Pessoal', 'Academia']
 
 export const DIAS_SEMANA = [
   { valor: 0, curto: 'D', nome: 'domingo' },

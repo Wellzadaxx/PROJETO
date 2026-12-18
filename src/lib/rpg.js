@@ -4,7 +4,8 @@ export const ATRIBUTOS = [
   { nome: 'Inteligência', contexto: 'Faculdade' },
   { nome: 'Disciplina', contexto: 'Trabalho' },
   { nome: 'Ofício', contexto: 'Freelance' },
-  { nome: 'Espírito', contexto: 'Pessoal' }
+  { nome: 'Espírito', contexto: 'Pessoal' },
+  { nome: 'Vigor', contexto: 'Academia' }
 ]
 
 export const TITULOS = [

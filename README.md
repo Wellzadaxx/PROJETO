@@ -299,3 +299,15 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
   - A busca ignora acentos e a ordem das palavras, põe os alimentos sem marca primeiro e mostra calorias e macros por 100 g, por medida caseira ou pela porção do rótulo. A base fica guardada no aparelho (renova a cada 7 dias), então a busca funciona sem internet.
 - **Exercícios**: 84 exercícios (`exercicios`) com músculo principal e secundários, equipamento, tipo (composto ou isolado), salto de peso padrão e uma dica de execução, com busca e filtros por músculo e equipamento.
 - As três tabelas são só de leitura para quem está logado.
+
+## Academia – Fase 2: treino (montar e registrar)
+
+- **Rotina:** em Academia → Treino você cria a rotina e os dias (Treino A, B…), escolhe os dias da semana e adiciona exercícios da biblioteca com séries, faixa de repetições, RIR alvo e descanso.
+- **Treino do dia como missão:** nos dias marcados, o Hoje ganha a missão "Treino: <dia>" (rank B, contexto Academia) com o botão **Treinar**. Ela não é carregada para o dia seguinte.
+- **Registro:** cada exercício mostra a meta e a "Última vez"; as séries já vêm preenchidas com o último treino e são marcadas com um toque. Uma série marcada passa o peso e as reps para as séries seguintes em branco.
+- **Descanso:** cronômetro automático depois de cada série (−15s, +15s, Pular), com vibração, bipe e notificação no fim.
+- **Recordes:** carga máxima e 1RM estimado (Epley) por exercício, avisados na hora e no resumo.
+- **Atributo Vigor:** o XP do treino vai para o atributo Vigor (contexto Academia).
+- **Offline:** a sessão fica salva no aparelho e as séries entram na fila de sincronização.
+- Banco: `rotinas`, `rotina_dias`, `rotina_exercicios`, `treinos`, `treino_series`, funções `concluir_treino` e `historico_exercicios`.
+- Teste: `scripts/e2e_academia_f2.py`.

@@ -438,6 +438,10 @@ export default function Hoje({ usuario }) {
   }
 
   const handlers = {
+    aoTreinar: (m) => {
+      sessionStorage.setItem('dm-treino-iniciar', m.rotina_dia_id)
+      setAba('treino')
+    },
     aoIniciar: (m) =>
       tentar(() => acoes.iniciar(m.id), emAndamento && emAndamento.id !== m.id ? `"${emAndamento.titulo}" foi pausada.` : null),
     aoConcluir: async (m, { forcar = false } = {}) => {
@@ -665,7 +669,15 @@ export default function Hoje({ usuario }) {
           ) : aba === 'personagem' || aba === 'tesouro' ? (
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
           ) : secao.id === 'academia' ? (
-            <Academia parte={aba} aoMudarParte={setAba} />
+            <Academia
+              parte={aba}
+              aoMudarParte={setAba}
+              avisar={avisar}
+              aoTreinoConcluido={() => {
+                carregar()
+                personagem.carregar()
+              }}
+            />
           ) : aba === 'ajustes' ? (
             <Ajustes usuario={usuario} personagem={personagem} foco={foco} diario={diario} revisoes={revisoes} planejamento={planejamento} avisar={avisar} />
           ) : aba === 'quadro' ? (

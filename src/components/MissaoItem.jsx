@@ -24,7 +24,7 @@ function Alca(props) {
 }
 
 const MissaoItem = forwardRef(function MissaoItem(
-  { missao, aoIniciar, aoFocar, aoConcluir, aoEditar, propsAlca, estilo, arrastando = false },
+  { missao, aoIniciar, aoFocar, aoConcluir, aoEditar, aoTreinar, propsAlca, estilo, arrastando = false },
   ref
 ) {
   const pausada = missao.status === 'pausada'
@@ -73,10 +73,16 @@ const MissaoItem = forwardRef(function MissaoItem(
       </div>
       <span className="missao-xp">+{RANKS[missao.rank].xp + (missao.emergencia ? 10 : 0)} XP</span>
       <div className="missao-acoes">
-        <button type="button" className="botao botao-contorno" onClick={() => aoIniciar(missao)}>
-          {pausada ? 'Retomar' : 'Iniciar'}
-        </button>
-        {aoFocar && (
+        {missao.rotina_dia_id && aoTreinar ? (
+          <button type="button" className="botao botao-ouro" onClick={() => aoTreinar(missao)} title="Abrir a tela de treino deste dia">
+            Treinar
+          </button>
+        ) : (
+          <button type="button" className="botao botao-contorno" onClick={() => aoIniciar(missao)}>
+            {pausada ? 'Retomar' : 'Iniciar'}
+          </button>
+        )}
+        {aoFocar && !missao.rotina_dia_id && (
           <button type="button" className="botao botao-contorno botao-focar" onClick={() => aoFocar(missao)} title="Bloco de foco com pausa no final" aria-label={`Focar em ${missao.titulo}`}>
             Focar
           </button>

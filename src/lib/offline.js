@@ -76,7 +76,12 @@ const EXECUTORES = {
   reordenar: ({ ids }) => supabase.rpc('reordenar_missoes', { p_ids: ids }),
   concluir_planejamento: ({ dia, resumo }) => supabase.rpc('concluir_planejamento', { p_dia: dia, p_resumo: resumo ?? null }),
   marcar_habito: ({ habito, valor, quando }) => supabase.rpc('marcar_habito', { p_habito: habito, p_valor: valor, p_quando: quando ?? null }),
-  desfazer_habito: ({ habito, valor }) => supabase.rpc('desfazer_habito', { p_habito: habito, p_valor: valor })
+  desfazer_habito: ({ habito, valor }) => supabase.rpc('desfazer_habito', { p_habito: habito, p_valor: valor }),
+  treino_iniciar: ({ linha }) => supabase.from('treinos').upsert(linha, { onConflict: 'id', ignoreDuplicates: true }),
+  serie_salvar: ({ linha }) => supabase.from('treino_series').upsert(linha, { onConflict: 'id' }),
+  serie_apagar: ({ id }) => supabase.from('treino_series').delete().eq('id', id),
+  treino_concluir: ({ id }) => supabase.rpc('concluir_treino', { p_treino: id }),
+  treino_descartar: ({ id }) => supabase.from('treinos').delete().eq('id', id)
 }
 
 async function rodar(tipo, args) {
