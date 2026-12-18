@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { formatarNumero } from '../lib/academia.js'
-import { agruparRefeicoes, calcularMetas, diferenca, refeicaoDaHora, somar } from '../lib/dieta.js'
-import { useDiaDieta, useMeusAlimentos, usePerfilDieta, useReceitas, useRecentes, useRefeicoesSalvas } from '../lib/dietaDados.js'
+import { agruparRefeicoes, calcularMetas, diferenca, refeicaoDaHora, somar, textoMedida } from '../lib/dieta.js'
+import { useAjusteSemanal, useDiaDieta, useDiasDeTreino, useMeusAlimentos, usePerfilDieta, usePlanos, useReceitas, useRecentes, useRefeicoesSalvas } from '../lib/dietaDados.js'
+import { planoDoDia } from '../lib/dietaPlano.js'
+import { PainelPeso, PlanoDoDia, PlanosAlimentares } from './DietaPlano.jsx'
 import { hojeISO, somarDias } from '../lib/tempo.js'
 import AdicionarAlimento from './DietaAdicionar.jsx'
 import { Cadastros, PerfilMetas } from './DietaCadastros.jsx'
@@ -112,6 +114,10 @@ export default function Dieta({ avisar }) {
   const meus = useMeusAlimentos()
   const receitas = useReceitas()
   const salvas = useRefeicoesSalvas()
+  const planos = usePlanos()
+  const diasTreino = useDiasDeTreino()
+  const ajusteLigado = !!perfil.perfil?.ajuste_semanal
+  const ajuste = useAjusteSemanal(ajusteLigado, hoje)
   const [tela, setTela] = useState('diario') // diario | perfil | adicionar | cadastros
   const [refeicaoAlvo, setRefeicaoAlvo] = useState(null)
   const [pulouPerfil, setPulouPerfil] = useState(() => sessionStorage.getItem('dm-dieta-sem-perfil') === '1')
@@ -119,6 +125,13 @@ export default function Dieta({ avisar }) {
   const metas = useMemo(() => (perfil.perfil ? calcularMetas(perfil.perfil) : null), [perfil.perfil])
   const refeicoes = useMemo(() => agruparRefeicoes(dia.registros), [dia.registros])
   const total = useMemo(() => somar(dia.registros), [dia.registros])
+  const diaDeTreino = diasTreino.includes(new Date(`${data}T12:00:00`).getDay())
+  const plano = planoDoDia(planos.lista, diaDeTreino)
+  const atualizarTotal = ajuste.acoes.atualizarTotal
+  useEffect(() => {
+    if (ajusteLigado && !dia.carregando) atualizarTotal(data, Math.round(total.kcal))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ajusteLigado, data, total.kcal, dia.carregando])
 
   if (tela === 'perfil' || (!perfil.carregando && !perfil.perfil && !pulouPerfil && tela === 'diario'))
     return (
@@ -140,6 +153,8 @@ export default function Dieta({ avisar }) {
         }}
       />
     )
+
+  if (tela === 'planos') return <PlanosAlimentares planos={planos} metas={metas} meus={meus} receitas={receitas} avisar={avisar} aoVoltar={() => setTela('diario')} />
 
   if (tela === 'cadastros') return <Cadastros meus={meus} receitas={receitas} salvas={salvas} avisar={avisar} aoVoltar={() => setTela('diario')} />
 
@@ -181,6 +196,28 @@ export default function Dieta({ avisar }) {
     }
   }
 
+  const registrarPlanejada = async (r) => {
+    try {
+      await dia.acoes.adicionar(
+        r.nome,
+        r.itens.map((i) => ({ item: { tipo: i.tipo, id: i.id, nome: i.nome, por100: i.por100 }, gramas: Number(i.gramas), medida: i.medida_g && i.qtd_medida ? textoMedida(i.qtd_medida, i.medida) : null }))
+      )
+      avisar(`${r.nome} registrado como planejado. Se trocou algo, edite só aquele item.`, 'sucesso')
+    } catch (e) {
+      avisar(e.message, 'erro')
+    }
+  }
+
+  const aceitarAjuste = async (pr) => {
+    try {
+      await perfil.salvar({ ...perfil.perfil, meta_kcal_manual: null, meta_kcal_ajustada: pr.proposta })
+      await ajuste.acoes.decidir({ semana: pr.semana, gasto_real: pr.gastoReal, meta_anterior: pr.metaAtual, meta_proposta: pr.proposta, dias_completos: pr.diasCompletos, pesagens: pr.pesagens, tendencia_inicio: pr.tendenciaInicio, tendencia_fim: pr.tendenciaFim, decisao: 'aceita' })
+      avisar(`Nova meta: ${formatarNumero(pr.proposta)} kcal.`, 'sucesso')
+    } catch (e) {
+      avisar(e.message, 'erro')
+    }
+  }
+
   const copiarAnterior = async () => {
     const anterior = somarDias(data, -1)
     if (dia.registros.length && !window.confirm(`Este dia já tem registros. Somar a eles tudo o que foi registrado em ${nomeDoDia(anterior, hoje).toLowerCase()}?`)) return
@@ -213,6 +250,9 @@ export default function Dieta({ avisar }) {
           <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setTela('perfil')}>
             {perfil.perfil ? 'Perfil e metas' : 'Definir metas'}
           </button>
+          <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setTela('planos')}>
+            Plano alimentar
+          </button>
           <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setTela('cadastros')}>
             Receitas e alimentos
           </button>
@@ -231,6 +271,10 @@ export default function Dieta({ avisar }) {
           {!metas && ' · defina o perfil para ver as metas'}
         </p>
       </section>
+
+      {ajusteLigado && <PainelPeso data={data} hoje={hoje} ajuste={ajuste} perfil={perfil.perfil} metas={metas} aoAceitar={aceitarAjuste} avisar={avisar} />}
+
+      <PlanoDoDia plano={plano} diaDeTreino={diaDeTreino} refeicoesDoDia={refeicoes.map((r) => r.nome)} aoRegistrar={registrarPlanejada} />
 
       {refeicoes.length === 0 && (
         <section className="painel dieta-vazio">

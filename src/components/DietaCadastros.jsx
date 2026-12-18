@@ -36,7 +36,9 @@ export function PerfilMetas({ perfil, aoSalvar, aoCancelar }) {
     ritmo_pct: perfil?.ritmo_pct != null ? Number(perfil.ritmo_pct) : 0,
     proteina_g_kg: perfil?.proteina_g_kg != null ? Number(perfil.proteina_g_kg) : 1.8,
     gordura_pct: perfil?.gordura_pct ?? 27,
-    meta_kcal_manual: perfil?.meta_kcal_manual != null ? String(perfil.meta_kcal_manual) : ''
+    meta_kcal_manual: perfil?.meta_kcal_manual != null ? String(perfil.meta_kcal_manual) : '',
+    ajuste_semanal: perfil?.ajuste_semanal ?? false,
+    meta_kcal_ajustada: perfil?.meta_kcal_ajustada ?? null
   }))
   const [salvando, setSalvando] = useState(false)
   const mudar = (campo) => (v) => setP((x) => ({ ...x, [campo]: v }))
@@ -129,6 +131,16 @@ export function PerfilMetas({ perfil, aoSalvar, aoCancelar }) {
         </label>
         <CampoNumero rotulo="META DE CALORIAS MANUAL" sufixo="kcal (opcional)" valor={p.meta_kcal_manual} aoMudar={mudar('meta_kcal_manual')} />
       </div>
+      <label className="dia-completo perfil-ajuste">
+        <input type="checkbox" checked={p.ajuste_semanal} onChange={(e) => mudar('ajuste_semanal')(e.target.checked)} />
+        <span>
+          <strong>Ajuste semanal pelo peso</strong>
+          <span className="texto-fraco">
+            {' '}
+            · precisa de balança: você se pesa de manhã (de preferência 3 ou mais vezes por semana) e marca os dias em que registrou tudo. Toda segunda o app compara o que você comeu com a tendência do peso e propõe a nova meta. Sem balança, deixe desligado e vale a meta acima.
+          </span>
+        </span>
+      </label>
       {metas ? (
         <div className="perfil-resultado" aria-live="polite">
           <p>
@@ -136,7 +148,7 @@ export function PerfilMetas({ perfil, aoSalvar, aoCancelar }) {
             {p.objetivo !== 'manter' && <> · ritmo ≈ {formatarNumero(metas.ritmoKg, 2)} kg por semana</>}
           </p>
           <p className="perfil-metas-linha">
-            Meta: <strong>{formatarNumero(metas.kcal)} kcal</strong> · proteína <strong>{formatarNumero(metas.proteina_g)} g</strong> · carboidrato <strong>{formatarNumero(metas.carboidrato_g)} g</strong> · gordura{' '}
+            Meta{metas.origem === 'ajuste' ? ' (do ajuste semanal)' : metas.origem === 'manual' ? ' (manual)' : ''}: <strong>{formatarNumero(metas.kcal)} kcal</strong> · proteína <strong>{formatarNumero(metas.proteina_g)} g</strong> · carboidrato <strong>{formatarNumero(metas.carboidrato_g)} g</strong> · gordura{' '}
             <strong>{formatarNumero(metas.lipidios_g)} g</strong>
           </p>
           {metas.avisos.map((a) => (

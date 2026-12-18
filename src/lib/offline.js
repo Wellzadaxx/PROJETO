@@ -92,7 +92,14 @@ const EXECUTORES = {
   receita_salvar: ({ linha }) => supabase.from('receitas').upsert(linha, { onConflict: 'id' }),
   receita_apagar: ({ id }) => supabase.from('receitas').delete().eq('id', id),
   refeicao_salva_salvar: ({ linha }) => supabase.from('refeicoes_salvas').upsert(linha, { onConflict: 'id' }),
-  refeicao_salva_apagar: ({ id }) => supabase.from('refeicoes_salvas').delete().eq('id', id)
+  refeicao_salva_apagar: ({ id }) => supabase.from('refeicoes_salvas').delete().eq('id', id),
+  plano_salvar: ({ linha }) => supabase.from('planos_alimentares').upsert(linha, { onConflict: 'id' }),
+  plano_apagar: ({ id }) => supabase.from('planos_alimentares').delete().eq('id', id),
+  pesagem_salvar: ({ linha }) => supabase.from('pesagens').upsert(linha, { onConflict: 'user_id,data' }),
+  pesagem_apagar: ({ data }) => supabase.from('pesagens').delete().eq('data', data),
+  dia_completo_salvar: ({ data }) => supabase.from('dieta_dias').upsert({ data, completo: true }, { onConflict: 'user_id,data' }),
+  dia_completo_apagar: ({ data }) => supabase.from('dieta_dias').delete().eq('data', data),
+  ajuste_salvar: ({ linha }) => supabase.from('dieta_ajustes').upsert(linha, { onConflict: 'user_id,semana' })
 }
 
 async function rodar(tipo, args) {

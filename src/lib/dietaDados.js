@@ -56,7 +56,7 @@ export function usePerfilDieta() {
   useEffect(() => {
     supabase
       .from('dieta_perfil')
-      .select('sexo, idade, altura_cm, peso_kg, atividade, objetivo, ritmo_pct, proteina_g_kg, gordura_pct, meta_kcal_manual')
+      .select('sexo, idade, altura_cm, peso_kg, atividade, objetivo, ritmo_pct, proteina_g_kg, gordura_pct, meta_kcal_manual, ajuste_semanal, meta_kcal_ajustada')
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) return setEstado((e) => ({ ...e, carregando: false }))
@@ -231,4 +231,80 @@ export function buscarProprios(itens, texto) {
     const alvo = normalizar(`${i.nome} ${i.detalhe ?? ''}`)
     return termos.every((t) => alvo.includes(t))
   })
+}
+
+// ---- Fase 5: planos alimentares, pesagens, dias completos e ajuste semanal ----
+export const usePlanos = () => useListaUsuario('planos_alimentares', 'dieta-planos', 'id, nome, dias, refeicoes', 'nome', 'plano_salvar', 'plano_apagar')
+
+// Dias da semana com treino na rotina ativa (0 = domingo)
+export function useDiasDeTreino() {
+  const [dias, setDias] = useState(() => lerCache('dias-treino', []))
+  useEffect(() => {
+    supabase
+      .from('rotina_dias')
+      .select('dias_semana, rotinas!inner(ativa)')
+      .eq('rotinas.ativa', true)
+      .then(({ data, error }) => {
+        if (error) return
+        const lista = [...new Set(data.flatMap((d) => d.dias_semana))]
+        setDias(lista)
+        gravarCache('dias-treino', lista)
+      })
+  }, [])
+  return dias
+}
+
+// Pesagens, dias completos, totais por dia e decisões do ajuste (só carrega com o ajuste ligado)
+export function useAjusteSemanal(ligado, hoje) {
+  const [estado, setEstado] = useState(() => lerCache('dieta-ajuste', { pesagens: [], completos: [], totais: [], decisoes: [] }))
+  const carregar = useCallback(async () => {
+    if (!ligado) return
+    const de = somarDias(hoje, -120)
+    const [p, c, t, d] = await Promise.all([
+      supabase.from('pesagens').select('data, peso_kg').gte('data', de).order('data'),
+      supabase.from('dieta_dias').select('data').gte('data', somarDias(hoje, -60)).eq('completo', true),
+      supabase.rpc('dieta_totais_dias', { p_de: somarDias(hoje, -60), p_ate: hoje }),
+      supabase.from('dieta_ajustes').select('semana, decisao, meta_proposta, gasto_real').order('semana', { ascending: false }).limit(12)
+    ])
+    if (p.error || c.error || t.error || d.error) return
+    const novo = { pesagens: p.data, completos: c.data.map((x) => x.data), totais: t.data, decisoes: d.data }
+    setEstado(novo)
+    gravarCache('dieta-ajuste', novo)
+  }, [ligado, hoje])
+  useEffect(() => {
+    carregar()
+  }, [carregar])
+  const mudar = (fn) =>
+    setEstado((e) => {
+      const novo = fn(e)
+      gravarCache('dieta-ajuste', novo)
+      return novo
+    })
+  const acoes = {
+    pesar: async (data, peso_kg) => {
+      await executar('pesagem_salvar', { linha: { data, peso_kg } })
+      mudar((e) => ({ ...e, pesagens: [...e.pesagens.filter((x) => x.data !== data), { data, peso_kg }].sort((a, b) => a.data.localeCompare(b.data)) }))
+    },
+    apagarPesagem: async (data) => {
+      await executar('pesagem_apagar', { data })
+      mudar((e) => ({ ...e, pesagens: e.pesagens.filter((x) => x.data !== data) }))
+    },
+    marcarCompleto: async (data, completo) => {
+      const aplicar = (sim) => mudar((e) => ({ ...e, completos: sim ? [...new Set([...e.completos, data])] : e.completos.filter((x) => x !== data) }))
+      aplicar(completo)
+      try {
+        await executar(completo ? 'dia_completo_salvar' : 'dia_completo_apagar', { data })
+      } catch (er) {
+        aplicar(!completo)
+        throw er
+      }
+    },
+    decidir: async (linha) => {
+      await executar('ajuste_salvar', { linha })
+      mudar((e) => ({ ...e, decisoes: [linha, ...e.decisoes.filter((x) => x.semana !== linha.semana)] }))
+    },
+    // Total do dia atualizado na hora (o diário muda sem recarregar)
+    atualizarTotal: (data, kcal) => mudar((e) => ({ ...e, totais: [...e.totais.filter((x) => x.data !== data), { data, kcal }] }))
+  }
+  return { ...estado, carregar, acoes }
 }

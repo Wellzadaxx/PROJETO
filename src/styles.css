@@ -1522,3 +1522,30 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
 .resultados-alimentos { list-style: none; padding: 0; margin: 0; }
 .resultado-alimento { display: grid; gap: 2px; width: 100%; padding: 9px 10px; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
 .resultado-alimento:hover, .resultado-alimento:focus-visible { background: rgba(224, 194, 122, 0.08); }
+
+/* ---- Academia Fase 5: plano alimentar, peso e ajuste ---- */
+.editor-plano { display: grid; gap: 12px; }
+.plano-totais { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; margin: 6px 0; }
+.plano-refeicao .refeicao-topo { align-items: center; }
+.plano-refeicao-nome { flex: 1 1 180px; font-family: var(--fonte-pixel); font-size: 1.05rem; color: var(--ouro); background: transparent; border: none; border-bottom: 1px dashed var(--borda-forte); padding: 2px 0; }
+.plano-itens { display: grid; gap: 4px; margin-bottom: 6px; }
+.plano-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px 12px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--borda); }
+.plano-item-nome { overflow-wrap: anywhere; }
+.plano-item input[type='text'] { max-width: 80px; }
+.plano-item-ajustavel { display: flex; align-items: center; gap: 4px; font-size: 0.9rem; cursor: pointer; }
+.plano-dia-refeicoes { display: grid; gap: 4px; }
+.plano-dia-refeicao { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 5px 0; border-bottom: 1px dashed var(--borda); }
+.peso-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; }
+.peso-linha .linha-campos { flex: 1 1 280px; align-items: flex-end; }
+.dia-completo { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.dia-completo input { margin-top: 4px; }
+.perfil-ajuste { padding: 8px 10px; border: 1px dashed var(--borda-forte); }
+.ajuste-semana { margin-top: 8px; padding: 8px 12px; border-left: 3px solid var(--azul-texto); background: rgba(80, 120, 180, 0.08); }
+.ajuste-semana p { margin: 4px 0; }
+@media (max-width: 860px) {
+  .plano-item { grid-template-columns: 1fr auto auto; }
+  .plano-item-nome { grid-column: 1 / -1; }
+}
+.plano-item input[type='text'], .receita-item input[type='text'] { padding: 6px 8px; background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); font: inherit; }
+.plano-item input[type='text']:focus, .receita-item input[type='text']:focus { outline: none; border-color: var(--ouro); }
+.peso-legenda { margin: 2px 0 0; font-size: 0.88rem; }

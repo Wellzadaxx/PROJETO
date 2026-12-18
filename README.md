@@ -335,3 +335,12 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - Cada registro guarda os nutrientes calculados na hora, então o total do dia não muda se um alimento for editado depois. Funciona sem internet (fila de sincronização).
 - Banco: `dieta_perfil`, `dieta_registros`, `alimentos_usuario`, `receitas`, `refeicoes_salvas`, todas com RLS por usuário.
 - Testes: `teste_dieta.mjs` (metas, rótulo, receitas, código de barras) e `e2e_academia_f4.py` (um dia inteiro registrado, totais conferidos com a base, câmera simulada lendo um código de barras).
+
+## Academia – Fase 5: plano alimentar e ajuste semanal
+
+- **Plano alimentar:** refeições com os alimentos de costume (base, seus alimentos e receitas). O app soma e mostra a diferença para as metas. Dá para ter um plano para dias de treino e outro para descanso; o diário usa o do dia (dia de treino = dia da semana com treino na rotina ativa).
+- **Ajustar quantidades:** mexe só nos itens marcados como ajustáveis até bater calorias e proteína, mudando o mínimo possível em cada um (mínimos quadrados com as duas metas), no máximo 3× a quantidade original, e arredonda para 10 g ou meia medida caseira.
+- **Comi como planejado:** registra a refeição do plano inteira no diário; se trocou algo, você edita só aquele item.
+- **Pesagens e ajuste semanal (desligado por padrão, precisa de balança):** peso de tendência (média móvel de 10% por dia), dias marcados como "registrei tudo", gasto real = média das calorias dos dias completos − (variação da tendência × 7.700) ÷ 14. Toda semana o app propõe a nova meta, mudando no máximo 150 kcal e nunca abaixo do gasto em repouso; você aceita ou mantém.
+- Banco: `planos_alimentares`, `pesagens`, `dieta_dias`, `dieta_ajustes`, colunas `ajuste_semanal` e `meta_kcal_ajustada` em `dieta_perfil`, função `dieta_totais_dias`.
+- Testes: `teste_plano.mjs` (Ajustar quantidades com a conta à mão e ajuste semanal conferido com uma conta independente em Python) e `e2e_academia_f5.py`.

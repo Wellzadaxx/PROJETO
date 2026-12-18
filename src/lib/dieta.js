@@ -64,7 +64,8 @@ export function calcularMetas(p) {
     avisos.push('O ritmo escolhido levaria a meta abaixo do seu gasto em repouso; a meta ficou no gasto em repouso.')
   }
   const manual = p.meta_kcal_manual != null && p.meta_kcal_manual !== ''
-  const kcal = manual ? Number(p.meta_kcal_manual) : r10(proposta)
+  const ajustada = !manual && p.ajuste_semanal && p.meta_kcal_ajustada != null
+  const kcal = manual ? Number(p.meta_kcal_manual) : ajustada ? Number(p.meta_kcal_ajustada) : r10(proposta)
   if (manual && kcal < repouso) avisos.push(`A meta que você digitou está abaixo do seu gasto em repouso estimado (${r10(repouso)} kcal).`)
   const proteina = arred(Number(p.proteina_g_kg) * peso, 0)
   const gordura = arred((kcal * Number(p.gordura_pct)) / 100 / 9, 0)
@@ -73,7 +74,7 @@ export function calcularMetas(p) {
     avisos.push('Proteína e gordura já passam da meta de calorias: aumente a meta ou reduza a gordura.')
     carbo = 0
   }
-  return { repouso: r10(repouso), gasto: r10(gasto), ritmoKg: arred(ritmoKg, 2), proposta: r10(proposta), kcal, proteina_g: proteina, lipidios_g: gordura, carboidrato_g: carbo, avisos, manual }
+  return { repouso: r10(repouso), gasto: r10(gasto), ritmoKg: arred(ritmoKg, 2), proposta: r10(proposta), kcal, proteina_g: proteina, lipidios_g: gordura, carboidrato_g: carbo, avisos, manual, ajustada, origem: manual ? 'manual' : ajustada ? 'ajuste' : 'formula' }
 }
 
 // Nutrientes de uma quantidade (valores por 100 g)
