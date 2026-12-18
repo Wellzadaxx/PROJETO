@@ -28,9 +28,17 @@ export function padraoDoExercicio(ex) {
   return { reps_min: 8, reps_max: 12, descanso_s: 75 }
 }
 
+// Guardado com nome próprio: "rotina" é a chave do Acampamento (missões diárias) e as duas se misturavam
+const CACHE_ROTINA = 'rotina-treino'
+const rotinaGuardada = () => {
+  const r = lerCache(CACHE_ROTINA, undefined)
+  if (r === undefined) return undefined
+  return r && Array.isArray(r.dias) ? r : null
+}
+
 export function useRotina() {
-  const [rotina, setRotina] = useState(() => lerCache('rotina', null))
-  const [carregando, setCarregando] = useState(() => lerCache('rotina', undefined) === undefined)
+  const [rotina, setRotina] = useState(() => rotinaGuardada() ?? null)
+  const [carregando, setCarregando] = useState(() => rotinaGuardada() === undefined)
   const [erro, setErro] = useState(null)
 
   const carregar = useCallback(async () => {
@@ -43,7 +51,7 @@ export function useRotina() {
     const r = ordenar(data)
     setErro(null)
     setRotina(r)
-    gravarCache('rotina', r)
+    gravarCache(CACHE_ROTINA, r)
   }, [])
 
   useEffect(() => {

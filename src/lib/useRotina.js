@@ -6,7 +6,9 @@ import { ehErroDeRede, gravarCache, lerCache } from './offline.js'
 
 // Dados do Acampamento: missões de amanhã e Missões Diárias (recorrências).
 export function useRotina() {
-  const cache = lerCache('rotina')
+  // Só aceita o formato do Acampamento (a versão antiga da Academia gravava a rotina de treino nesta chave)
+  const guardado = lerCache('rotina')
+  const cache = guardado && Array.isArray(guardado.recorrencias) ? guardado : null
   const [missoesAmanha, setMissoesAmanha] = useState(cache?.amanha === amanhaISO() ? cache.missoesAmanha : [])
   const [recorrencias, setRecorrencias] = useState(cache?.recorrencias ?? [])
   const [carregando, setCarregando] = useState(!cache)
