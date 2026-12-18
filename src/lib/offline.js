@@ -83,7 +83,16 @@ const EXECUTORES = {
   treino_concluir: ({ id }) => supabase.rpc('concluir_treino', { p_treino: id }),
   treino_descartar: ({ id }) => supabase.from('treinos').delete().eq('id', id),
   exercicio_pref_salvar: ({ linha }) => supabase.from('exercicio_preferencias').upsert(linha, { onConflict: 'user_id,exercicio_id' }),
-  academia_pref_salvar: ({ linha }) => supabase.from('academia_preferencias').upsert(linha, { onConflict: 'user_id' })
+  academia_pref_salvar: ({ linha }) => supabase.from('academia_preferencias').upsert(linha, { onConflict: 'user_id' }),
+  dieta_registros_salvar: ({ linhas }) => supabase.from('dieta_registros').upsert(linhas, { onConflict: 'id' }),
+  dieta_registro_apagar: ({ id }) => supabase.from('dieta_registros').delete().eq('id', id),
+  dieta_perfil_salvar: ({ linha }) => supabase.from('dieta_perfil').upsert(linha, { onConflict: 'user_id' }),
+  alimento_usuario_salvar: ({ linha }) => supabase.from('alimentos_usuario').upsert(linha, { onConflict: 'id' }),
+  alimento_usuario_apagar: ({ id }) => supabase.from('alimentos_usuario').delete().eq('id', id),
+  receita_salvar: ({ linha }) => supabase.from('receitas').upsert(linha, { onConflict: 'id' }),
+  receita_apagar: ({ id }) => supabase.from('receitas').delete().eq('id', id),
+  refeicao_salva_salvar: ({ linha }) => supabase.from('refeicoes_salvas').upsert(linha, { onConflict: 'id' }),
+  refeicao_salva_apagar: ({ id }) => supabase.from('refeicoes_salvas').delete().eq('id', id)
 }
 
 async function rodar(tipo, args) {

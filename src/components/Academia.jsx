@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import Treino from './Treino.jsx'
+import Dieta from './Dieta.jsx'
 import {
   EQUIPAMENTOS,
   FONTES,
@@ -15,29 +16,6 @@ import {
 } from '../lib/academia.js'
 
 const SUGESTOES_BUSCA = ['arroz', 'frango grelhado', 'ovo', 'whey', 'pasta de amendoim', 'banana', 'aveia', 'iogurte grego']
-
-function EmBreve({ titulo, fase, itens, aoAbrir }) {
-  return (
-    <section className="painel academia-em-breve">
-      <h2 className="painel-titulo">{titulo}</h2>
-      <p className="texto-suave">Chega na {fase}. O que vai ter aqui:</p>
-      <ul className="lista-simples">
-        {itens.map((i) => (
-          <li key={i}>{i}</li>
-        ))}
-      </ul>
-      {aoAbrir && (
-        <div className="academia-em-breve-botoes">
-          {aoAbrir.map(([rotulo, fn]) => (
-            <button key={rotulo} type="button" className="botao botao-contorno botao-pequeno" onClick={fn}>
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
 
 function Macros({ a, gramas = 100 }) {
   const n = nutrientesPara(a, gramas)
@@ -259,18 +237,10 @@ function BibliotecaExercicios() {
   )
 }
 
-// Aba Academia: Treino e Dieta chegam nas próximas fases; a base de alimentos e a biblioteca já funcionam
-export default function Academia({ parte, aoMudarParte, avisar, aoTreinoConcluido }) {
+// Aba Academia: Treino, Dieta, base de alimentos e biblioteca de exercícios
+export default function Academia({ parte, avisar, aoTreinoConcluido }) {
   if (parte === 'alimentos') return <BuscaAlimentos />
   if (parte === 'exercicios') return <BibliotecaExercicios />
-  if (parte === 'dieta')
-    return (
-      <EmBreve
-        titulo="DIETA"
-        fase="Fase 4"
-        itens={['Metas de calorias e proteína pelo seu perfil', 'Registro do dia em gramas ou medidas caseiras', 'Refeições salvas, receitas e leitura do código de barras', 'Depois (Fase 5): plano alimentar e ajuste semanal pelo peso']}
-        aoAbrir={[['Ver a base de alimentos', () => aoMudarParte('alimentos')]]}
-      />
-    )
+  if (parte === 'dieta') return <Dieta avisar={avisar} />
   return <Treino avisar={avisar} aoTreinoConcluido={aoTreinoConcluido} />
 }

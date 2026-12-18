@@ -1458,3 +1458,67 @@ body.corpo-captura { overflow: hidden; background: var(--fundo); }
   .serie-musculo { grid-template-columns: 92px 1fr 56px; gap: 8px; }
   .rascunho-exercicio-campos select { max-width: 150px; }
 }
+
+/* ---- Academia Fase 4: dieta ---- */
+.dieta { display: grid; gap: 12px; }
+.dieta-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.dieta-dias { display: flex; align-items: center; gap: 8px; }
+.dieta-dia-nome { font-family: var(--fonte-pixel); font-size: 1.15rem; min-width: 92px; text-align: center; text-transform: capitalize; }
+.dieta-resumo { display: grid; gap: 10px; }
+.dieta-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.barra-meta { display: grid; gap: 3px; }
+.barra-meta-topo { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.barra-meta-nome { font-family: var(--fonte-pixel); color: var(--ouro); letter-spacing: 0.04em; }
+.barra-meta-trilho { height: 12px; border: 1px solid var(--borda); background: var(--fundo); }
+.barra-meta-trilho span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--ouro) 0 8px, var(--ouro-escuro) 8px 10px); }
+.barra-meta-passou .barra-meta-trilho span { background: repeating-linear-gradient(90deg, #c0704a 0 8px, #8a4a30 8px 10px); }
+.barra-meta-dif { font-size: 0.88rem; }
+.dieta-extras { margin: 0; }
+.refeicao-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.refeicao-nome { font-family: var(--fonte-pixel); font-size: 1.1rem; color: var(--ouro); margin: 0; }
+.refeicao-itens { margin-bottom: 8px; }
+.registro-item { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--borda); }
+.registro-item-principal { display: grid; gap: 1px; min-width: 0; }
+.registro-item-nome { overflow-wrap: anywhere; }
+.registro-item-numeros { display: grid; justify-items: end; gap: 1px; text-align: right; font-size: 0.92rem; }
+.registro-item-botoes { display: flex; gap: 4px; }
+.registro-editar { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 8px; }
+.registro-editar .campo { margin: 0; max-width: 180px; }
+.dieta-rodape { justify-content: center; }
+.dieta-adicionar { display: grid; gap: 12px; }
+.adicionar-atalhos { margin: 8px 0; }
+.adicionar-bloco { margin-top: 10px; }
+.adicionar-bloco .rotulo { margin: 0 0 6px; }
+.resultado-alimento-nome .etiqueta { margin-left: 6px; }
+.quantidade-nutrientes { margin: 8px 0 0; font-size: 1.02rem; }
+.campo-largo { flex: 1 1 260px; }
+.perfil-grade { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; }
+.perfil-grade > * { flex: 1 1 160px; margin-bottom: 0; }
+.perfil-metas, .rotulo-form, .editor-receita { display: grid; gap: 10px; }
+.perfil-resultado { padding: 8px 12px; border-left: 3px solid var(--ouro); background: rgba(224, 194, 122, 0.06); }
+.perfil-resultado p { margin: 2px 0; }
+.perfil-metas-linha strong { color: var(--ouro-claro); }
+.campo-numero-linha { display: flex; align-items: center; gap: 6px; }
+.campo-numero-linha input { width: 100%; min-width: 60px; max-width: 140px; }
+.rotulo-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 14px; }
+.rotulo-grade .campo { margin: 0; }
+.receita-itens { display: grid; gap: 4px; }
+.receita-item { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.receita-item input { max-width: 90px; }
+.resultados-compactos { max-height: 280px; overflow-y: auto; }
+.receita-total { margin: 4px 0 0; }
+.leitor-video { position: relative; width: 100%; max-width: 480px; aspect-ratio: 4 / 3; background: #000; border: 1px solid var(--borda-forte); overflow: hidden; }
+.leitor-video video { width: 100%; height: 100%; object-fit: cover; }
+.leitor-mira { position: absolute; left: 12%; right: 12%; top: 38%; bottom: 38%; border: 2px solid var(--ouro); box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
+.cadastros-lista { display: grid; gap: 4px; }
+.cadastro-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 6px 0; border-bottom: 1px dashed var(--borda); }
+.dieta-cadastros { display: grid; gap: 12px; }
+@media (max-width: 860px) {
+  .dieta-macros { grid-template-columns: 1fr; gap: 8px; }
+  .registro-item { grid-template-columns: 1fr auto; }
+  .registro-item-botoes { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; }
+  .registro-item-numeros { grid-column: 1; justify-items: start; text-align: left; }
+}
+.resultados-alimentos { list-style: none; padding: 0; margin: 0; }
+.resultado-alimento { display: grid; gap: 2px; width: 100%; padding: 9px 10px; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.resultado-alimento:hover, .resultado-alimento:focus-visible { background: rgba(224, 194, 122, 0.08); }

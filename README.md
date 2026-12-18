@@ -323,3 +323,15 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Gráficos:** séries por músculo na semana (feitas e planejadas, meta de 10) e evolução de carga máxima e 1RM estimado por exercício.
 - Banco: `academia_preferencias`, `exercicio_preferencias`, colunas `metodo`, `inicio_ciclo`, `deload_*`, `treinos.deload`; funções `evolucao_treinos` e `criar_rotina_completa`.
 - Testes: `scripts/teste_progressao.mjs` (inclui o exemplo do supino do plano), `scripts/teste_montar.mjs` (750 combinações do assistente) e `scripts/e2e_academia_f3.py`.
+
+## Academia – Fase 4: dieta (metas e registro)
+
+- **Perfil e metas:** sexo, idade, altura, peso, nível de atividade e objetivo. Gasto em repouso pela fórmula de Mifflin–St Jeor × fator de atividade; perder (padrão 0,5% do peso por semana, no máximo 1%), manter ou ganhar (padrão 0,25%), com 7.700 kcal por kg. Proteína 1,8 g/kg (1,4 a 2,2), gordura 27% das calorias, carboidrato com o resto. A meta nunca fica abaixo do gasto em repouso; uma meta manual abaixo dele mostra aviso.
+- **Diário do dia:** refeições com nomes livres, totais do dia e de cada refeição contra a meta ("faltam 32 g de proteína"), navegação entre dias e "Copiar o dia anterior".
+- **Registrar:** busca na base (TACO, USDA, produtos com marca), nos seus alimentos e nas suas receitas, sem acento e em qualquer ordem; quantidade em gramas ou em medida caseira; recentes e os mais usados primeiro; refeições salvas registradas de uma vez.
+- **Alimentos próprios pelo rótulo:** você copia a porção do rótulo e o app guarda por 100 g, com conferência das calorias pelos macros.
+- **Código de barras:** lê pela câmera (leitor do navegador ou ZXing, carregado só na hora) ou digitado; procura na base, nos seus alimentos e no Open Food Facts, que preenche o rótulo para você conferir.
+- **Receitas:** ingredientes crus, porções e peso pronto (opcional); o app soma e divide por porção.
+- Cada registro guarda os nutrientes calculados na hora, então o total do dia não muda se um alimento for editado depois. Funciona sem internet (fila de sincronização).
+- Banco: `dieta_perfil`, `dieta_registros`, `alimentos_usuario`, `receitas`, `refeicoes_salvas`, todas com RLS por usuário.
+- Testes: `teste_dieta.mjs` (metas, rótulo, receitas, código de barras) e `e2e_academia_f4.py` (um dia inteiro registrado, totais conferidos com a base, câmera simulada lendo um código de barras).

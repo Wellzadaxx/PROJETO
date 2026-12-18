@@ -100,7 +100,7 @@ export function useExercicios() {
 
 // Busca: todas as palavras precisam aparecer; começo de palavra vale mais, e o nome começar pela
 // primeira palavra vale mais ainda. Alimentos sem marca vêm antes, a menos que a busca cite a marca.
-export function buscarAlimentos(alimentos, texto, { fonte = 'todos', limite = 60 } = {}) {
+export function buscarAlimentos(alimentos, texto, { fonte = 'todos', limite = 60, bonus = null } = {}) {
   const termos = normalizar(texto).split(' ').filter(Boolean)
   if (!termos.length) return []
   const res = []
@@ -127,6 +127,7 @@ export function buscarAlimentos(alimentos, texto, { fonte = 'todos', limite = 60
     if (citaMarca) pontos += 3
     if (a.kcal == null) pontos -= 5
     pontos -= a._nome.length / 60
+    if (bonus) pontos += bonus(a)
     res.push([pontos, a])
   }
   res.sort((x, y) => y[0] - x[0])
