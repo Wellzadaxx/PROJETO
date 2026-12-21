@@ -93,7 +93,8 @@ export function useBaseAlimentos() {
 const carregarExercicios = () => lerTudo('exercicios', 'id,nome,musculo,secundarios,equipamento,tipo,salto_kg,dica', 'nome')
 
 export function useExercicios() {
-  const r = useReferencia('academia-exercicios', carregarExercicios)
+  // O número no nome muda quando a biblioteca ganha exercícios novos, para os aparelhos buscarem a lista de novo
+  const r = useReferencia('academia-exercicios-137', carregarExercicios)
   const exercicios = useMemo(() => (r.dados ?? []).map((e) => ({ ...e, _busca: normalizar(`${e.nome} ${e.musculo} ${e.secundarios.join(' ')} ${e.equipamento}`) })), [r.dados])
   return { ...r, exercicios }
 }

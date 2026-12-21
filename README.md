@@ -297,7 +297,7 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
   - 35 genéricos da USDA SR28 (whey, pastas de oleaginosas, macarrão cozido, tilápia, quinoa…);
   - 432 produtos com marca vendidos no Brasil, do Open Food Facts (licença ODbL), filtrados por macros completos e coerentes.
   - A busca ignora acentos e a ordem das palavras, põe os alimentos sem marca primeiro e mostra calorias e macros por 100 g, por medida caseira ou pela porção do rótulo. A base fica guardada no aparelho (renova a cada 7 dias), então a busca funciona sem internet.
-- **Exercícios**: 84 exercícios (`exercicios`) com músculo principal e secundários, equipamento, tipo (composto ou isolado), salto de peso padrão e uma dica de execução, com busca e filtros por músculo e equipamento.
+- **Exercícios**: 137 exercícios (`exercicios`, 33 de polia e 40 de máquina) com músculo principal e secundários, equipamento, tipo (composto ou isolado), salto de peso padrão e uma dica de execução, com busca e filtros por músculo e equipamento.
 - As três tabelas são só de leitura para quem está logado.
 
 ## Academia – Fase 2: treino (montar e registrar)
