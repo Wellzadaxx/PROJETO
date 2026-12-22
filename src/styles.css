@@ -642,7 +642,7 @@ body.corpo-widget { overflow: hidden; background: var(--fundo); }
 /* molduras (ficam atrás de tudo; só a borda e o título respondem ao clique) */
 .el-moldura { --cor-forma: #c9a45c; pointer-events: none; border: 2px dashed color-mix(in srgb, var(--cor-forma) 75%, transparent); background: color-mix(in srgb, var(--cor-forma) 4%, transparent); }
 .el-moldura > * { pointer-events: auto; }
-.moldura-titulo { position: absolute; left: -2px; bottom: 100%; margin-bottom: 6px; max-width: 100%; font-family: var(--fonte-titulo); font-size: 30px; line-height: 1.05; color: var(--cor-forma); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: move; }
+.moldura-titulo { position: absolute; left: -2px; bottom: 100%; margin-bottom: 6px; max-width: 100%; font-family: var(--fonte-pixel); font-size: 32px; letter-spacing: 1px; line-height: 1; color: var(--cor-forma); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: move; }
 .moldura-titulo .el-edicao { font: inherit; color: inherit; white-space: nowrap; min-width: 200px; }
 .moldura-borda { position: absolute; cursor: move; }
 .moldura-borda-n { left: -8px; right: -8px; top: -8px; height: 14px; }
