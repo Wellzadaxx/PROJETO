@@ -26,6 +26,7 @@ import {
 import { SelectPixel } from './SelectPixel.jsx'
 import Referencias, { CHAVE_COMPARTILHADO, CartaoReferencia, DialogoReferencia } from './Referencias.jsx'
 import Projetos, { CartaoProjeto, DialogoFechou, DialogoProjeto } from './Projetos.jsx'
+import PublicarPortfolio from './PublicarPortfolio.jsx'
 import { conceitoParaConverter } from '../lib/contratosRegras.js'
 import { dataHoraCurta, hojeISO, isoParaCampoDataHora, nomeDoDia, somarDias } from '../lib/tempo.js'
 
@@ -44,7 +45,8 @@ function haQuanto(iso) {
 }
 
 export default function Contratos({ parte = 'empresas', avisar, aoAbrirMural }) {
-  const { ramos, empresas, registros, referencias, projetos, carregando, erro, acoes: acoesBase } = useContratos()
+  const { ramos, empresas, registros, referencias, projetos, portfolio, carregando, erro, acoes: acoesBase } = useContratos()
+  const [publicando, setPublicando] = useState(null) // id do projeto sendo publicado no portfólio
   const [projeto, setProjeto] = useState(null) // projeto aberto (ou dados iniciais de um novo)
   const [fechou, setFechou] = useState(null) // empresa que acabou de ir para "Fechado"
   // Mudar a etapa para "Fechado" (na ficha, no funil ou pelo histórico) oferece transformar o conceito em cliente
@@ -153,7 +155,7 @@ export default function Contratos({ parte = 'empresas', avisar, aoAbrirMural }) 
       )}
 
       {parte === 'projetos' ? (
-        <Projetos projetos={projetos} empresas={empresas} ramos={ramos} aoNovo={(d) => setProjeto(d)} aoAbrir={(p) => setProjeto(p)} />
+        <Projetos projetos={projetos} portfolio={portfolio} empresas={empresas} ramos={ramos} aoNovo={(d) => setProjeto(d)} aoAbrir={(p) => setProjeto(p)} />
       ) : parte === 'referencias' ? (
         <Referencias referencias={referencias} ramos={ramos} empresas={empresas} aoNova={(dados) => setReferencia(dados)} aoEditar={(r) => setReferencia(r)} />
       ) : parte === 'funil' ? (
@@ -279,6 +281,11 @@ export default function Contratos({ parte = 'empresas', avisar, aoAbrirMural }) 
         <DialogoProjeto
           key={projeto.id ?? 'novo'}
           inicial={projetos.find((p) => p.id === projeto.id) ?? projeto}
+          item={projeto.id ? portfolio.find((x) => x.projeto_id === projeto.id) : null}
+          aoPublicar={(id) => {
+            setProjeto(null)
+            setPublicando(id)
+          }}
           empresas={empresas}
           ramos={ramos}
           acoes={acoes}
@@ -287,6 +294,21 @@ export default function Contratos({ parte = 'empresas', avisar, aoAbrirMural }) 
           aoFechar={() => setProjeto(null)}
         />
       )}
+      {publicando && projetos.some((p) => p.id === publicando) && (() => {
+        const pr = projetos.find((p) => p.id === publicando)
+        return (
+          <PublicarPortfolio
+            projeto={pr}
+            item={portfolio.find((x) => x.projeto_id === pr.id)}
+            empresa={empresas.find((e) => e.id === pr.empresa_id)}
+            ramo={ramos.find((r) => r.id === pr.ramo_id)}
+            acoes={acoes}
+            tentar={tentar}
+            avisar={avisar}
+            aoFechar={() => setPublicando(null)}
+          />
+        )
+      })()}
       {fechou && !projeto && empresas.some((e) => e.id === fechou) && (
         <DialogoFechou
           empresa={empresas.find((e) => e.id === fechou)}

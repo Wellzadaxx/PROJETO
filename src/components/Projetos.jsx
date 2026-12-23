@@ -6,7 +6,7 @@ import { nomeDoDia } from '../lib/tempo.js'
 const CLASSE_STATUS = { rascunho: '', construcao: 'etapa-azul', enviado: 'etapa-ouro', aprovado: 'etapa-verde', no_ar: 'etapa-fechado' }
 
 // Cartão do projeto (os valores ficam só dentro da ficha do projeto)
-export function CartaoProjeto({ projeto, empresa, ramo, aoAbrir }) {
+export function CartaoProjeto({ projeto, empresa, ramo, item, aoAbrir }) {
   const link = projeto.link_no_ar || projeto.link_demo
   return (
     <li className="projeto-cartao" style={{ '--cor-ramo': ramo ? corDoRamo(ramo.cor) : 'var(--borda-forte)' }}>
@@ -14,6 +14,7 @@ export function CartaoProjeto({ projeto, empresa, ramo, aoAbrir }) {
         <span className="projeto-topo">
           <span className={`etiqueta ${projeto.tipo === 'cliente' ? 'etiqueta-ouro' : 'etiqueta-azul'}`}>{nomeTipo(projeto.tipo)}</span>
           <span className={`etiqueta etiqueta-etapa ${CLASSE_STATUS[projeto.status] ?? ''}`}>{nomeStatus(projeto.status)}</span>
+          {item?.publicado && <span className="etiqueta etiqueta-verde">No portfólio</span>}
         </span>
         <span className="empresa-nome">{projeto.nome}</span>
         <span className="texto-fraco empresa-detalhe">{[empresa?.nome, ramo?.nome].filter(Boolean).join(' · ') || 'Sem empresa'}</span>
@@ -24,7 +25,7 @@ export function CartaoProjeto({ projeto, empresa, ramo, aoAbrir }) {
 }
 
 // ---------- Aba Projetos ----------
-export default function Projetos({ projetos, empresas, ramos, aoNovo, aoAbrir }) {
+export default function Projetos({ projetos, portfolio = [], empresas, ramos, aoNovo, aoAbrir }) {
   const [tipo, setTipo] = useState('')
   const lista = useMemo(() => ordenarProjetos(projetos.filter((p) => !tipo || p.tipo === tipo)), [projetos, tipo])
   const contar = (t) => projetos.filter((p) => p.tipo === t).length
@@ -59,7 +60,7 @@ export default function Projetos({ projetos, empresas, ramos, aoNovo, aoAbrir })
       ) : lista.length ? (
         <ul className="referencias-grade">
           {lista.map((p) => (
-            <CartaoProjeto key={p.id} projeto={p} empresa={empresas.find((e) => e.id === p.empresa_id)} ramo={ramos.find((r) => r.id === p.ramo_id)} aoAbrir={aoAbrir} />
+            <CartaoProjeto key={p.id} projeto={p} item={portfolio.find((x) => x.projeto_id === p.id)} empresa={empresas.find((e) => e.id === p.empresa_id)} ramo={ramos.find((r) => r.id === p.ramo_id)} aoAbrir={aoAbrir} />
           ))}
         </ul>
       ) : (
@@ -72,7 +73,7 @@ export default function Projetos({ projetos, empresas, ramos, aoNovo, aoAbrir })
 // ---------- Ficha do projeto ----------
 const valorParaCampo = (n) => (n == null ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 
-export function DialogoProjeto({ inicial, empresas, ramos, acoes, tentar, aoAbrirMural, aoFechar }) {
+export function DialogoProjeto({ inicial, item, empresas, ramos, acoes, tentar, aoAbrirMural, aoPublicar, aoFechar }) {
   const dialogo = useRef(null)
   const editando = !!inicial.id
   const empresaInicial = empresas.find((e) => e.id === inicial.empresa_id)
@@ -121,6 +122,15 @@ export function DialogoProjeto({ inicial, empresas, ramos, acoes, tentar, aoAbri
   }
 
   const muralId = f.mural_id || inicial.mural_id // o mural pode ter sido criado em outra janela ou chegado depois
+  // Salva o projeto (tipo e autorização valem para o que vai a público) e abre a publicação
+  async function publicar() {
+    if (!f.nome.trim() || !valoresOk) return
+    setSalvando(true)
+    const salvo = await tentar(() => acoes.salvarProjeto(dados()))
+    setSalvando(false)
+    if (salvo) aoPublicar(salvo.id)
+  }
+
   async function mural() {
     if (muralId) {
       aoAbrirMural(muralId)
@@ -258,6 +268,9 @@ export function DialogoProjeto({ inicial, empresas, ramos, acoes, tentar, aoAbri
         <div className="dialogo-botoes">
           <button type="submit" className="botao botao-ouro" disabled={salvando || !f.nome.trim() || !valoresOk}>
             Salvar
+          </button>
+          <button type="button" className="botao botao-contorno" disabled={salvando || !f.nome.trim() || !valoresOk} onClick={publicar}>
+            {item ? (item.publicado ? 'Portfólio: publicado' : 'Portfólio: fora do ar') : 'Publicar no portfólio'}
           </button>
           <button type="button" className="botao botao-contorno" disabled={salvando || !f.nome.trim() || !valoresOk} onClick={mural}>
             {muralId ? 'Abrir mural do projeto' : 'Criar mural do projeto'}

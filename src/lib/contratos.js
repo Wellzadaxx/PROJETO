@@ -22,6 +22,7 @@ export function useContratos() {
   const [registros, setRegistros] = useState(() => lerCache('contratos-registros', []))
   const [referencias, setReferencias] = useState(() => lerCache('contratos-referencias', []))
   const [projetos, setProjetos] = useState(() => lerCache('contratos-projetos', []))
+  const [portfolio, setPortfolio] = useState(() => lerCache('contratos-portfolio', []))
   const [carregando, setCarregando] = useState(() => lerCache('contratos-empresas', null) === null)
   const [erro, setErro] = useState('')
   // A lista mais recente de ramos, para ações disparadas em sequência rápida (ex.: mover e já salvar)
@@ -32,15 +33,18 @@ export function useContratos() {
 
   const carregar = useCallback(async () => {
     const inicio = versao.current
-    const [r, e, c, f, p] = await Promise.all([
+    const uid = (await supabase.auth.getSession()).data.session?.user?.id
+    const [r, e, c, f, p, v] = await Promise.all([
       supabase.from('ramos').select('id, nome, cor, ordem').order('ordem').order('nome'),
       supabase.from('empresas').select(COLUNAS_EMPRESA).order('nome'),
       supabase.from('contatos_registro').select(COLUNAS_REGISTRO).order('quando', { ascending: false }),
       supabase.from('referencias').select(COLUNAS_REFERENCIA).order('criado_em', { ascending: false }),
-      supabase.from('projetos_site').select(COLUNAS_PROJETO).order('atualizado_em', { ascending: false })
+      supabase.from('projetos_site').select(COLUNAS_PROJETO).order('atualizado_em', { ascending: false }),
+      // a vitrine é pública: filtra pelos itens do próprio usuário
+      supabase.from('portfolio_itens').select('*').eq('user_id', uid ?? '00000000-0000-0000-0000-000000000000')
     ])
     setCarregando(false)
-    const falha = r.error ?? e.error ?? c.error ?? f.error ?? p.error
+    const falha = r.error ?? e.error ?? c.error ?? f.error ?? p.error ?? v.error
     if (falha) {
       setErro(falha.message)
       return
@@ -55,6 +59,8 @@ export function useContratos() {
     gravarCache('contratos-referencias', f.data)
     setProjetos(p.data)
     gravarCache('contratos-projetos', p.data)
+    setPortfolio(v.data)
+    gravarCache('contratos-portfolio', v.data)
     gravarCache('contratos-ramos', r.data)
     gravarCache('contratos-empresas', e.data)
     gravarCache('contratos-registros', c.data)
@@ -79,6 +85,7 @@ export function useContratos() {
   const mudarRegistros = mudar(setRegistros, 'contratos-registros')
   const mudarReferencias = mudar(setReferencias, 'contratos-referencias')
   const mudarProjetos = mudar(setProjetos, 'contratos-projetos')
+  const mudarPortfolio = mudar(setPortfolio, 'contratos-portfolio')
   const trocar = (l, linha) => (l.some((x) => x.id === linha.id) ? l.map((x) => (x.id === linha.id ? { ...x, ...linha } : x)) : [...l, linha])
   const avisar = () => avisarMudanca('contratos') // outra aba ou o programa do PC recarregam
   // O próximo retorno vira missão no banco: o Hoje recarrega e a lista pega o id da missão
@@ -256,7 +263,12 @@ export function useContratos() {
         avisar()
       },
       async apagarProjeto(id) {
+        const item = lerCache('contratos-portfolio', []).find((x) => x.projeto_id === id)
         await executar('projeto_apagar', { id })
+        if (item) {
+          removerImagensPortfolio([item.capa, ...(item.imagens ?? [])].filter(Boolean))
+          mudarPortfolio((l) => l.filter((x) => x.projeto_id !== id))
+        }
         mudarProjetos((l) => l.filter((p) => p.id !== id))
         avisar()
       },
@@ -270,6 +282,30 @@ export function useContratos() {
         avisar()
         return data.id
       },
+      // Publica (ou atualiza) o projeto na vitrine pública. Precisa de internet: é o que o mundo vê
+      async publicarNoPortfolio(linha) {
+        if (!navigator.onLine) throw new Error('Sem internet: publique quando a conexão voltar.')
+        const { data, error } = await supabase.from('portfolio_itens').upsert(linha, { onConflict: 'projeto_id' }).select('*').single()
+        if (error) throw error
+        mudarPortfolio((l) => trocar(l.filter((x) => x.projeto_id !== data.projeto_id || x.id === data.id), data))
+        avisar()
+        return data
+      },
+      async despublicar(item, publicado = false) {
+        if (!navigator.onLine) throw new Error('Sem internet: tente quando a conexão voltar.')
+        const { error } = await supabase.from('portfolio_itens').update({ publicado }).eq('id', item.id)
+        if (error) throw error
+        mudarPortfolio((l) => l.map((x) => (x.id === item.id ? { ...x, publicado } : x)))
+        avisar()
+      },
+      async removerDoPortfolio(item) {
+        if (!navigator.onLine) throw new Error('Sem internet: tente quando a conexão voltar.')
+        const { error } = await supabase.from('portfolio_itens').delete().eq('id', item.id)
+        if (error) throw error
+        removerImagensPortfolio([item.capa, ...(item.imagens ?? [])].filter(Boolean))
+        mudarPortfolio((l) => l.filter((x) => x.id !== item.id))
+        avisar()
+      },
       async apagarContato(id) {
         await executar('contato_apagar', { id })
         mudarRegistros((l) => l.filter((r) => r.id !== id))
@@ -280,7 +316,7 @@ export function useContratos() {
     [carregar]
   )
 
-  return { ramos, empresas, registros, referencias, projetos, carregando, erro, carregar, acoes }
+  return { ramos, empresas, registros, referencias, projetos, portfolio, carregando, erro, carregar, acoes }
 }
 
 
@@ -327,4 +363,23 @@ export async function lerLink(url) {
     throw new Error(msg)
   }
   return data
+}
+
+// ---------- Imagens do portfólio (bucket público "portfolio", pasta do próprio usuário) ----------
+export const linkImagemPortfolio = (caminho) => (caminho ? supabase.storage.from('portfolio').getPublicUrl(caminho).data.publicUrl : null)
+
+export async function enviarImagemPortfolio(blob) {
+  if (!navigator.onLine) throw new Error('Sem internet: envie as imagens quando a conexão voltar.')
+  const uid = (await supabase.auth.getSession()).data.session?.user?.id
+  if (!uid) throw new Error('Entre na sua conta de novo.')
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg'
+  const caminho = `${uid}/${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage.from('portfolio').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000' })
+  if (error) throw new Error(error.message)
+  return caminho
+}
+
+export function removerImagensPortfolio(caminhos) {
+  const lista = caminhos.filter(Boolean)
+  if (lista.length && navigator.onLine) supabase.storage.from('portfolio').remove(lista).catch(() => {})
 }

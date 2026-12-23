@@ -387,3 +387,11 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Mural do projeto:** "Criar mural do projeto" cria um mural (contexto Freelance) ligado ao projeto e abre direto nele; depois o botão vira "Abrir mural do projeto".
 - **Contrato fechado:** quando uma empresa vai para "Fechado" (ficha, funil ou registro de contato), o app oferece transformar o conceito dela em projeto de cliente, ou criar o projeto de cliente se ainda não houver.
 - **Ficha da empresa:** nova seção "Projetos desta empresa" com "+ Projeto".
+
+## Contratos – Fase 5: portfólio que se atualiza sozinho
+
+- **Publicar no portfólio:** na ficha do projeto. Título, descrição, link (https), tecnologias, capa e até 8 telas, com prévia de como o cartão aparece. Projeto conceito ligado a uma empresa avisa para usar nome fictício (o título sugerido é "Ramo Modelo").
+- **Vitrine pública separada:** a tabela `portfolio_itens` guarda só campos públicos; qualquer pessoa lê apenas os itens publicados, e sem login não dá para escrever. O banco força as regras: o tipo vem do projeto, e nome da empresa e depoimento só ficam para cliente que autorizou (tirar a autorização apaga na hora).
+- **Imagens públicas** no bucket `portfolio` (pasta do próprio usuário, até 3 MB, webp/jpg/png); trocar, tirar, cancelar ou remover apaga os arquivos que sobram.
+- **Tirar do ar / Remover:** tirar do ar esconde do site e mantém salvo; remover apaga o item e as imagens. Apagar o projeto também tira do portfólio.
+- **No site do portfólio** (repositório PORTIFOLIO): seção "Sites que já fiz", que aparece sozinha quando há itens publicados, com filtro por ramo, selo cliente/conceito (clientes primeiro), detalhes com galeria e depoimento, e link direto `#site-<id>`.

@@ -1687,3 +1687,16 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
 .projeto-cliente { border: 2px solid var(--borda); padding: 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .projeto-cliente legend { padding: 0 6px; }
 .campo-check { align-items: flex-start; text-transform: none; letter-spacing: 0; line-height: 1.35; }
+.previa-portfolio { display: flex; flex-direction: column; max-width: 340px; background: #f5f6f8; color: #141a24; border-radius: 8px; overflow: hidden; font-family: 'IBM Plex Sans', 'Segoe UI', Arial, sans-serif; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6); }
+.previa-portfolio img, .previa-portfolio-sem { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #ebeef2; }
+.previa-portfolio-sem { display: grid; place-items: center; color: #566070; font-size: 0.9rem; }
+.previa-portfolio-corpo { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.previa-portfolio-topo { display: flex; gap: 8px; font-size: 0.75rem; color: #566070; text-transform: uppercase; letter-spacing: 0.06em; }
+.previa-portfolio .selo-cliente { color: #2b8a57; font-weight: 600; }
+.previa-portfolio .selo-conceito { color: #d9480f; font-weight: 600; }
+.previa-portfolio strong { font-size: 1.1rem; }
+.previa-portfolio-empresa { font-size: 0.85rem; color: #566070; }
+.previa-portfolio-texto { font-size: 0.9rem; color: #3a4352; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.msg-ok { border: 2px solid #5f9b5f; background: rgba(95, 155, 95, 0.1); color: #b8e0b0; }
+.msg-ok a, .msg-aviso a { color: inherit; }
+.etiqueta-verde { color: #9fd49a; }
