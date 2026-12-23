@@ -1,3 +1,4 @@
+import { hojeISO } from './tempo.js'
 // Contratos: regras puras (sem banco), para a tela e para os testes
 export const ETAPAS = [
   { valor: 'a_contatar', nome: 'A contatar' },
@@ -151,3 +152,22 @@ export function ultimosContatos(registros) {
   for (const r of registros) if (!m[r.empresa_id] || r.quando > m[r.empresa_id].quando) m[r.empresa_id] = r
   return m
 }
+
+// Esperando resposta há quantos dias? (contatado ou proposta enviada, sem retorno marcado, último contato há 7+ dias)
+export const DIAS_SEM_RESPOSTA = 7
+export function diasSemResposta(empresa, ultimo, hoje) {
+  if (!ultimo || empresa.arquivada || empresa.proximo_retorno) return null
+  if (!['contatado', 'proposta'].includes(empresa.etapa)) return null
+  const dia = hojeISO(new Date(ultimo.quando)) // dia do contato no fuso de São Paulo
+  const dias = Math.round((Date.parse(`${hoje}T12:00:00Z`) - Date.parse(`${dia}T12:00:00Z`)) / 86400000)
+  return dias >= DIAS_SEM_RESPOSTA ? dias : null
+}
+
+// Etapa vizinha (para os botões de mover no funil)
+export function etapaVizinha(etapa, direcao) {
+  const i = ETAPAS.findIndex((e) => e.valor === etapa)
+  return ETAPAS[i + direcao]?.valor ?? null
+}
+
+// Missão criada pelo próximo retorno de uma empresa
+export const ehMissaoDeRetorno = (m) => m?.grupo === 'Contratos' && String(m.titulo ?? '').startsWith('Retornar: ')

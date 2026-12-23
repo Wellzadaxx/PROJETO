@@ -9,6 +9,8 @@ import {
   agruparPorRamo,
   contarPorEtapa,
   corDoRamo,
+  diasSemResposta,
+  etapaVizinha,
   filtrarEmpresas,
   linkInstagram,
   linkSite,
@@ -17,11 +19,12 @@ import {
   nomeEtapa,
   nomeResultado,
   ordenarRamos,
+  registrarRetorno,
   ultimosContatos,
   useContratos
 } from '../lib/contratos.js'
 import { SelectPixel } from './SelectPixel.jsx'
-import { dataHoraCurta, hojeISO, isoParaCampoDataHora, nomeDoDia } from '../lib/tempo.js'
+import { dataHoraCurta, hojeISO, isoParaCampoDataHora, nomeDoDia, somarDias } from '../lib/tempo.js'
 
 const CLASSE_ETAPA = { a_contatar: '', contatado: 'etapa-azul', respondeu: 'etapa-verde', proposta: 'etapa-ouro', fechado: 'etapa-fechado', perdido: 'etapa-perdido' }
 
@@ -37,7 +40,7 @@ function haQuanto(iso) {
   return `há ${dias} dias`
 }
 
-export default function Contratos({ avisar }) {
+export default function Contratos({ parte = 'empresas', avisar }) {
   const { ramos, empresas, registros, carregando, erro, acoes } = useContratos()
   const [busca, setBusca] = useState('')
   const buscaAdiada = useDeferredValue(busca)
@@ -45,12 +48,19 @@ export default function Contratos({ avisar }) {
   const [arquivadas, setArquivadas] = useState(false)
   const [ficha, setFicha] = useState(null) // { id } de uma empresa ou { nova: true, ramo_id }
   const [editandoRamo, setEditandoRamo] = useState(null) // ramo ou { novo: true }
+  const [soSemResposta, setSoSemResposta] = useState(false)
 
   const ultimos = useMemo(() => ultimosContatos(registros), [registros])
   const contagem = useMemo(() => contarPorEtapa(empresas), [empresas])
-  const visiveis = useMemo(() => filtrarEmpresas(empresas, { busca: buscaAdiada, etapa, arquivadas }), [empresas, buscaAdiada, etapa, arquivadas])
+  const hoje = hojeISO()
+  const semResposta = useMemo(() => Object.fromEntries(empresas.map((e) => [e.id, diasSemResposta(e, ultimos[e.id], hoje)]).filter(([, d]) => d != null)), [empresas, ultimos, hoje])
+  const quantasSemResposta = Object.keys(semResposta).length
+  const visiveis = useMemo(
+    () => filtrarEmpresas(empresas, { busca: buscaAdiada, etapa, arquivadas }).filter((e) => !soSemResposta || semResposta[e.id] != null),
+    [empresas, buscaAdiada, etapa, arquivadas, soSemResposta, semResposta]
+  )
   const grupos = useMemo(() => agruparPorRamo(visiveis, ramos), [visiveis, ramos])
-  const filtrando = !!(buscaAdiada.trim() || etapa || arquivadas)
+  const filtrando = !!(buscaAdiada.trim() || etapa || arquivadas || soSemResposta)
   const totalAtivas = empresas.filter((e) => !e.arquivada).length
   const totalArquivadas = empresas.length - totalAtivas
   const empresaAberta = ficha?.id ? empresas.find((e) => e.id === ficha.id) : null
@@ -86,6 +96,21 @@ export default function Contratos({ avisar }) {
         </div>
       </div>
 
+      {parte === 'empresas' && quantasSemResposta > 0 && (
+        <div className="msg msg-aviso aviso-sem-resposta" role="status">
+          <span>
+            {quantasSemResposta === 1 ? '1 empresa está' : `${quantasSemResposta} empresas estão`} sem resposta há mais de {7} dias.
+          </span>
+          <button type="button" className="botao botao-contorno botao-pequeno" aria-pressed={soSemResposta} onClick={() => setSoSemResposta(!soSemResposta)}>
+            {soSemResposta ? 'Mostrar todas' : 'Ver quais'}
+          </button>
+        </div>
+      )}
+
+      {parte === 'funil' ? (
+        <Funil empresas={visiveis.filter((e) => !e.arquivada)} ramos={ramos} semResposta={semResposta} acoes={acoes} tentar={tentar} aoAbrir={(id) => setFicha({ id })} />
+      ) : (
+      <>
       <div className="filtro-linha" role="group" aria-label="Filtrar por etapa">
         <button type="button" className={`filtro ${etapa === '' ? 'filtro-ativo' : ''}`} aria-pressed={etapa === ''} onClick={() => setEtapa('')}>
           Todas · {totalAtivas}
@@ -156,7 +181,9 @@ export default function Contratos({ avisar }) {
                             </span>
                             <span className="empresa-item-lado">
                               <EtiquetaEtapa etapa={e.etapa} />
-                              {e.proximo_retorno ? (
+                              {semResposta[e.id] != null ? (
+                                <span className="etiqueta etiqueta-brasa">Sem resposta há {semResposta[e.id]} dias</span>
+                              ) : e.proximo_retorno && !['fechado', 'perdido'].includes(e.etapa) ? (
                                 <span className={`etiqueta ${atrasado ? 'etiqueta-brasa' : 'etiqueta-prazo'}`}>Retorno: {nomeDoDia(e.proximo_retorno)}</span>
                               ) : ultimo ? (
                                 <span className="texto-fraco empresa-ultimo">
@@ -177,6 +204,8 @@ export default function Contratos({ avisar }) {
           })}
           {filtrando && !visiveis.length && <p className="texto-suave">Nenhuma empresa encontrada com esse filtro.</p>}
         </div>
+      )}
+      </>
       )}
 
       {ficha && (ficha.nova || empresaAberta) && (
@@ -618,5 +647,193 @@ function Historico({ empresa, historico, acoes, tentar }) {
         <p className="texto-fraco">Nenhum contato registrado ainda.</p>
       )}
     </section>
+  )
+}
+
+// ---------- Funil: uma coluna por etapa; arrastar (PC) ou usar as setas (celular) ----------
+function Funil({ empresas, ramos, semResposta, acoes, tentar, aoAbrir }) {
+  const [sobre, setSobre] = useState(null) // etapa sob o cartão arrastado
+  const porEtapa = useMemo(() => {
+    const m = Object.fromEntries(ETAPAS.map((e) => [e.valor, []]))
+    for (const e of empresas) m[e.etapa]?.push(e)
+    for (const l of Object.values(m)) l.sort((a, b) => (a.atualizado_em < b.atualizado_em ? 1 : -1))
+    return m
+  }, [empresas])
+  const ramoDe = (id) => ramos.find((r) => r.id === id)
+
+  const mover = (empresa, etapa) => {
+    if (!etapa || etapa === empresa.etapa) return
+    tentar(() => acoes.mudarEtapa(empresa.id, etapa), `"${empresa.nome}" agora está em ${nomeEtapa(etapa)}.`)
+  }
+
+  return (
+    <div className="funil" role="list" aria-label="Funil por etapa">
+      {ETAPAS.map((et) => (
+        <section
+          key={et.valor}
+          role="listitem"
+          className={`funil-coluna ${sobre === et.valor ? 'funil-coluna-alvo' : ''}`}
+          aria-labelledby={`funil-${et.valor}`}
+          onDragOver={(ev) => {
+            ev.preventDefault()
+            ev.dataTransfer.dropEffect = 'move'
+            if (sobre !== et.valor) setSobre(et.valor)
+          }}
+          onDragLeave={(ev) => {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) setSobre(null)
+          }}
+          onDrop={(ev) => {
+            ev.preventDefault()
+            setSobre(null)
+            const empresa = empresas.find((x) => x.id === ev.dataTransfer.getData('text/plain'))
+            if (empresa) mover(empresa, et.valor)
+          }}
+        >
+          <h2 id={`funil-${et.valor}`} className={`funil-titulo ${CLASSE_ETAPA[et.valor]}`}>
+            {et.nome} <span className="texto-fraco">· {porEtapa[et.valor].length}</span>
+          </h2>
+          <ul className="funil-cartoes">
+            {porEtapa[et.valor].map((e) => {
+              const ramo = ramoDe(e.ramo_id)
+              const antes = etapaVizinha(e.etapa, -1)
+              const depois = etapaVizinha(e.etapa, 1)
+              return (
+                <li
+                  key={e.id}
+                  className="funil-cartao"
+                  draggable
+                  data-empresa={e.nome}
+                  onDragStart={(ev) => {
+                    ev.dataTransfer.setData('text/plain', e.id)
+                    ev.dataTransfer.effectAllowed = 'move'
+                  }}
+                  onDragEnd={() => setSobre(null)}
+                  style={{ '--cor-ramo': ramo ? corDoRamo(ramo.cor) : 'var(--borda-forte)' }}
+                >
+                  <button type="button" className="funil-cartao-abrir" onClick={() => aoAbrir(e.id)}>
+                    <span className="empresa-nome">{e.nome}</span>
+                    <span className="texto-fraco funil-ramo">{ramo?.nome ?? 'Sem ramo'}</span>
+                    {semResposta[e.id] != null ? (
+                      <span className="etiqueta etiqueta-brasa">Sem resposta há {semResposta[e.id]} dias</span>
+                    ) : e.proximo_retorno && !['fechado', 'perdido'].includes(e.etapa) ? (
+                      <span className={`etiqueta ${e.proximo_retorno <= hojeISO() ? 'etiqueta-brasa' : 'etiqueta-prazo'}`}>Retorno: {nomeDoDia(e.proximo_retorno)}</span>
+                    ) : null}
+                  </button>
+                  <span className="funil-setas">
+                    <button type="button" className="botao botao-contorno botao-pequeno" disabled={!antes} aria-label={antes ? `Mover ${e.nome} para ${nomeEtapa(antes)}` : 'Primeira etapa'} onClick={() => mover(e, antes)}>
+                      ‹
+                    </button>
+                    <button type="button" className="botao botao-contorno botao-pequeno" disabled={!depois} aria-label={depois ? `Mover ${e.nome} para ${nomeEtapa(depois)}` : 'Última etapa'} onClick={() => mover(e, depois)}>
+                      ›
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+            {!porEtapa[et.valor].length && <li className="funil-vazio texto-fraco">Nenhuma</li>}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+// ---------- Retorno feito (abre no Hoje ao concluir "Retornar: …") ----------
+export function RetornoFeito({ empresa, avisar, aoFechar }) {
+  const dialogo = useRef(null)
+  const [canal, setCanal] = useState('whatsapp')
+  const [resultado, setResultado] = useState('')
+  const [resumo, setResumo] = useState('')
+  const [proximo, setProximo] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const hoje = hojeISO()
+  const atalhos = [
+    ['', 'Sem novo retorno'],
+    [somarDias(hoje, 2), 'Em 2 dias'],
+    [somarDias(hoje, 7), 'Em 1 semana'],
+    [somarDias(hoje, 14), 'Em 2 semanas']
+  ]
+
+  useEffect(() => {
+    const el = dialogo.current
+    el.showModal()
+    return () => el.open && el.close()
+  }, [])
+
+  async function registrar(e) {
+    e.preventDefault()
+    setSalvando(true)
+    try {
+      const nova = await registrarRetorno(empresa, { canal, resultado, resumo, proximo })
+      avisar(
+        ['Conversa registrada.', nova ? `Etapa: ${nomeEtapa(nova)}.` : '', proximo ? `Próximo retorno: ${nomeDoDia(proximo).toLowerCase()}.` : '']
+          .filter(Boolean)
+          .join(' ')
+      )
+      aoFechar()
+    } catch (erro) {
+      avisar(`Algo deu errado: ${erro.message}`, 'erro')
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <dialog ref={dialogo} className="dialogo moldura" onClose={aoFechar} aria-labelledby="retorno-titulo">
+      <form onSubmit={registrar} className="dialogo-form">
+        <h2 id="retorno-titulo" className="dialogo-titulo">
+          Como foi o retorno?
+        </h2>
+        <p className="texto-suave retorno-empresa">
+          {empresa.nome}
+          {empresa.contato_nome ? ` · ${empresa.contato_nome}` : ''} · {nomeEtapa(empresa.etapa)}
+        </p>
+        <div className="linha-campos">
+          <label className="campo">
+            <span className="rotulo">CANAL</span>
+            <SelectPixel value={canal} onChange={setCanal} aria-label="Canal">
+              {CANAIS.map((c) => (
+                <option key={c.valor} value={c.valor}>
+                  {c.nome}
+                </option>
+              ))}
+            </SelectPixel>
+          </label>
+          <label className="campo">
+            <span className="rotulo">RESULTADO</span>
+            <SelectPixel value={resultado} onChange={setResultado} aria-label="Resultado">
+              <option value="">Não anotado</option>
+              {RESULTADOS.map((r) => (
+                <option key={r.valor} value={r.valor}>
+                  {r.nome}
+                </option>
+              ))}
+            </SelectPixel>
+          </label>
+        </div>
+        <label className="campo">
+          <span className="rotulo">O QUE FOI CONVERSADO</span>
+          <textarea rows={2} value={resumo} onChange={(e) => setResumo(e.target.value)} maxLength={2000} />
+        </label>
+        <div className="campo">
+          <span className="rotulo">PRÓXIMO RETORNO</span>
+          <div className="filtro-linha" role="radiogroup" aria-label="Próximo retorno">
+            {atalhos.map(([data, nome]) => (
+              <button key={nome} type="button" role="radio" aria-checked={proximo === data} className={`filtro ${proximo === data ? 'filtro-ativo' : ''}`} onClick={() => setProximo(data)}>
+                {nome}
+              </button>
+            ))}
+          </div>
+          <input type="date" value={proximo} min={hoje} onChange={(e) => setProximo(e.target.value)} aria-label="Outra data de retorno" />
+        </div>
+        <div className="dialogo-botoes">
+          <button type="submit" className="botao botao-ouro" disabled={salvando}>
+            Registrar
+          </button>
+          <button type="button" className="botao botao-contorno" onClick={aoFechar}>
+            Pular
+          </button>
+        </div>
+      </form>
+    </dialog>
   )
 }

@@ -364,3 +364,10 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Histórico de contatos:** canal, resultado, quando e o que foi conversado. Registrar um contato avança a etapa sozinho (só para a frente; "sem interesse" não muda nada).
 - **Etapas:** A contatar → Contatado → Respondeu → Proposta enviada → Fechado ou Perdido, com filtro e contagem por etapa, busca e arquivadas.
 - Funciona sem internet como o resto do app. Tabelas `ramos`, `empresas` e `contatos_registro`, cada uma visível só para o dono.
+
+## Contratos – Fase 2: retornos e funil
+
+- **Próximo retorno vira missão:** marcar a data na ficha cria a missão "Retornar: empresa" (rank C, contexto Freelance, grupo Contratos) no dia certo, no Hoje e no widget. Mudar a data, adiar a missão no Hoje, fechar, perder, arquivar ou excluir a empresa mantém as duas em sincronia (gatilhos no banco).
+- **Retorno feito:** concluir a missão no Hoje abre "Como foi o retorno?" para registrar a conversa e marcar o próximo retorno (sem novo, 2 dias, 1 semana, 2 semanas ou outra data).
+- **Funil:** nova aba em Contratos com uma coluna por etapa. No PC dá para arrastar; no celular, as setas ‹ › movem a empresa.
+- **Sem resposta:** empresas contatadas ou com proposta, sem retorno marcado e sem conversa há 7 dias ou mais ganham destaque e um aviso com filtro.

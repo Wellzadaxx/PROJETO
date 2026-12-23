@@ -59,7 +59,8 @@ import Registros from './Registros.jsx'
 import Ajustes from './Ajustes.jsx'
 import SubAbas from './SubAbas.jsx'
 import Academia from './Academia.jsx'
-import Contratos from './Contratos.jsx'
+import Contratos, { RetornoFeito } from './Contratos.jsx'
+import { ehMissaoDeRetorno, empresaDaMissao } from '../lib/contratos.js'
 import { useChefao, useConquistas, useOuro } from '../lib/tesouro.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
 
@@ -69,7 +70,7 @@ const SECOES = [
   { id: 'quadro', nome: 'Quadro', titulo: 'Quadro de Missões', abas: [['quadro', 'Lista'], ['mural', 'Mural'], ['matriz', 'Matriz']] },
   { id: 'acampamento', nome: 'Acampamento', curto: 'Acampar', titulo: 'Acampamento', abas: [['acampamento', 'Acampamento']] },
   { id: 'progresso', nome: 'Progresso', titulo: 'Progresso', abas: [['historico', 'Histórico'], ['estatisticas', 'Estatísticas'], ['conquistas', 'Conquistas'], ['registros', 'Diário e revisões']] },
-  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas']] },
+  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas'], ['funil', 'Funil']] },
   { id: 'academia', nome: 'Academia', titulo: 'Academia', abas: [['treino', 'Treino'], ['dieta', 'Dieta'], ['alimentos', 'Alimentos'], ['exercicios', 'Exercícios']] },
   { id: 'heroi', nome: 'Herói', titulo: 'Herói', abas: [['personagem', 'Ficha'], ['tesouro', 'Tesouro']] },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', abas: [['ajustes', 'Ajustes']] }
@@ -87,6 +88,7 @@ const SUBTITULOS = {
   tesouro: 'Ganhe ouro com XP e troque por recompensas suas.',
   ajustes: 'Horas de trabalho, foco, lembretes e notificações.',
   empresas: 'Empresas abordadas, agrupadas por ramo, com o histórico de cada conversa.',
+  funil: 'Uma coluna por etapa. Arraste a empresa (ou use as setas) quando ela avançar.',
   treino: 'Rotinas, registro das séries e progressão de carga.',
   dieta: 'Metas, registro do dia e plano alimentar.',
   alimentos: 'Calorias e macros de 1.064 alimentos, por 100 g ou por medida.',
@@ -123,6 +125,7 @@ export default function Hoje({ usuario }) {
   const personagem = usePersonagem()
   const flutuante = useJanelaFlutuante()
   const [subiu, setSubiu] = useState(null)
+  const [retornoFeito, setRetornoFeito] = useState(null) // empresa da missão "Retornar: …" que acabou de ser concluída
   const [editando, setEditando] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [mostrarConcluidas, setMostrarConcluidas] = useState(false)
@@ -478,6 +481,10 @@ export default function Hoje({ usuario }) {
         if (estavaCarregado && nova.nivel > nivelAntes) {
           setSubiu({ nivel: nova.nivel, rank: nova.rank, novoTitulo: nova.titulo !== tituloAntes ? nova.titulo : null })
         }
+        // Retorno de Contratos feito: pede para registrar como foi a conversa
+        if (ehMissaoDeRetorno(m)) {
+          empresaDaMissao(m.id).then((empresa) => empresa && setRetornoFeito(empresa))
+        }
         return true
       } catch (e) {
         avisar(`Algo deu errado: ${e.message}`, 'erro')
@@ -687,7 +694,7 @@ export default function Hoje({ usuario }) {
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
           ) : secao.id === 'contratos' ? (
             <ProtecaoErro key={aba} tela={`contratos/${aba}`} aoVoltar={() => setAba('hoje')}>
-              <Contratos avisar={avisar} />
+              <Contratos parte={aba} avisar={avisar} />
             </ProtecaoErro>
           ) : secao.id === 'academia' ? (
             <ProtecaoErro key={aba} tela={`academia/${aba}`} aoVoltar={() => setAba('hoje')}>
@@ -1002,6 +1009,7 @@ export default function Hoje({ usuario }) {
       )}
 
       {subiu && <SubiuNivel evento={subiu} aoFechar={() => setSubiu(null)} />}
+      {retornoFeito && !subiu && <RetornoFeito empresa={retornoFeito} avisar={avisar} aoFechar={() => setRetornoFeito(null)} />}
       {importando && <ImportarLista avisar={avisar} aoFechar={() => setImportando(false)} />}
       {planejando && (
         <PlanejarDia

@@ -1636,3 +1636,18 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
   .contratos-botoes { width: 100%; }
   .contratos-botoes .botao { flex: 1 1 auto; }
 }
+.aviso-sem-resposta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.funil { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+.funil-coluna { flex: 1 0 168px; max-width: 260px; min-height: 160px; padding: 10px; border: 2px solid var(--borda); background: var(--painel); }
+.funil-coluna-alvo { border-color: var(--ouro); background: #1d1912; }
+.funil-titulo { margin: 0 0 8px; font-family: var(--fonte-pixel); font-weight: 400; font-size: 20px; }
+.funil-cartoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.funil-cartao { border: 2px solid var(--borda-forte); border-left: 5px solid var(--cor-ramo); background: var(--cartao); cursor: grab; }
+.funil-cartao:active { cursor: grabbing; }
+.funil-cartao-abrir { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 8px 10px 4px; border: none; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.funil-ramo { font-size: 0.85rem; }
+.funil-setas { display: flex; justify-content: space-between; padding: 0 6px 6px; }
+.funil-setas .botao { min-height: 32px; min-width: 40px; padding: 0 8px; font-size: 20px; }
+.funil-vazio { padding: 6px 2px; }
+.retorno-empresa { margin: -6px 0 0; font-size: 1.05rem; }
+.funil-titulo.etapa-perdido { text-decoration: none; }

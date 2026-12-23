@@ -2,8 +2,8 @@
 // (Supabase + cache no aparelho + fila offline, como o resto do app)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
-import { executar, gravarCache, lerCache } from './offline.js'
-import { avisarMudanca, ouvirMudancas } from './canal.js'
+import { executar, gravarCache, lerCache, lerFila } from './offline.js'
+import { avisarMudanca, avisarTodos, ouvirMudancas } from './canal.js'
 
 export * from './contratosRegras.js'
 import { etapaAposContato, normalizarNome, ordenarRamos } from './contratosRegras.js'
@@ -23,8 +23,11 @@ export function useContratos() {
   // A lista mais recente de ramos, para ações disparadas em sequência rápida (ex.: mover e já salvar)
   const ramosRef = useRef(ramos)
   ramosRef.current = ramos
+  // Cada mudança local soma 1: um carregamento que começou antes dela é descartado (não traz de volta o que já mudou)
+  const versao = useRef(0)
 
   const carregar = useCallback(async () => {
+    const inicio = versao.current
     const [r, e, c] = await Promise.all([
       supabase.from('ramos').select('id, nome, cor, ordem').order('ordem').order('nome'),
       supabase.from('empresas').select(COLUNAS_EMPRESA).order('nome'),
@@ -36,6 +39,8 @@ export function useContratos() {
       setErro(falha.message)
       return
     }
+    // Uma ação feita enquanto carregava (ou ainda na fila) é mais nova que este carregamento
+    if (lerFila().length > 0 || versao.current !== inicio) return
     setErro('')
     setRamos(r.data)
     setEmpresas(e.data)
@@ -48,22 +53,29 @@ export function useContratos() {
   useEffect(() => {
     carregar()
     return ouvirMudancas((tipo) => {
-      if (tipo === 'contratos') carregar()
+      if (tipo === 'contratos' || tipo === 'missoes') carregar()
     })
   }, [carregar])
 
   // Muda a lista na tela e no cache na hora; a gravação vai pela fila (funciona sem internet)
-  const mudar = (setter, cache) => (fn) =>
-    setter((l) => {
+  const mudar = (setter, cache) => (fn) => {
+    versao.current += 1
+    return setter((l) => {
       const nova = fn(l)
       gravarCache(cache, nova)
       return nova
     })
+  }
   const mudarRamos = mudar(setRamos, 'contratos-ramos')
   const mudarEmpresas = mudar(setEmpresas, 'contratos-empresas')
   const mudarRegistros = mudar(setRegistros, 'contratos-registros')
   const trocar = (l, linha) => (l.some((x) => x.id === linha.id) ? l.map((x) => (x.id === linha.id ? { ...x, ...linha } : x)) : [...l, linha])
   const avisar = () => avisarMudanca('contratos') // outra aba ou o programa do PC recarregam
+  // O próximo retorno vira missão no banco: o Hoje recarrega e a lista pega o id da missão
+  const retornoMudou = () => {
+    avisarTodos('missoes')
+    if (lerFila().length === 0) carregar()
+  }
 
   const acoes = useMemo(
     () => ({
@@ -124,23 +136,27 @@ export function useContratos() {
         await executar('empresa_salvar', { linha })
         mudarEmpresas((l) => trocar(l, { criado_em: agora, ...linha, atualizado_em: agora }))
         avisar()
+        retornoMudou()
         return linha
       },
       async mudarEtapa(id, etapa) {
         await executar('empresa_campos', { id, campos: { etapa } })
         mudarEmpresas((l) => l.map((e) => (e.id === id ? { ...e, etapa, atualizado_em: new Date().toISOString() } : e)))
         avisar()
+        retornoMudou()
       },
       async arquivarEmpresa(id, arquivada) {
         await executar('empresa_campos', { id, campos: { arquivada } })
         mudarEmpresas((l) => l.map((e) => (e.id === id ? { ...e, arquivada } : e)))
         avisar()
+        retornoMudou()
       },
       async apagarEmpresa(id) {
         await executar('empresa_apagar', { id })
         mudarEmpresas((l) => l.filter((e) => e.id !== id))
         mudarRegistros((l) => l.filter((r) => r.empresa_id !== id))
         avisar()
+        retornoMudou()
       },
       // Registra a conversa e, se for o caso, avança a etapa. Devolve a etapa nova (ou null se não mudou)
       async registrarContato(empresa, { quando, canal, resultado, resumo }) {
@@ -160,6 +176,7 @@ export function useContratos() {
           }
         }
         avisar()
+        if (nova !== empresa.etapa) retornoMudou()
         return nova !== empresa.etapa ? nova : null
       },
       async apagarContato(id) {
@@ -175,3 +192,30 @@ export function useContratos() {
   return { ramos, empresas, registros, carregando, erro, carregar, acoes }
 }
 
+
+// ---------- Fora da seção (ex.: o Hoje, ao concluir uma missão de retorno) ----------
+
+// Empresa ligada a uma missão de retorno (no banco ou, sem internet, no que está guardado no aparelho)
+export async function empresaDaMissao(missaoId) {
+  try {
+    const { data, error } = await supabase.from('empresas').select(COLUNAS_EMPRESA).eq('missao_id', missaoId).maybeSingle()
+    if (!error && data) return data
+  } catch {
+    // sem internet: tenta o cache
+  }
+  return lerCache('contratos-empresas', []).find((e) => e.missao_id === missaoId) ?? null
+}
+
+// Registra a conversa do retorno e marca (ou não) o próximo. Devolve a etapa nova ou null
+export async function registrarRetorno(empresa, { canal, resultado, resumo, proximo }) {
+  const linha = vazioParaNulo({ id: crypto.randomUUID(), empresa_id: empresa.id, quando: new Date().toISOString(), canal, resultado: resultado || null, resumo })
+  await executar('contato_salvar', { linha })
+  const nova = etapaAposContato(empresa.etapa, resultado)
+  const campos = {}
+  if (nova !== empresa.etapa) campos.etapa = nova
+  if (proximo) campos.proximo_retorno = proximo
+  if (Object.keys(campos).length) await executar('empresa_campos', { id: empresa.id, campos })
+  avisarMudanca('contratos')
+  avisarTodos('missoes')
+  return nova !== empresa.etapa ? nova : null
+}
