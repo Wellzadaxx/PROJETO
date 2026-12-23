@@ -11,6 +11,7 @@ import { dominio, etapaAposContato, normalizarLink, normalizarNome, ordenarRamos
 // ---------- Dados ----------
 const COLUNAS_EMPRESA = 'id, ramo_id, nome, contato_nome, whatsapp, instagram, email, site_atual, endereco, origem, etapa, proximo_retorno, missao_id, notas, arquivada, criado_em, atualizado_em'
 const COLUNAS_REGISTRO = 'id, empresa_id, quando, canal, resultado, resumo'
+const COLUNAS_PROJETO = 'id, empresa_id, ramo_id, nome, tipo, status, link_demo, link_no_ar, repositorio, valor_proposto, valor_fechado, data_entrega, autorizado, depoimento, depoimento_autor, mural_id, notas, criado_em, atualizado_em'
 const COLUNAS_REFERENCIA = 'id, ramo_id, empresa_id, url, titulo, descricao, imagem_url, site, notas, imagens, criado_em'
 
 const vazioParaNulo = (linha) => Object.fromEntries(Object.entries(linha).map(([k, v]) => [k, typeof v === 'string' && !v.trim() ? null : typeof v === 'string' ? v.trim() : v]))
@@ -20,6 +21,7 @@ export function useContratos() {
   const [empresas, setEmpresas] = useState(() => lerCache('contratos-empresas', []))
   const [registros, setRegistros] = useState(() => lerCache('contratos-registros', []))
   const [referencias, setReferencias] = useState(() => lerCache('contratos-referencias', []))
+  const [projetos, setProjetos] = useState(() => lerCache('contratos-projetos', []))
   const [carregando, setCarregando] = useState(() => lerCache('contratos-empresas', null) === null)
   const [erro, setErro] = useState('')
   // A lista mais recente de ramos, para ações disparadas em sequência rápida (ex.: mover e já salvar)
@@ -30,14 +32,15 @@ export function useContratos() {
 
   const carregar = useCallback(async () => {
     const inicio = versao.current
-    const [r, e, c, f] = await Promise.all([
+    const [r, e, c, f, p] = await Promise.all([
       supabase.from('ramos').select('id, nome, cor, ordem').order('ordem').order('nome'),
       supabase.from('empresas').select(COLUNAS_EMPRESA).order('nome'),
       supabase.from('contatos_registro').select(COLUNAS_REGISTRO).order('quando', { ascending: false }),
-      supabase.from('referencias').select(COLUNAS_REFERENCIA).order('criado_em', { ascending: false })
+      supabase.from('referencias').select(COLUNAS_REFERENCIA).order('criado_em', { ascending: false }),
+      supabase.from('projetos_site').select(COLUNAS_PROJETO).order('atualizado_em', { ascending: false })
     ])
     setCarregando(false)
-    const falha = r.error ?? e.error ?? c.error ?? f.error
+    const falha = r.error ?? e.error ?? c.error ?? f.error ?? p.error
     if (falha) {
       setErro(falha.message)
       return
@@ -50,6 +53,8 @@ export function useContratos() {
     setRegistros(c.data)
     setReferencias(f.data)
     gravarCache('contratos-referencias', f.data)
+    setProjetos(p.data)
+    gravarCache('contratos-projetos', p.data)
     gravarCache('contratos-ramos', r.data)
     gravarCache('contratos-empresas', e.data)
     gravarCache('contratos-registros', c.data)
@@ -65,16 +70,15 @@ export function useContratos() {
   // Muda a lista na tela e no cache na hora; a gravação vai pela fila (funciona sem internet)
   const mudar = (setter, cache) => (fn) => {
     versao.current += 1
-    return setter((l) => {
-      const nova = fn(l)
-      gravarCache(cache, nova)
-      return nova
-    })
+    // o cache é gravado na hora (não dentro do setState): mudar de tela logo em seguida não perde a mudança
+    gravarCache(cache, fn(lerCache(cache, [])))
+    setter((l) => fn(l))
   }
   const mudarRamos = mudar(setRamos, 'contratos-ramos')
   const mudarEmpresas = mudar(setEmpresas, 'contratos-empresas')
   const mudarRegistros = mudar(setRegistros, 'contratos-registros')
   const mudarReferencias = mudar(setReferencias, 'contratos-referencias')
+  const mudarProjetos = mudar(setProjetos, 'contratos-projetos')
   const trocar = (l, linha) => (l.some((x) => x.id === linha.id) ? l.map((x) => (x.id === linha.id ? { ...x, ...linha } : x)) : [...l, linha])
   const avisar = () => avisarMudanca('contratos') // outra aba ou o programa do PC recarregam
   // O próximo retorno vira missão no banco: o Hoje recarrega e a lista pega o id da missão
@@ -213,6 +217,59 @@ export function useContratos() {
         if (ref.imagens?.length && navigator.onLine) supabase.storage.from('mural').remove(ref.imagens).catch(() => {})
         avisar()
       },
+      async salvarProjeto(projeto) {
+        const nome = String(projeto.nome ?? '').trim()
+        if (!nome) throw new Error('Dê um nome ao projeto.')
+        const links = {}
+        for (const campo of ['link_demo', 'link_no_ar', 'repositorio']) {
+          const bruto = String(projeto[campo] ?? '').trim()
+          links[campo] = bruto ? normalizarLink(bruto) : null
+          if (bruto && !links[campo]) throw new Error('Um dos links não parece um endereço de site.')
+        }
+        const agora = new Date().toISOString()
+        const linha = vazioParaNulo({
+          id: projeto.id ?? crypto.randomUUID(),
+          nome,
+          tipo: projeto.tipo ?? 'conceito',
+          status: projeto.status ?? 'rascunho',
+          empresa_id: projeto.empresa_id || null,
+          ramo_id: projeto.ramo_id || null,
+          ...links,
+          valor_proposto: projeto.valor_proposto ?? null,
+          valor_fechado: projeto.valor_fechado ?? null,
+          data_entrega: projeto.data_entrega || null,
+          autorizado: !!projeto.autorizado,
+          depoimento: projeto.depoimento,
+          depoimento_autor: projeto.depoimento_autor,
+          mural_id: projeto.mural_id || null,
+          notas: projeto.notas
+        })
+        await executar('projeto_salvar', { linha })
+        mudarProjetos((l) => trocar(l, { criado_em: agora, ...l.find((x) => x.id === linha.id), ...linha, atualizado_em: agora }))
+        avisar()
+        return linha
+      },
+      async virarCliente(projeto) {
+        const agora = new Date().toISOString()
+        await executar('projeto_campos', { id: projeto.id, campos: { tipo: 'cliente' } })
+        mudarProjetos((l) => l.map((p) => (p.id === projeto.id ? { ...p, tipo: 'cliente', atualizado_em: agora } : p)))
+        avisar()
+      },
+      async apagarProjeto(id) {
+        await executar('projeto_apagar', { id })
+        mudarProjetos((l) => l.filter((p) => p.id !== id))
+        avisar()
+      },
+      // Cria um mural (contexto Freelance) para montar o layout do projeto e liga os dois. Precisa de internet
+      async criarMuralDoProjeto(projeto) {
+        if (!navigator.onLine) throw new Error('Sem internet: crie o mural quando a conexão voltar.')
+        const { data, error } = await supabase.from('murais').insert({ titulo: `Projeto: ${projeto.nome}`.slice(0, 120), contexto: 'Freelance' }).select('id').single()
+        if (error) throw error
+        await executar('projeto_campos', { id: projeto.id, campos: { mural_id: data.id } })
+        mudarProjetos((l) => l.map((p) => (p.id === projeto.id ? { ...p, mural_id: data.id } : p)))
+        avisar()
+        return data.id
+      },
       async apagarContato(id) {
         await executar('contato_apagar', { id })
         mudarRegistros((l) => l.filter((r) => r.id !== id))
@@ -223,7 +280,7 @@ export function useContratos() {
     [carregar]
   )
 
-  return { ramos, empresas, registros, referencias, carregando, erro, carregar, acoes }
+  return { ramos, empresas, registros, referencias, projetos, carregando, erro, carregar, acoes }
 }
 
 

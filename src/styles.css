@@ -1680,3 +1680,10 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
   .referencia-previa { flex-direction: column; }
   .referencia-previa img { width: 100%; }
 }
+.projeto-cartao { border: 2px solid var(--borda-forte); border-top: 5px solid var(--cor-ramo); background: var(--cartao); min-width: 0; }
+.projeto-abrir { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 10px 12px; border: none; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.projeto-abrir:hover, .projeto-abrir:focus-visible { background: rgba(224, 194, 122, 0.06); outline: none; }
+.projeto-topo { display: flex; flex-wrap: wrap; gap: 6px; }
+.projeto-cliente { border: 2px solid var(--borda); padding: 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.projeto-cliente legend { padding: 0 6px; }
+.campo-check { align-items: flex-start; text-transform: none; letter-spacing: 0; line-height: 1.35; }

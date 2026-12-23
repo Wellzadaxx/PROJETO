@@ -379,3 +379,11 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Prints e imagens:** até 12 por referência, reduzidas antes de enviar e guardadas na pasta privada do usuário. Imagens tiradas ou de uma referência cancelada/apagada saem do armazenamento.
 - **Ficha da empresa:** seção "Referências para esta empresa" com o botão "+ Referência" (empresa e ramo já escolhidos).
 - **Compartilhar do celular:** com o app instalado, o menu Compartilhar do navegador mostra o Diário de Missões; o link vira uma nova referência já preenchida.
+
+## Contratos – Fase 4: projetos de site
+
+- **Aba Projetos:** cada site que você faz, marcado como **conceito** (exemplo para abordar) ou **cliente** (site fechado). Filtro por tipo; clientes aparecem primeiro.
+- **Ficha do projeto:** empresa, ramo, status (rascunho → em construção → enviado → aprovado → no ar), data de entrega, link da demo, repositório e valor proposto. Para cliente: valor fechado, link do site no ar, autorização para o portfólio e depoimento. Os valores só aparecem dentro da ficha do projeto.
+- **Mural do projeto:** "Criar mural do projeto" cria um mural (contexto Freelance) ligado ao projeto e abre direto nele; depois o botão vira "Abrir mural do projeto".
+- **Contrato fechado:** quando uma empresa vai para "Fechado" (ficha, funil ou registro de contato), o app oferece transformar o conceito dela em projeto de cliente, ou criar o projeto de cliente se ainda não houver.
+- **Ficha da empresa:** nova seção "Projetos desta empresa" com "+ Projeto".

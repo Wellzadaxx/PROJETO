@@ -72,7 +72,7 @@ const SECOES = [
   { id: 'quadro', nome: 'Quadro', titulo: 'Quadro de Missões', abas: [['quadro', 'Lista'], ['mural', 'Mural'], ['matriz', 'Matriz']] },
   { id: 'acampamento', nome: 'Acampamento', curto: 'Acampar', titulo: 'Acampamento', abas: [['acampamento', 'Acampamento']] },
   { id: 'progresso', nome: 'Progresso', titulo: 'Progresso', abas: [['historico', 'Histórico'], ['estatisticas', 'Estatísticas'], ['conquistas', 'Conquistas'], ['registros', 'Diário e revisões']] },
-  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas'], ['funil', 'Funil'], ['referencias', 'Referências']] },
+  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas'], ['funil', 'Funil'], ['projetos', 'Projetos'], ['referencias', 'Referências']] },
   { id: 'academia', nome: 'Academia', titulo: 'Academia', abas: [['treino', 'Treino'], ['dieta', 'Dieta'], ['alimentos', 'Alimentos'], ['exercicios', 'Exercícios']] },
   { id: 'heroi', nome: 'Herói', titulo: 'Herói', abas: [['personagem', 'Ficha'], ['tesouro', 'Tesouro']] },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', abas: [['ajustes', 'Ajustes']] }
@@ -91,6 +91,7 @@ const SUBTITULOS = {
   ajustes: 'Horas de trabalho, foco, lembretes e notificações.',
   empresas: 'Empresas abordadas, agrupadas por ramo, com o histórico de cada conversa.',
   referencias: 'Sites de exemplo e prints, agrupados por ramo.',
+  projetos: 'Sites que você faz: conceitos para abordar e sites fechados com clientes.',
   funil: 'Uma coluna por etapa. Arraste a empresa (ou use as setas) quando ela avançar.',
   treino: 'Rotinas, registro das séries e progressão de carga.',
   dieta: 'Metas, registro do dia e plano alimentar.',
@@ -714,7 +715,14 @@ export default function Hoje({ usuario }) {
             <Personagem usuario={usuario} personagem={personagem} avisar={avisar} ouro={ouro} parte={aba === 'tesouro' ? 'tesouro' : 'ficha'} />
           ) : secao.id === 'contratos' ? (
             <ProtecaoErro key={aba} tela={`contratos/${aba}`} aoVoltar={() => setAba('hoje')}>
-              <Contratos parte={aba} avisar={avisar} />
+              <Contratos
+                parte={aba}
+                avisar={avisar}
+                aoAbrirMural={(id) => {
+                  sessionStorage.setItem('dm-mural-aberto', id)
+                  setAba('mural')
+                }}
+              />
             </ProtecaoErro>
           ) : secao.id === 'academia' ? (
             <ProtecaoErro key={aba} tela={`academia/${aba}`} aoVoltar={() => setAba('hoje')}>

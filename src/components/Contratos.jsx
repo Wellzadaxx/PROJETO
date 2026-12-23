@@ -25,6 +25,8 @@ import {
 } from '../lib/contratos.js'
 import { SelectPixel } from './SelectPixel.jsx'
 import Referencias, { CHAVE_COMPARTILHADO, CartaoReferencia, DialogoReferencia } from './Referencias.jsx'
+import Projetos, { CartaoProjeto, DialogoFechou, DialogoProjeto } from './Projetos.jsx'
+import { conceitoParaConverter } from '../lib/contratosRegras.js'
 import { dataHoraCurta, hojeISO, isoParaCampoDataHora, nomeDoDia, somarDias } from '../lib/tempo.js'
 
 const CLASSE_ETAPA = { a_contatar: '', contatado: 'etapa-azul', respondeu: 'etapa-verde', proposta: 'etapa-ouro', fechado: 'etapa-fechado', perdido: 'etapa-perdido' }
@@ -41,8 +43,35 @@ function haQuanto(iso) {
   return `há ${dias} dias`
 }
 
-export default function Contratos({ parte = 'empresas', avisar }) {
-  const { ramos, empresas, registros, referencias, carregando, erro, acoes } = useContratos()
+export default function Contratos({ parte = 'empresas', avisar, aoAbrirMural }) {
+  const { ramos, empresas, registros, referencias, projetos, carregando, erro, acoes: acoesBase } = useContratos()
+  const [projeto, setProjeto] = useState(null) // projeto aberto (ou dados iniciais de um novo)
+  const [fechou, setFechou] = useState(null) // empresa que acabou de ir para "Fechado"
+  // Mudar a etapa para "Fechado" (na ficha, no funil ou pelo histórico) oferece transformar o conceito em cliente
+  const acoes = useMemo(() => {
+    const aoFechar = (id, antes, depois) => {
+      if (depois === 'fechado' && antes !== 'fechado') setFechou(id)
+    }
+    return {
+      ...acoesBase,
+      async mudarEtapa(id, etapa) {
+        const antes = empresas.find((e) => e.id === id)?.etapa
+        await acoesBase.mudarEtapa(id, etapa)
+        aoFechar(id, antes, etapa)
+      },
+      async salvarEmpresa(empresa) {
+        const antes = empresa.id ? empresas.find((e) => e.id === empresa.id)?.etapa : null
+        const r = await acoesBase.salvarEmpresa(empresa)
+        aoFechar(r.id, antes, empresa.etapa)
+        return r
+      },
+      async registrarContato(empresa, dados) {
+        const nova = await acoesBase.registrarContato(empresa, dados)
+        aoFechar(empresa.id, empresa.etapa, nova)
+        return nova
+      }
+    }
+  }, [acoesBase, empresas])
   const [referencia, setReferencia] = useState(null) // referência aberta (ou dados iniciais de uma nova)
 
   // Link que chegou pelo "Compartilhar" do celular: abre a nova referência já preenchida
@@ -98,7 +127,7 @@ export default function Contratos({ parte = 'empresas', avisar }) {
         </p>
       )}
 
-      {parte !== 'referencias' && (
+      {parte !== 'referencias' && parte !== 'projetos' && (
       <div className="contratos-barra">
         <input type="search" className="campo-busca contratos-busca" placeholder="Buscar empresa, contato, telefone…" aria-label="Buscar empresa" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <div className="contratos-botoes">
@@ -123,7 +152,9 @@ export default function Contratos({ parte = 'empresas', avisar }) {
         </div>
       )}
 
-      {parte === 'referencias' ? (
+      {parte === 'projetos' ? (
+        <Projetos projetos={projetos} empresas={empresas} ramos={ramos} aoNovo={(d) => setProjeto(d)} aoAbrir={(p) => setProjeto(p)} />
+      ) : parte === 'referencias' ? (
         <Referencias referencias={referencias} ramos={ramos} empresas={empresas} aoNova={(dados) => setReferencia(dados)} aoEditar={(r) => setReferencia(r)} />
       ) : parte === 'funil' ? (
         <Funil empresas={visiveis.filter((e) => !e.arquivada)} ramos={ramos} semResposta={semResposta} acoes={acoes} tentar={tentar} aoAbrir={(id) => setFicha({ id })} />
@@ -236,10 +267,38 @@ export default function Contratos({ parte = 'empresas', avisar }) {
           registros={registros}
           referencias={referencias}
           aoReferencia={(r) => setReferencia(r)}
+          projetos={projetos}
+          aoProjeto={(p) => setProjeto(p)}
           acoes={acoes}
           tentar={tentar}
           aoAbrir={(id) => setFicha({ id })}
           aoFechar={() => setFicha(null)}
+        />
+      )}
+      {projeto && (
+        <DialogoProjeto
+          key={projeto.id ?? 'novo'}
+          inicial={projetos.find((p) => p.id === projeto.id) ?? projeto}
+          empresas={empresas}
+          ramos={ramos}
+          acoes={acoes}
+          tentar={tentar}
+          aoAbrirMural={(id) => aoAbrirMural?.(id)}
+          aoFechar={() => setProjeto(null)}
+        />
+      )}
+      {fechou && !projeto && empresas.some((e) => e.id === fechou) && (
+        <DialogoFechou
+          empresa={empresas.find((e) => e.id === fechou)}
+          conceito={conceitoParaConverter(projetos, fechou)}
+          acoes={acoes}
+          tentar={tentar}
+          aoNovoCliente={() => {
+            const e = empresas.find((x) => x.id === fechou)
+            setFechou(null)
+            setProjeto({ tipo: 'cliente', empresa_id: e.id, ramo_id: e.ramo_id, status: 'construcao' })
+          }}
+          aoFechar={() => setFechou(null)}
         />
       )}
       {referencia && (
@@ -348,7 +407,7 @@ function DialogoRamo({ ramo, ramos, empresas, acoes, tentar, aoFechar }) {
 const VAZIA = { nome: '', ramo_id: '', contato_nome: '', whatsapp: '', instagram: '', email: '', site_atual: '', endereco: '', origem: '', etapa: 'a_contatar', proximo_retorno: '', notas: '' }
 const NOVO_RAMO = '__novo__'
 
-function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, referencias, aoReferencia, acoes, tentar, aoAbrir, aoFechar }) {
+function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, referencias, aoReferencia, projetos, aoProjeto, acoes, tentar, aoAbrir, aoFechar }) {
   const dialogo = useRef(null)
   const [f, setF] = useState(() => {
     const base = { ...VAZIA, ramo_id: ramoInicial ?? '' }
@@ -572,6 +631,29 @@ function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, refere
       </form>
 
       {empresa && <Historico empresa={empresa} historico={historico} acoes={acoes} tentar={tentar} />}
+      {empresa && (
+        <section className="historico-contatos" aria-labelledby="projetos-empresa-titulo">
+          <div className="contratos-ramo-topo">
+            <h3 id="projetos-empresa-titulo" className="painel-titulo">
+              PROJETOS DESTA EMPRESA
+            </h3>
+            <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => aoProjeto({ tipo: f.etapa === 'fechado' ? 'cliente' : 'conceito', empresa_id: empresa.id, ramo_id: empresa.ramo_id })}>
+              + Projeto
+            </button>
+          </div>
+          {projetos.some((p) => p.empresa_id === empresa.id) ? (
+            <ul className="referencias-grade referencias-grade-ficha">
+              {projetos
+                .filter((p) => p.empresa_id === empresa.id)
+                .map((p) => (
+                  <CartaoProjeto key={p.id} projeto={p} empresa={empresa} ramo={ramos.find((x) => x.id === p.ramo_id)} aoAbrir={aoProjeto} />
+                ))}
+            </ul>
+          ) : (
+            <p className="texto-fraco">Nenhum ainda. Crie o site conceito para mostrar a ela.</p>
+          )}
+        </section>
+      )}
       {empresa && (
         <section className="historico-contatos" aria-labelledby="refs-empresa-titulo">
           <div className="contratos-ramo-topo">

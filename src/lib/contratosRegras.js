@@ -218,3 +218,37 @@ export function filtrarReferencias(referencias, { busca = '', ramo = '' } = {}) 
     return normalizarNome([r.titulo, r.site, r.url, r.notas, r.descricao].filter(Boolean).join(' ')).includes(termo)
   })
 }
+
+// ---------- Projetos de site (Fase 4) ----------
+export const TIPOS_PROJETO = [
+  { valor: 'conceito', nome: 'Conceito', dica: 'Exemplo feito para abordar a empresa' },
+  { valor: 'cliente', nome: 'Cliente', dica: 'Site fechado com o cliente' }
+]
+export const STATUS_PROJETO = [
+  { valor: 'rascunho', nome: 'Rascunho' },
+  { valor: 'construcao', nome: 'Em construção' },
+  { valor: 'enviado', nome: 'Enviado ao cliente' },
+  { valor: 'aprovado', nome: 'Aprovado' },
+  { valor: 'no_ar', nome: 'No ar' }
+]
+export const nomeStatus = (v) => STATUS_PROJETO.find((s) => s.valor === v)?.nome ?? v
+export const nomeTipo = (v) => TIPOS_PROJETO.find((t) => t.valor === v)?.nome ?? v
+
+// Clientes primeiro; dentro de cada tipo, o que mudou por último
+export function ordenarProjetos(projetos) {
+  return [...projetos].sort((a, b) => (a.tipo !== b.tipo ? (a.tipo === 'cliente' ? -1 : 1) : a.atualizado_em < b.atualizado_em ? 1 : -1))
+}
+
+// "1.500", "1500,50", "R$ 2.000,00" → número; vazio → null; texto que não é valor → NaN
+export function lerValor(texto) {
+  const t = String(texto ?? '').replace(/R\$|\s/gi, '')
+  if (!t) return null
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$|^\d+(\.\d{1,2})?$/.test(t)) return NaN
+  const n = /,/.test(t) || /\.\d{3}($|,)/.test(t) ? Number(t.replace(/\./g, '').replace(',', '.')) : Number(t)
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN
+}
+
+export const formatarValor = (n) => (n == null || n === '' ? '' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+
+// Empresa que acabou de fechar: o conceito dela pode virar projeto de cliente
+export const conceitoParaConverter = (projetos, empresaId) => ordenarProjetos(projetos.filter((p) => p.empresa_id === empresaId && p.tipo === 'conceito'))[0] ?? null

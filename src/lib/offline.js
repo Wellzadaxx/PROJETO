@@ -110,6 +110,9 @@ const EXECUTORES = {
   contato_salvar: ({ linha }) => supabase.from('contatos_registro').upsert(linha, { onConflict: 'id' }),
   referencia_salvar: ({ linha }) => supabase.from('referencias').upsert(linha, { onConflict: 'id' }),
   referencia_apagar: ({ id }) => supabase.from('referencias').delete().eq('id', id),
+  projeto_salvar: ({ linha }) => supabase.from('projetos_site').upsert(linha, { onConflict: 'id' }),
+  projeto_campos: ({ id, campos }) => supabase.from('projetos_site').update(campos).eq('id', id),
+  projeto_apagar: ({ id }) => supabase.from('projetos_site').delete().eq('id', id),
   contato_apagar: ({ id }) => supabase.from('contatos_registro').delete().eq('id', id)
 }
 
