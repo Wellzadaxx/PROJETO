@@ -171,3 +171,50 @@ export function etapaVizinha(etapa, direcao) {
 
 // Missão criada pelo próximo retorno de uma empresa
 export const ehMissaoDeRetorno = (m) => m?.grupo === 'Contratos' && String(m.titulo ?? '').startsWith('Retornar: ')
+
+// ---------- Referências (Fase 3) ----------
+
+// Primeiro link http(s) de um texto (o que o celular manda ao compartilhar costuma vir assim)
+export function extrairLink(texto) {
+  const m = String(texto ?? '').match(/https?:\/\/[^\s<>"']+/i)
+  return m ? m[0].replace(/[).,;:!?]+$/, '') : null
+}
+
+// "docesabor.com.br" vira "https://docesabor.com.br"; texto que não parece endereço volta null
+export function normalizarLink(texto) {
+  const t = String(texto ?? '').trim()
+  if (!t) return null
+  const comProtocolo = /^https?:\/\//i.test(t) ? t : /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(t) ? `https://${t}` : null
+  if (!comProtocolo) return null
+  try {
+    const u = new URL(comProtocolo)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+export function dominio(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+// Agrupa referências por ramo (mesma ordem dos ramos; "Sem ramo" por último), mais novas primeiro
+export function agruparReferencias(referencias, ramos) {
+  const ordenadas = [...referencias].sort((a, b) => (a.criado_em < b.criado_em ? 1 : -1))
+  const grupos = ordenarRamos(ramos).map((r) => ({ ramo: r, itens: ordenadas.filter((x) => x.ramo_id === r.id) }))
+  grupos.push({ ramo: null, itens: ordenadas.filter((x) => !x.ramo_id || !ramos.some((r) => r.id === x.ramo_id)) })
+  return grupos.filter((g) => g.itens.length)
+}
+
+export function filtrarReferencias(referencias, { busca = '', ramo = '' } = {}) {
+  const termo = normalizarNome(busca)
+  return referencias.filter((r) => {
+    if (ramo === 'sem' ? r.ramo_id : ramo && r.ramo_id !== ramo) return false
+    if (!termo) return true
+    return normalizarNome([r.titulo, r.site, r.url, r.notas, r.descricao].filter(Boolean).join(' ')).includes(termo)
+  })
+}

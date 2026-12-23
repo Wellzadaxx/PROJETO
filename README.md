@@ -371,3 +371,11 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Retorno feito:** concluir a missão no Hoje abre "Como foi o retorno?" para registrar a conversa e marcar o próximo retorno (sem novo, 2 dias, 1 semana, 2 semanas ou outra data).
 - **Funil:** nova aba em Contratos com uma coluna por etapa. No PC dá para arrastar; no celular, as setas ‹ › movem a empresa.
 - **Sem resposta:** empresas contatadas ou com proposta, sem retorno marcado e sem conversa há 7 dias ou mais ganham destaque e um aviso com filtro.
+
+## Contratos – Fase 3: referências
+
+- **Aba Referências** em Contratos: sites de exemplo e prints, agrupados por ramo, com busca e filtro por ramo.
+- **Colar um link** busca sozinho o título, a descrição e a imagem do site (função `ler-link` no Supabase, só para quem está logado; bloqueia endereços internos, no máximo 8 s e 600 KB por página).
+- **Prints e imagens:** até 12 por referência, reduzidas antes de enviar e guardadas na pasta privada do usuário. Imagens tiradas ou de uma referência cancelada/apagada saem do armazenamento.
+- **Ficha da empresa:** seção "Referências para esta empresa" com o botão "+ Referência" (empresa e ramo já escolhidos).
+- **Compartilhar do celular:** com o app instalado, o menu Compartilhar do navegador mostra o Diário de Missões; o link vira uma nova referência já preenchida.

@@ -60,6 +60,8 @@ import Ajustes from './Ajustes.jsx'
 import SubAbas from './SubAbas.jsx'
 import Academia from './Academia.jsx'
 import Contratos, { RetornoFeito } from './Contratos.jsx'
+import { CHAVE_COMPARTILHADO } from './Referencias.jsx'
+import { extrairLink } from '../lib/contratosRegras.js'
 import { ehMissaoDeRetorno, empresaDaMissao } from '../lib/contratos.js'
 import { useChefao, useConquistas, useOuro } from '../lib/tesouro.js'
 import { acaoCopiarAviso, conferirPassos } from '../lib/pedidoPor.js'
@@ -70,7 +72,7 @@ const SECOES = [
   { id: 'quadro', nome: 'Quadro', titulo: 'Quadro de Missões', abas: [['quadro', 'Lista'], ['mural', 'Mural'], ['matriz', 'Matriz']] },
   { id: 'acampamento', nome: 'Acampamento', curto: 'Acampar', titulo: 'Acampamento', abas: [['acampamento', 'Acampamento']] },
   { id: 'progresso', nome: 'Progresso', titulo: 'Progresso', abas: [['historico', 'Histórico'], ['estatisticas', 'Estatísticas'], ['conquistas', 'Conquistas'], ['registros', 'Diário e revisões']] },
-  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas'], ['funil', 'Funil']] },
+  { id: 'contratos', nome: 'Contratos', titulo: 'Contratos', abas: [['empresas', 'Empresas'], ['funil', 'Funil'], ['referencias', 'Referências']] },
   { id: 'academia', nome: 'Academia', titulo: 'Academia', abas: [['treino', 'Treino'], ['dieta', 'Dieta'], ['alimentos', 'Alimentos'], ['exercicios', 'Exercícios']] },
   { id: 'heroi', nome: 'Herói', titulo: 'Herói', abas: [['personagem', 'Ficha'], ['tesouro', 'Tesouro']] },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', abas: [['ajustes', 'Ajustes']] }
@@ -88,6 +90,7 @@ const SUBTITULOS = {
   tesouro: 'Ganhe ouro com XP e troque por recompensas suas.',
   ajustes: 'Horas de trabalho, foco, lembretes e notificações.',
   empresas: 'Empresas abordadas, agrupadas por ramo, com o histórico de cada conversa.',
+  referencias: 'Sites de exemplo e prints, agrupados por ramo.',
   funil: 'Uma coluna por etapa. Arraste a empresa (ou use as setas) quando ela avançar.',
   treino: 'Rotinas, registro das séries e progressão de carga.',
   dieta: 'Metas, registro do dia e plano alimentar.',
@@ -221,6 +224,23 @@ export default function Hoje({ usuario }) {
     timerAviso.current = setTimeout(() => setAviso(null), acao ? 10000 : 4500)
   }
   useEffect(() => () => clearTimeout(timerAviso.current), [])
+
+  // Link compartilhado pelo celular (menu Compartilhar → Diário de Missões): vira uma referência em Contratos
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    if (!p.has('link') && !p.has('texto')) return
+    const texto = p.get('texto') ?? ''
+    const url = extrairLink(p.get('link')) ?? extrairLink(texto)
+    window.history.replaceState(null, '', window.location.pathname)
+    if (!url) {
+      avisar('Não achei um link no que foi compartilhado.', 'erro')
+      return
+    }
+    const resto = texto.replace(url, '').replace(/\s+/g, ' ').trim()
+    sessionStorage.setItem(CHAVE_COMPARTILHADO, JSON.stringify({ url, titulo: p.get('titulo') ?? '', notas: resto }))
+    setAba('referencias')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Contagem do foco no título da aba do navegador
   const tituloFoco = foco.fase === 'foco' ? `${formatarRestante(foco.sessao.restante)} · Foco` : foco.fase === 'pausa' ? `${foco.pausa.acabou ? 'Pausa acabou' : `${formatarRestante(foco.pausa.restante)} · Pausa`}` : ''

@@ -24,6 +24,7 @@ import {
   useContratos
 } from '../lib/contratos.js'
 import { SelectPixel } from './SelectPixel.jsx'
+import Referencias, { CHAVE_COMPARTILHADO, CartaoReferencia, DialogoReferencia } from './Referencias.jsx'
 import { dataHoraCurta, hojeISO, isoParaCampoDataHora, nomeDoDia, somarDias } from '../lib/tempo.js'
 
 const CLASSE_ETAPA = { a_contatar: '', contatado: 'etapa-azul', respondeu: 'etapa-verde', proposta: 'etapa-ouro', fechado: 'etapa-fechado', perdido: 'etapa-perdido' }
@@ -41,7 +42,20 @@ function haQuanto(iso) {
 }
 
 export default function Contratos({ parte = 'empresas', avisar }) {
-  const { ramos, empresas, registros, carregando, erro, acoes } = useContratos()
+  const { ramos, empresas, registros, referencias, carregando, erro, acoes } = useContratos()
+  const [referencia, setReferencia] = useState(null) // referência aberta (ou dados iniciais de uma nova)
+
+  // Link que chegou pelo "Compartilhar" do celular: abre a nova referência já preenchida
+  useEffect(() => {
+    if (parte !== 'referencias') return
+    try {
+      const guardado = JSON.parse(sessionStorage.getItem(CHAVE_COMPARTILHADO) || 'null')
+      sessionStorage.removeItem(CHAVE_COMPARTILHADO)
+      if (guardado?.url) setReferencia({ url: guardado.url, titulo: guardado.titulo ?? '', notas: guardado.notas ?? '' })
+    } catch {
+      // nada guardado
+    }
+  }, [parte])
   const [busca, setBusca] = useState('')
   const buscaAdiada = useDeferredValue(busca)
   const [etapa, setEtapa] = useState('')
@@ -84,6 +98,7 @@ export default function Contratos({ parte = 'empresas', avisar }) {
         </p>
       )}
 
+      {parte !== 'referencias' && (
       <div className="contratos-barra">
         <input type="search" className="campo-busca contratos-busca" placeholder="Buscar empresa, contato, telefone…" aria-label="Buscar empresa" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <div className="contratos-botoes">
@@ -95,6 +110,7 @@ export default function Contratos({ parte = 'empresas', avisar }) {
           </button>
         </div>
       </div>
+      )}
 
       {parte === 'empresas' && quantasSemResposta > 0 && (
         <div className="msg msg-aviso aviso-sem-resposta" role="status">
@@ -107,7 +123,9 @@ export default function Contratos({ parte = 'empresas', avisar }) {
         </div>
       )}
 
-      {parte === 'funil' ? (
+      {parte === 'referencias' ? (
+        <Referencias referencias={referencias} ramos={ramos} empresas={empresas} aoNova={(dados) => setReferencia(dados)} aoEditar={(r) => setReferencia(r)} />
+      ) : parte === 'funil' ? (
         <Funil empresas={visiveis.filter((e) => !e.arquivada)} ramos={ramos} semResposta={semResposta} acoes={acoes} tentar={tentar} aoAbrir={(id) => setFicha({ id })} />
       ) : (
       <>
@@ -216,11 +234,16 @@ export default function Contratos({ parte = 'empresas', avisar }) {
           ramos={ramos}
           empresas={empresas}
           registros={registros}
+          referencias={referencias}
+          aoReferencia={(r) => setReferencia(r)}
           acoes={acoes}
           tentar={tentar}
           aoAbrir={(id) => setFicha({ id })}
           aoFechar={() => setFicha(null)}
         />
+      )}
+      {referencia && (
+        <DialogoReferencia key={referencia.id ?? 'nova'} inicial={referencia} ramos={ramos} empresas={empresas} acoes={acoes} tentar={tentar} avisar={avisar} aoFechar={() => setReferencia(null)} />
       )}
       {editandoRamo && <DialogoRamo ramo={editandoRamo.novo ? null : editandoRamo} ramos={ramos} empresas={empresas} acoes={acoes} tentar={tentar} aoFechar={() => setEditandoRamo(null)} />}
     </div>
@@ -325,7 +348,7 @@ function DialogoRamo({ ramo, ramos, empresas, acoes, tentar, aoFechar }) {
 const VAZIA = { nome: '', ramo_id: '', contato_nome: '', whatsapp: '', instagram: '', email: '', site_atual: '', endereco: '', origem: '', etapa: 'a_contatar', proximo_retorno: '', notas: '' }
 const NOVO_RAMO = '__novo__'
 
-function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, acoes, tentar, aoAbrir, aoFechar }) {
+function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, referencias, aoReferencia, acoes, tentar, aoAbrir, aoFechar }) {
   const dialogo = useRef(null)
   const [f, setF] = useState(() => {
     const base = { ...VAZIA, ramo_id: ramoInicial ?? '' }
@@ -549,6 +572,29 @@ function FichaEmpresa({ empresa, ramoInicial, ramos, empresas, registros, acoes,
       </form>
 
       {empresa && <Historico empresa={empresa} historico={historico} acoes={acoes} tentar={tentar} />}
+      {empresa && (
+        <section className="historico-contatos" aria-labelledby="refs-empresa-titulo">
+          <div className="contratos-ramo-topo">
+            <h3 id="refs-empresa-titulo" className="painel-titulo">
+              REFERÊNCIAS PARA ESTA EMPRESA
+            </h3>
+            <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => aoReferencia({ empresa_id: empresa.id, ramo_id: empresa.ramo_id })}>
+              + Referência
+            </button>
+          </div>
+          {referencias.some((r) => r.empresa_id === empresa.id) ? (
+            <ul className="referencias-grade referencias-grade-ficha">
+              {referencias
+                .filter((r) => r.empresa_id === empresa.id)
+                .map((r) => (
+                  <CartaoReferencia key={r.id} refe={r} ramo={ramos.find((x) => x.id === r.ramo_id)} aoEditar={aoReferencia} />
+                ))}
+            </ul>
+          ) : (
+            <p className="texto-fraco">Nenhuma ainda. Guarde sites de exemplo que combinam com o que essa empresa precisa.</p>
+          )}
+        </section>
+      )}
     </dialog>
   )
 }

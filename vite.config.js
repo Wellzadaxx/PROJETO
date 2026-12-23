@@ -35,6 +35,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: base,
         scope: base,
+        // Aparece no menu Compartilhar do celular: um site compartilhado vira referência em Contratos
+        share_target: { action: base, method: 'GET', params: { title: 'titulo', text: 'texto', url: 'link' } },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

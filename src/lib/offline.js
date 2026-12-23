@@ -108,6 +108,8 @@ const EXECUTORES = {
   empresa_campos: ({ id, campos }) => supabase.from('empresas').update(campos).eq('id', id),
   empresa_apagar: ({ id }) => supabase.from('empresas').delete().eq('id', id),
   contato_salvar: ({ linha }) => supabase.from('contatos_registro').upsert(linha, { onConflict: 'id' }),
+  referencia_salvar: ({ linha }) => supabase.from('referencias').upsert(linha, { onConflict: 'id' }),
+  referencia_apagar: ({ id }) => supabase.from('referencias').delete().eq('id', id),
   contato_apagar: ({ id }) => supabase.from('contatos_registro').delete().eq('id', id)
 }
 

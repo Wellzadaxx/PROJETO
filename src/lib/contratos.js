@@ -6,11 +6,12 @@ import { executar, gravarCache, lerCache, lerFila } from './offline.js'
 import { avisarMudanca, avisarTodos, ouvirMudancas } from './canal.js'
 
 export * from './contratosRegras.js'
-import { etapaAposContato, normalizarNome, ordenarRamos } from './contratosRegras.js'
+import { dominio, etapaAposContato, normalizarLink, normalizarNome, ordenarRamos } from './contratosRegras.js'
 
 // ---------- Dados ----------
 const COLUNAS_EMPRESA = 'id, ramo_id, nome, contato_nome, whatsapp, instagram, email, site_atual, endereco, origem, etapa, proximo_retorno, missao_id, notas, arquivada, criado_em, atualizado_em'
 const COLUNAS_REGISTRO = 'id, empresa_id, quando, canal, resultado, resumo'
+const COLUNAS_REFERENCIA = 'id, ramo_id, empresa_id, url, titulo, descricao, imagem_url, site, notas, imagens, criado_em'
 
 const vazioParaNulo = (linha) => Object.fromEntries(Object.entries(linha).map(([k, v]) => [k, typeof v === 'string' && !v.trim() ? null : typeof v === 'string' ? v.trim() : v]))
 
@@ -18,6 +19,7 @@ export function useContratos() {
   const [ramos, setRamos] = useState(() => lerCache('contratos-ramos', []))
   const [empresas, setEmpresas] = useState(() => lerCache('contratos-empresas', []))
   const [registros, setRegistros] = useState(() => lerCache('contratos-registros', []))
+  const [referencias, setReferencias] = useState(() => lerCache('contratos-referencias', []))
   const [carregando, setCarregando] = useState(() => lerCache('contratos-empresas', null) === null)
   const [erro, setErro] = useState('')
   // A lista mais recente de ramos, para ações disparadas em sequência rápida (ex.: mover e já salvar)
@@ -28,13 +30,14 @@ export function useContratos() {
 
   const carregar = useCallback(async () => {
     const inicio = versao.current
-    const [r, e, c] = await Promise.all([
+    const [r, e, c, f] = await Promise.all([
       supabase.from('ramos').select('id, nome, cor, ordem').order('ordem').order('nome'),
       supabase.from('empresas').select(COLUNAS_EMPRESA).order('nome'),
-      supabase.from('contatos_registro').select(COLUNAS_REGISTRO).order('quando', { ascending: false })
+      supabase.from('contatos_registro').select(COLUNAS_REGISTRO).order('quando', { ascending: false }),
+      supabase.from('referencias').select(COLUNAS_REFERENCIA).order('criado_em', { ascending: false })
     ])
     setCarregando(false)
-    const falha = r.error ?? e.error ?? c.error
+    const falha = r.error ?? e.error ?? c.error ?? f.error
     if (falha) {
       setErro(falha.message)
       return
@@ -45,6 +48,8 @@ export function useContratos() {
     setRamos(r.data)
     setEmpresas(e.data)
     setRegistros(c.data)
+    setReferencias(f.data)
+    gravarCache('contratos-referencias', f.data)
     gravarCache('contratos-ramos', r.data)
     gravarCache('contratos-empresas', e.data)
     gravarCache('contratos-registros', c.data)
@@ -69,6 +74,7 @@ export function useContratos() {
   const mudarRamos = mudar(setRamos, 'contratos-ramos')
   const mudarEmpresas = mudar(setEmpresas, 'contratos-empresas')
   const mudarRegistros = mudar(setRegistros, 'contratos-registros')
+  const mudarReferencias = mudar(setReferencias, 'contratos-referencias')
   const trocar = (l, linha) => (l.some((x) => x.id === linha.id) ? l.map((x) => (x.id === linha.id ? { ...x, ...linha } : x)) : [...l, linha])
   const avisar = () => avisarMudanca('contratos') // outra aba ou o programa do PC recarregam
   // O próximo retorno vira missão no banco: o Hoje recarrega e a lista pega o id da missão
@@ -179,6 +185,34 @@ export function useContratos() {
         if (nova !== empresa.etapa) retornoMudou()
         return nova !== empresa.etapa ? nova : null
       },
+      async salvarReferencia(ref) {
+        const url = ref.url ? normalizarLink(ref.url) : null
+        if (ref.url && !url) throw new Error('Esse link não parece um endereço de site.')
+        if (!url && !(ref.imagens ?? []).length) throw new Error('Coloque um link ou pelo menos uma imagem.')
+        const linha = vazioParaNulo({
+          id: ref.id ?? crypto.randomUUID(),
+          url,
+          titulo: ref.titulo,
+          descricao: ref.descricao,
+          imagem_url: ref.imagem_url,
+          site: ref.site || (url ? dominio(url) : null),
+          notas: ref.notas,
+          ramo_id: ref.ramo_id || null,
+          empresa_id: ref.empresa_id || null
+        })
+        linha.imagens = ref.imagens ?? []
+        await executar('referencia_salvar', { linha })
+        mudarReferencias((l) => trocar(l, { criado_em: new Date().toISOString(), ...l.find((x) => x.id === linha.id), ...linha }))
+        avisar()
+        return linha
+      },
+      async apagarReferencia(ref) {
+        await executar('referencia_apagar', { id: ref.id })
+        mudarReferencias((l) => l.filter((x) => x.id !== ref.id))
+        // as imagens saem do armazenamento (sem internet, ficam para a limpeza de depois)
+        if (ref.imagens?.length && navigator.onLine) supabase.storage.from('mural').remove(ref.imagens).catch(() => {})
+        avisar()
+      },
       async apagarContato(id) {
         await executar('contato_apagar', { id })
         mudarRegistros((l) => l.filter((r) => r.id !== id))
@@ -189,7 +223,7 @@ export function useContratos() {
     [carregar]
   )
 
-  return { ramos, empresas, registros, carregando, erro, carregar, acoes }
+  return { ramos, empresas, registros, referencias, carregando, erro, carregar, acoes }
 }
 
 
@@ -218,4 +252,22 @@ export async function registrarRetorno(empresa, { canal, resultado, resumo, prox
   avisarMudanca('contratos')
   avisarTodos('missoes')
   return nova !== empresa.etapa ? nova : null
+}
+
+// Lê título, descrição e imagem de um link (função no Supabase; precisa de internet)
+export async function lerLink(url) {
+  const alvo = normalizarLink(url)
+  if (!alvo) throw new Error('Esse link não parece um endereço de site.')
+  if (!navigator.onLine) throw new Error('Sem internet: salve só com o link e o título que quiser.')
+  const { data, error } = await supabase.functions.invoke('ler-link', { body: { url: alvo } })
+  if (error) {
+    let msg = error.message
+    try {
+      msg = (await error.context?.json())?.erro ?? msg
+    } catch {
+      // mantém a mensagem padrão
+    }
+    throw new Error(msg)
+  }
+  return data
 }
