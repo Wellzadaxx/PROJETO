@@ -81,6 +81,89 @@ function useEstatAcademia(de, ate) {
 
 const NOME_RECORDE = { peso: 'carga', e1rm: 'melhor série', reps: 'reps' }
 
+// ---------- Contratos (prospecção de clientes) ----------
+function useEstatContratos(de, ate) {
+  const chave = `estat-contratos-${de}-${ate}`
+  const [dados, setDados] = useState(() => lerCache(chave, null))
+  const carregar = useCallback(async () => {
+    if (!navigator.onLine) return
+    const { data, error } = await supabase.rpc('estatisticas_contratos', { p_de: de, p_ate: ate })
+    if (!error) {
+      setDados(data)
+      gravarCache(chave, data)
+    }
+  }, [de, ate, chave])
+  useEffect(() => {
+    setDados(lerCache(chave, null))
+    carregar()
+  }, [carregar, chave])
+  return dados
+}
+
+const porcento = (parte, total) => (total ? `${Math.round((parte / total) * 100)}%` : '–')
+const reais = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+
+export function EstatisticasContratos({ de, ate }) {
+  const d = useEstatContratos(de, ate)
+  if (!d || !d.tem_empresas) return null
+  const semanas = []
+  for (let w = segundaDaData(de); w <= ate && semanas.length < 60; w = somarDias(w, 7)) semanas.push(w)
+  const porSemana = new Map(d.por_semana.map((x) => [x.semana, x]))
+  const funil = [
+    { rotulo: 'Contatadas', valor: d.contatadas },
+    { rotulo: 'Responderam', valor: d.responderam },
+    { rotulo: 'Receberam proposta', valor: d.propostas },
+    { rotulo: 'Fecharam', valor: d.fechadas_da_leva }
+  ]
+  return (
+    <>
+      <h2 className="painel-titulo estat-secao">CONTRATOS</h2>
+      <div className="estat-totais estat-totais-5">
+        <div className="estat-total">
+          <strong>{d.contatos}</strong>
+          <span className="texto-fraco">conversas registradas</span>
+        </div>
+        <div className="estat-total">
+          <strong>{d.contatadas}</strong>
+          <span className="texto-fraco">empresas contatadas</span>
+        </div>
+        <div className="estat-total">
+          <strong>{porcento(d.responderam, d.contatadas)}</strong>
+          <span className="texto-fraco">taxa de resposta</span>
+        </div>
+        <div className="estat-total">
+          <strong>{d.fechados}</strong>
+          <span className="texto-fraco">{d.fechados === 1 ? 'contrato fechado' : 'contratos fechados'}</span>
+        </div>
+        <div className="estat-total">
+          <strong>{d.contratos_com_valor ? reais(d.valor_fechado) : '–'}</strong>
+          <span className="texto-fraco">valor fechado</span>
+        </div>
+      </div>
+      <div className="estat-grade">
+        <Cartao titulo="CONVERSAS POR SEMANA" vazio={d.contatos ? null : 'Nenhuma conversa registrada no período.'}>
+          <Colunas itens={semanas.map((w) => ({ chave: w, rotulo: dataCurta(w), titulo: `Semana de ${dataCurta(w)}`, valor: Number(porSemana.get(w)?.contatos ?? 0) }))} rotuloCada={semanas.length > 8 ? 2 : 1} />
+        </Cartao>
+        <Cartao titulo="FUNIL DAS EMPRESAS CONTATADAS" vazio={d.contatadas ? null : 'Registre conversas em Contratos para ver o funil.'}>
+          <Barras itens={funil} formato={(v) => `${v} (${porcento(v, d.contatadas)})`} />
+          <p className="texto-fraco painel-nota">Das empresas contatadas no período, quantas chegaram a cada etapa até hoje.</p>
+        </Cartao>
+        {d.por_ramo.length > 0 && (
+          <Cartao titulo="POR RAMO">
+            <Barras itens={d.por_ramo.map((r) => ({ rotulo: r.ramo, valor: Number(r.contatadas) }))} formato={(v) => `${v} contatada${v === 1 ? '' : 's'}`} />
+            <p className="texto-fraco painel-nota">
+              {d.por_ramo
+                .filter((r) => r.fechadas > 0)
+                .map((r) => `${r.ramo}: ${r.fechadas} fechada${r.fechadas === 1 ? '' : 's'}`)
+                .join('; ') || 'Nenhum ramo fechou contrato ainda.'}
+            </p>
+          </Cartao>
+        )}
+      </div>
+    </>
+  )
+}
+
 function EstatisticasAcademia({ de, ate }) {
   const d = useEstatAcademia(de, ate)
   const { pontos } = useEvolucao()
@@ -350,6 +433,7 @@ export default function Estatisticas() {
           </div>
         </>
       )}
+      <EstatisticasContratos de={de} ate={ate} />
       <EstatisticasAcademia de={de} ate={ate} />
     </div>
   )

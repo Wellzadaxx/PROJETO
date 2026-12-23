@@ -163,16 +163,28 @@ export default function Hoje({ usuario }) {
     const t = setTimeout(async () => {
       ouro.carregar()
       if (!primeiraVez) chefao.carregar()
-      const novas = await conquistas.verificar()
-      if (novas.length) {
-        const xp = novas.reduce((s, c) => s + c.xp, 0)
-        avisar(`🏆 ${novas.length === 1 ? 'Conquista' : `${novas.length} conquistas`}: ${novas.map((c) => `${c.icone} ${c.nome}`).join(', ')} · +${xp} XP`, 'sucesso', { rotulo: 'Ver', fn: () => setAba('conquistas') })
-        personagem.carregar()
-      }
+      await verificarConquistas()
     }, primeiraVez ? 1500 : 700)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personagem.xpTotal, personagem.carregado])
+  async function verificarConquistas() {
+    const novas = await conquistas.verificar()
+    if (novas.length) {
+      const xp = novas.reduce((s, c) => s + c.xp, 0)
+      avisar(`🏆 ${novas.length === 1 ? 'Conquista' : `${novas.length} conquistas`}: ${novas.map((c) => `${c.icone} ${c.nome}`).join(', ')} · +${xp} XP`, 'sucesso', { rotulo: 'Ver', fn: () => setAba('conquistas') })
+      personagem.carregar()
+    }
+  }
+  // Contratos não dão XP direto: conversa registrada, proposta, contrato fechado e portfólio conferem as conquistas
+  useEffect(
+    () =>
+      ouvirCanal((tipo) => {
+        if (tipo === 'contratos-progresso') setTimeout(verificarConquistas, 600)
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
   const [visao, setVisao] = usePreferenciaLocal('dm-hoje-visao', 'lista')
 
   async function marcarHabito(h, valor) {

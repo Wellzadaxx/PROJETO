@@ -1701,3 +1701,6 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
 .msg-ok a, .msg-aviso a { color: inherit; }
 .etiqueta-verde { color: #9fd49a; }
 .link-modelos { font-size: 0.85rem; align-self: flex-start; }
+.estat-totais-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .estat-totais-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .estat-totais-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

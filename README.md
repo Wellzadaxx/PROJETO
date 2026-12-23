@@ -400,3 +400,9 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 
 - Os modelos e as demos ficam num repositório próprio (`Wellzadaxx/sites`, GitHub Pages): doceria, pet shop, oficina e salão, cada um com cores, letras e um detalhe do ramo, montados a partir de um `dados.js`.
 - `node criar-demo.mjs <modelo> <pasta> "<Nome>" [whatsapp]` cria a demo de uma empresa; o link vai no campo **Link da demo** do projeto (a ficha do projeto tem o atalho "Ver modelos e demos").
+
+## Contratos – Fase 7: números e conquistas
+
+- **Estatísticas → Contratos** (aparece quando há empresas): conversas registradas, empresas contatadas, taxa de resposta, contratos fechados e valor fechado no período; conversas por semana; funil das empresas contatadas (responderam, receberam proposta, fecharam) e números por ramo. Função `estatisticas_contratos(p_de, p_ate)`, que respeita a RLS.
+- **Data de fechamento:** a coluna `empresas.fechado_em` é marcada pelo banco quando a empresa vai para "Fechado" (e apagada se sair). O valor fechado soma os projetos de cliente pela data em que a empresa fechou; projetos de cliente sem empresa, pela data de criação.
+- **7 conquistas novas:** Primeiro contato, Mercador andarilho (25 conversas), Arauto da guilda (100), Pergaminho selado (primeira proposta), Primeiro contrato, Mestre de contratos (5) e Vitrine aberta (primeiro projeto no portfólio). Como Contratos não dá XP direto, registrar conversa, proposta, fechamento, projeto de cliente e publicação conferem as conquistas na hora.

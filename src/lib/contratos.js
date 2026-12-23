@@ -88,6 +88,7 @@ export function useContratos() {
   const mudarPortfolio = mudar(setPortfolio, 'contratos-portfolio')
   const trocar = (l, linha) => (l.some((x) => x.id === linha.id) ? l.map((x) => (x.id === linha.id ? { ...x, ...linha } : x)) : [...l, linha])
   const avisar = () => avisarMudanca('contratos') // outra aba ou o programa do PC recarregam
+  const progresso = () => avisarTodos('contratos-progresso') // o Hoje confere conquistas novas
   // O próximo retorno vira missão no banco: o Hoje recarrega e a lista pega o id da missão
   const retornoMudou = () => {
     avisarTodos('missoes')
@@ -154,6 +155,7 @@ export function useContratos() {
         mudarEmpresas((l) => trocar(l, { criado_em: agora, ...linha, atualizado_em: agora }))
         avisar()
         retornoMudou()
+        if (linha.etapa === 'proposta' || linha.etapa === 'fechado') progresso()
         return linha
       },
       async mudarEtapa(id, etapa) {
@@ -161,6 +163,7 @@ export function useContratos() {
         mudarEmpresas((l) => l.map((e) => (e.id === id ? { ...e, etapa, atualizado_em: new Date().toISOString() } : e)))
         avisar()
         retornoMudou()
+        if (etapa === 'proposta' || etapa === 'fechado') progresso()
       },
       async arquivarEmpresa(id, arquivada) {
         await executar('empresa_campos', { id, campos: { arquivada } })
@@ -193,6 +196,7 @@ export function useContratos() {
           }
         }
         avisar()
+        progresso()
         if (nova !== empresa.etapa) retornoMudou()
         return nova !== empresa.etapa ? nova : null
       },
@@ -254,6 +258,7 @@ export function useContratos() {
         await executar('projeto_salvar', { linha })
         mudarProjetos((l) => trocar(l, { criado_em: agora, ...l.find((x) => x.id === linha.id), ...linha, atualizado_em: agora }))
         avisar()
+        if (linha.tipo === 'cliente') progresso()
         return linha
       },
       async virarCliente(projeto) {
@@ -261,6 +266,7 @@ export function useContratos() {
         await executar('projeto_campos', { id: projeto.id, campos: { tipo: 'cliente' } })
         mudarProjetos((l) => l.map((p) => (p.id === projeto.id ? { ...p, tipo: 'cliente', atualizado_em: agora } : p)))
         avisar()
+        progresso()
       },
       async apagarProjeto(id) {
         const item = lerCache('contratos-portfolio', []).find((x) => x.projeto_id === id)
@@ -289,6 +295,7 @@ export function useContratos() {
         if (error) throw error
         mudarPortfolio((l) => trocar(l.filter((x) => x.projeto_id !== data.projeto_id || x.id === data.id), data))
         avisar()
+        progresso()
         return data
       },
       async despublicar(item, publicado = false) {
@@ -344,6 +351,7 @@ export async function registrarRetorno(empresa, { canal, resultado, resumo, prox
   if (Object.keys(campos).length) await executar('empresa_campos', { id: empresa.id, campos })
   avisarMudanca('contratos')
   avisarTodos('missoes')
+  avisarTodos('contratos-progresso')
   return nova !== empresa.etapa ? nova : null
 }
 
