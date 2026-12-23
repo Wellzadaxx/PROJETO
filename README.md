@@ -354,3 +354,13 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Assistente flutuante e widget do PC:** o treino do dia aparece com o botão Treinar (abre o treino no app); durante o treino, mostram o próximo exercício, a série e o alvo, e a contagem do descanso.
 - Banco: `treino_recordes`, `habitos.auto`, funções `metas_dieta`, `fechar_habitos_auto`, `estatisticas_academia`; `concluir_treino` e `catalogo_conquistas` atualizadas.
 - Teste: `e2e_academia_f6.py`.
+
+## Contratos – Fase 1: empresas, ramos e histórico
+
+- Nova seção **Contratos** no menu (no celular, entre o + e Academia) para organizar a prospecção de clientes de sites.
+- **Ramos:** botão "Adicionar ramo" (nome e cor). As empresas aparecem agrupadas por ramo; cada ramo pode ser renomeado, mudar de cor, subir ou descer na lista e ser apagado (as empresas dele vão para "Sem ramo").
+- **Ficha da empresa:** nome, ramo (dá para criar um ramo novo direto daqui), etapa, pessoa de contato, WhatsApp, Instagram, e-mail, site atual, como chegou nela, endereço, próximo retorno e notas. Botões para abrir o WhatsApp, o Instagram e o site.
+- **Empresa repetida:** ao digitar um nome ou telefone que já existe, a ficha avisa e oferece abrir a existente.
+- **Histórico de contatos:** canal, resultado, quando e o que foi conversado. Registrar um contato avança a etapa sozinho (só para a frente; "sem interesse" não muda nada).
+- **Etapas:** A contatar → Contatado → Respondeu → Proposta enviada → Fechado ou Perdido, com filtro e contagem por etapa, busca e arquivadas.
+- Funciona sem internet como o resto do app. Tabelas `ramos`, `empresas` e `contatos_registro`, cada uma visível só para o dono.

@@ -1590,3 +1590,49 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
 .tabela-series select:not(.select-pixel select) { padding: 6px 20px 6px 6px; background-position: right 4px center; background-size: 12px 12px; text-align: center; font-size: 1.05rem; }
 .tabela-series .serie-feita select { background-color: rgba(92, 122, 62, 0.15); border-color: #5c7a3e; color: #b8d99a; }
 .editor-exercicio-campos select:not(.select-pixel select), .pesos-academia-campos select:not(.select-pixel select), .rascunho-exercicio-campos select:not(.select-pixel select), .evolucao-topo select:not(.select-pixel select) { min-height: 36px; font-size: 17px; border-width: 2px; }
+
+/* ---------- Contratos ---------- */
+.contratos { display: flex; flex-direction: column; gap: 12px; }
+.contratos-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.contratos-busca { flex: 1 1 260px; width: auto; margin: 0; }
+.contratos-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.contratos-grupos { display: flex; flex-direction: column; gap: 14px; }
+.contratos-ramo { border-left: 6px solid var(--cor-ramo); padding: 14px 16px; }
+.contratos-ramo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.contratos-ramo-titulo { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--texto-forte); font-size: 24px; }
+.ramo-marca { width: 14px; height: 14px; background: var(--cor-ramo); flex: none; }
+.contratos-ramo-acoes { display: flex; gap: 6px; }
+.contratos-ramo-vazio { margin: 4px 0 0; }
+.contratos-lista { list-style: none; margin: 0; padding: 0; }
+.empresa-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 6px; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.empresa-item:hover, .empresa-item:focus-visible { background: rgba(224, 194, 122, 0.06); outline: none; }
+.empresa-item-principal { display: flex; flex-direction: column; min-width: 0; }
+.empresa-nome { font-size: 1.05rem; color: var(--texto-forte); overflow-wrap: anywhere; }
+.empresa-detalhe, .empresa-ultimo { font-size: 0.85rem; }
+.empresa-item-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
+.etiqueta-etapa { color: var(--texto-suave); }
+.etapa-azul { color: var(--azul-texto); }
+.etapa-verde { color: #b8d99a; }
+.etapa-ouro { color: var(--ouro-claro); }
+.etapa-fechado { color: #8fe08f; }
+.etapa-perdido { color: var(--texto-fraco); text-decoration: line-through; }
+.contratos-vazio p { margin: 0 0 12px; }
+.cores-ramo { display: flex; flex-wrap: wrap; gap: 8px; }
+.cor-ramo { width: 36px; height: 36px; border: 3px solid var(--fundo); outline: 2px solid var(--borda-forte); cursor: pointer; }
+.cor-ramo-atual { outline: 3px solid var(--ouro-texto); }
+.dialogo-empresa { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
+.dialogo-titulo-empresa { font-size: 34px; overflow-wrap: anywhere; }
+.empresa-atalhos .botao { text-decoration: none; }
+.lista-repetidas { margin: 6px 0 0; padding-left: 18px; }
+.historico-contatos { margin-top: 22px; padding-top: 16px; border-top: 2px solid var(--borda); }
+.registrar-contato { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.lista-contatos { list-style: none; margin: 0; padding: 0; }
+.contato-item { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.contato-item-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.contato-resumo { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .empresa-item { align-items: flex-start; }
+  .contratos-ramo { padding: 12px; }
+  .contratos-botoes { width: 100%; }
+  .contratos-botoes .botao { flex: 1 1 auto; }
+}

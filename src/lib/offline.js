@@ -100,7 +100,15 @@ const EXECUTORES = {
   pesagem_apagar: ({ data }) => supabase.from('pesagens').delete().eq('data', data),
   dia_completo_salvar: ({ data }) => supabase.from('dieta_dias').upsert({ data, completo: true }, { onConflict: 'user_id,data' }),
   dia_completo_apagar: ({ data }) => supabase.from('dieta_dias').delete().eq('data', data),
-  ajuste_salvar: ({ linha }) => supabase.from('dieta_ajustes').upsert(linha, { onConflict: 'user_id,semana' })
+  ajuste_salvar: ({ linha }) => supabase.from('dieta_ajustes').upsert(linha, { onConflict: 'user_id,semana' }),
+  ramo_salvar: ({ linha }) => supabase.from('ramos').upsert(linha, { onConflict: 'id' }),
+  ramo_campos: ({ id, campos }) => supabase.from('ramos').update(campos).eq('id', id),
+  ramo_apagar: ({ id }) => supabase.from('ramos').delete().eq('id', id),
+  empresa_salvar: ({ linha }) => supabase.from('empresas').upsert(linha, { onConflict: 'id' }),
+  empresa_campos: ({ id, campos }) => supabase.from('empresas').update(campos).eq('id', id),
+  empresa_apagar: ({ id }) => supabase.from('empresas').delete().eq('id', id),
+  contato_salvar: ({ linha }) => supabase.from('contatos_registro').upsert(linha, { onConflict: 'id' }),
+  contato_apagar: ({ id }) => supabase.from('contatos_registro').delete().eq('id', id)
 }
 
 async function rodar(tipo, args) {
