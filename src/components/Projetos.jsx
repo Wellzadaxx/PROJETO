@@ -209,7 +209,10 @@ export function DialogoProjeto({ inicial, item, empresas, ramos, acoes, tentar, 
         <div className="linha-campos">
           <label className="campo">
             <span className="rotulo">LINK DA DEMO</span>
-            <input value={f.link_demo} onChange={mudar('link_demo')} inputMode="url" maxLength={2000} placeholder="wellzadaxx.github.io/sites/…" />
+            <input value={f.link_demo} onChange={mudar('link_demo')} inputMode="url" maxLength={2000} placeholder="wellzadaxx.github.io/sites/demos/…" />
+            <a className="texto-fraco link-modelos" href="https://wellzadaxx.github.io/sites/" target="_blank" rel="noreferrer">
+              Ver modelos e demos
+            </a>
           </label>
           <label className="campo">
             <span className="rotulo">REPOSITÓRIO</span>

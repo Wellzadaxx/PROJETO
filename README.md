@@ -395,3 +395,8 @@ Todo `push` na branch `main` publica o app automaticamente no GitHub Pages
 - **Imagens públicas** no bucket `portfolio` (pasta do próprio usuário, até 3 MB, webp/jpg/png); trocar, tirar, cancelar ou remover apaga os arquivos que sobram.
 - **Tirar do ar / Remover:** tirar do ar esconde do site e mantém salvo; remover apaga o item e as imagens. Apagar o projeto também tira do portfólio.
 - **No site do portfólio** (repositório PORTIFOLIO): seção "Sites que já fiz", que aparece sozinha quando há itens publicados, com filtro por ramo, selo cliente/conceito (clientes primeiro), detalhes com galeria e depoimento, e link direto `#site-<id>`.
+
+## Contratos – Fase 6: modelos de site por ramo
+
+- Os modelos e as demos ficam num repositório próprio (`Wellzadaxx/sites`, GitHub Pages): doceria, pet shop, oficina e salão, cada um com cores, letras e um detalhe do ramo, montados a partir de um `dados.js`.
+- `node criar-demo.mjs <modelo> <pasta> "<Nome>" [whatsapp]` cria a demo de uma empresa; o link vai no campo **Link da demo** do projeto (a ficha do projeto tem o atalho "Ver modelos e demos").

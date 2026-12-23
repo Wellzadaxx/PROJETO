@@ -1700,3 +1700,4 @@ select option, select optgroup { background-color: var(--painel); color: var(--t
 .msg-ok { border: 2px solid #5f9b5f; background: rgba(95, 155, 95, 0.1); color: #b8e0b0; }
 .msg-ok a, .msg-aviso a { color: inherit; }
 .etiqueta-verde { color: #9fd49a; }
+.link-modelos { font-size: 0.85rem; align-self: flex-start; }
